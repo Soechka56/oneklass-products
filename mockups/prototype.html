@@ -1,0 +1,3745 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffda29">
+<title>1К: Продукты</title>
+<style>
+/* =====================================================================
+   1К: Продукты — Direction B «Тёплый Гастроном · Masonry»
+   Тёплая жёлтая шапка 1К + кремовая витрина, живые пропорции фото
+   без обрезки, надстрочные копейки, чиби-Ласс на прозрачном фоне
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #f5efe4;
+  --stage-bg: #e7dfd0;
+  --surface: #fffdf8;
+  --surface-soft: #eae2d2;
+  --surface-tint: #f2eadb;
+  --media-bg: #fffdf8;
+  --ink: #221a12;
+  --muted: #766a5b;
+  --line: #e4dac8;
+  --line-strong: #cfc2ab;
+
+  --brand: #ffda29;
+  --brand-ink: #221904;
+  --header-bg: #ffda29;
+  --header-ink: #221904;
+  --logo-bg: #fffdf8;
+  --logo-ink: #d6151c;
+
+  --primary: #d6151c;
+  --primary-hover: #b81016;
+  --primary-ink: #ffffff;
+  --primary-soft: #fdeaea;
+
+  --add-bg: #fff4c4;
+  --add-border: #e7c858;
+  --add-ink: #241a03;
+  --add-hover: #ffeb99;
+
+  --dock-bg: #241b13;
+  --dock-ink: #fffaf0;
+  --dock-btn-bg: #ffda29;
+  --dock-btn-ink: #221904;
+
+  --info: #1b5a96;
+  --info-bg: #e6f0fa;
+  --success: #1d6636;
+  --success-bg: #e3f2e6;
+  --warning: #8f4800;
+  --warning-bg: #fff0c7;
+  --danger: #c4141b;
+  --danger-bg: #fde7e8;
+
+  --map-ground: #ede6d8;
+  --map-park: #d4e3cb;
+  --map-river: #c7dfec;
+  --map-block: #ded5c3;
+  --map-road: #fffdf8;
+
+  --shadow-card: 0 2px 8px rgba(55, 38, 14, .055);
+  --shadow-elev: 0 18px 48px rgba(42, 30, 12, .16);
+  --shadow-sheet: 0 -8px 32px rgba(24, 17, 7, .18);
+  --font: "PT Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #161310;
+  --stage-bg: #0c0a08;
+  --surface: #211d18;
+  --surface-soft: #2c261f;
+  --surface-tint: #28221b;
+  --media-bg: #ebe6db;
+  --ink: #f5efe3;
+  --muted: #ada191;
+  --line: #342d24;
+  --line-strong: #494034;
+
+  --brand: #f0c932;
+  --brand-ink: #1f1704;
+  --header-bg: #231e17;
+  --header-ink: #f5efe3;
+  --logo-bg: #f0c932;
+  --logo-ink: #a81016;
+
+  --primary: #e84c42;
+  --primary-hover: #f35e54;
+  --primary-ink: #ffffff;
+  --primary-soft: #3a1d1c;
+
+  --add-bg: #332915;
+  --add-border: #6b5622;
+  --add-ink: #f5d358;
+  --add-hover: #42351a;
+
+  --dock-bg: #2f271f;
+  --dock-ink: #f7f1e5;
+  --dock-btn-bg: #f0c932;
+  --dock-btn-ink: #1e1604;
+
+  --info: #85c1ff;
+  --info-bg: #19293b;
+  --success: #7fd49a;
+  --success-bg: #193321;
+  --warning: #ffd075;
+  --warning-bg: #3b2c12;
+  --danger: #ff8e88;
+  --danger-bg: #3b191b;
+
+  --map-ground: #26211a;
+  --map-park: #243326;
+  --map-river: #1e3140;
+  --map-block: #332c23;
+  --map-road: #1a1611;
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, .28);
+  --shadow-elev: 0 24px 64px rgba(0, 0, 0, .62);
+  --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, .55);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--stage-bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.38;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+a { color: var(--info); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* --- Device Stage & Phone Frame --- */
+#stage {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#phone {
+  position: relative;
+  width: 396px;
+  max-width: 100%;
+  height: min(840px, calc(100dvh - 32px));
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 30px;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-elev);
+}
+html.fold #phone {
+  width: min(860px, calc(100vw - 32px));
+}
+@media (max-width: 519px) {
+  #stage { padding: 0; display: block; }
+  #phone, html.fold #phone {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+/* --- Launch Splash Screen --- */
+.launch-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: #ffda29;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.launch-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.launch-brand {
+  position: absolute;
+  z-index: 2;
+  top: 2.5%;
+  width: 62%;
+  max-width: 240px;
+  height: 15%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 10px rgba(34, 25, 4, .18));
+}
+.launch-screen progress {
+  position: absolute;
+  z-index: 2;
+  bottom: 3%;
+  width: 28%;
+  height: 4px;
+  accent-color: #d6151c;
+}
+
+/* --- Status Strip & Direction B Header --- */
+.android-status {
+  flex: none;
+  height: 24px;
+  padding: 0 18px;
+  background: var(--header-bg);
+  color: var(--header-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: .92;
+}
+.android-status-icons svg {
+  width: 42px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.app-header {
+  flex: none;
+  background: var(--header-bg);
+  color: var(--header-ink);
+  border-bottom: 2px solid var(--primary);
+  padding: 4px 12px 10px;
+}
+.header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.brand-badge {
+  width: 42px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--logo-bg);
+  color: var(--logo-ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 1px 3px rgba(34, 25, 4, .12);
+}
+.brand-logo {
+  width: 34px;
+  height: 16px;
+  display: block;
+}
+.brand-logo .brand-symbol g { fill: currentColor; }
+.brand-wordmark {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.1;
+  color: var(--header-ink);
+  white-space: nowrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(34, 25, 4, .09);
+  color: var(--header-ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: background .15s ease;
+}
+html.dark .icon-button {
+  background: rgba(255, 255, 255, .08);
+}
+.icon-button:hover { background: rgba(34, 25, 4, .16); }
+html.dark .icon-button:hover { background: rgba(255, 255, 255, .15); }
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.back-button {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.back-button[hidden] { display: none; }
+
+/* --- App Shell & Navigation --- */
+.app-shell {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.content-column {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+#main {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 18px;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+#main::-webkit-scrollbar { width: 5px; }
+#main::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+
+footer {
+  flex: none;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 5px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+}
+#nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 4px;
+}
+#nav button {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px;
+  transition: color .15s ease, background .15s ease;
+}
+#nav button:hover { background: var(--surface-tint); }
+#nav button.active {
+  color: var(--primary);
+}
+#nav button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+#nav .badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foldable Wide Mode: NavigationRail on Left */
+html.fold .app-shell {
+  flex-direction: row;
+}
+html.fold footer {
+  order: -1;
+  flex: 0 0 84px;
+  width: 84px;
+  min-width: 84px;
+  border-top: 0;
+  border-right: 1px solid var(--line);
+  padding: 12px 6px;
+}
+html.fold #nav {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+}
+html.fold #nav button {
+  flex: none;
+  width: 100%;
+  min-height: 54px;
+}
+
+/* --- Context Bar (Store & Delivery Mode) --- */
+#contextBar:empty { display: none; }
+#contextBar {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px 2px;
+  background: var(--bg);
+}
+.context-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.context-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-soft);
+}
+.segment {
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background .15s ease, color .15s ease;
+}
+.segment.selected {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(34, 24, 10, .09);
+}
+.location-button {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.location-button:hover { border-color: var(--line-strong); }
+.location-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.location-icon.staff-pin {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.location-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.location-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.location-text strong { font-weight: 700; }
+.location-text span { color: var(--muted); font-weight: 500; }
+.chevron {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+  flex: none;
+}
+
+/* --- Search & Category Chips --- */
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.search-wrap > svg {
+  position: absolute;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.search {
+  width: 100%;
+  height: 38px;
+  padding: 0 34px 0 34px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.search::placeholder { color: var(--muted); }
+.search:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(214, 21, 28, .12);
+}
+.search-clear {
+  position: absolute;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0 0 10px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.chip:hover { border-color: var(--line-strong); }
+.chip.selected {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+/* --- Direction B Promo Banner with Chibi Lass --- */
+.promo-banner {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  margin-bottom: 11px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  overflow: hidden;
+  transition: border-color .15s ease, transform .12s ease;
+}
+.promo-banner:hover { border-color: var(--line-strong); }
+.promo-banner:active { transform: scale(.99); }
+.promo-banner.applied {
+  border-color: var(--success);
+  background: linear-gradient(90deg, var(--surface) 0%, var(--success-bg) 100%);
+}
+.promo-banner-lass {
+  width: 58px;
+  height: 54px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+  filter: drop-shadow(0 3px 6px rgba(34, 24, 10, .14));
+}
+html.dark .promo-banner-lass {
+  filter: drop-shadow(0 0 10px rgba(255, 218, 41, .16)) drop-shadow(0 3px 6px rgba(0, 0, 0, .4));
+}
+.promo-banner-copy {
+  flex: 1;
+  min-width: 0;
+}
+.promo-banner-copy strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.promo-banner-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.promo-banner-code {
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.promo-banner.applied .promo-banner-code {
+  background: var(--success);
+  color: #fff;
+}
+
+/* --- Direction B Natural-Proportion Masonry Grid --- */
+.product-grid {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 9px;
+  row-gap: 9px;
+  align-items: start;
+}
+.product-grid.masonry {
+  grid-auto-rows: 5px;
+}
+html.fold .product-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 11px;
+  row-gap: 9px;
+}
+.product-card {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .12s ease;
+}
+.product-card:hover { border-color: var(--line-strong); }
+.product-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.product-media {
+  position: relative;
+  background: var(--media-bg);
+  overflow: hidden;
+}
+.product-media .media-fallback {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  aspect-ratio: 4 / 3;
+  background: var(--surface-soft);
+  color: var(--muted);
+  padding: 12px;
+}
+.product-media:not(.has-photo) .media-fallback,
+.product-media.photo-error .media-fallback {
+  display: flex;
+}
+.fallback-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.product-grid .product-media img.product-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.product-media.large {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--media-bg);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+.product-media.large img.product-photo {
+  display: block;
+  width: 100%;
+  max-height: 290px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.final-price-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: .01em;
+  box-shadow: 0 2px 6px rgba(214, 21, 28, .28);
+}
+.final-price-inline {
+  position: static;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+  box-shadow: none;
+}
+.age-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(34, 26, 18, .84);
+  color: #fffdf8;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.age-inline {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.card-body {
+  padding: 8px 9px 9px;
+  display: flex;
+  flex-direction: column;
+}
+.card-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.card-price {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.card-price sup,
+.product-price sup {
+  font-size: .62em;
+  font-weight: 800;
+  margin-left: 1px;
+  vertical-align: super;
+}
+.card-unit {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.product-name {
+  margin: 4px 0 8px;
+  font-size: 12.3px;
+  font-weight: 600;
+  line-height: 1.26;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.stock-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.card-bottom { margin-top: auto; }
+
+.card-add {
+  width: 100%;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--add-border);
+  background: var(--add-bg);
+  color: var(--add-ink);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background .15s ease;
+}
+.card-add:hover:not(:disabled) { background: var(--add-hover); }
+.card-add:disabled {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.counter button {
+  width: 28px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.counter button:hover { background: rgba(255, 255, 255, .32); }
+.counter strong { padding: 0 4px; font-weight: 800; }
+
+/* --- Floating Dark Espresso Dock --- */
+.dock {
+  flex: none;
+  padding: 6px 10px 6px;
+  background: var(--bg);
+}
+.dock[hidden] { display: none; }
+.dock-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 13px;
+  background: var(--dock-bg);
+  color: var(--dock-ink);
+  box-shadow: 0 6px 18px rgba(24, 17, 7, .22);
+}
+html.dark .dock-inner {
+  border: 1px solid var(--line-strong);
+}
+.dock-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dock-summary small {
+  font-size: 11px;
+  opacity: .78;
+  line-height: 1.15;
+}
+.dock-summary strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.dock-primary {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--dock-btn-bg);
+  color: var(--dock-btn-ink);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: filter .15s ease;
+}
+.dock-primary:hover { filter: brightness(.95); }
+
+/* --- Headings, Panels, Layout Split --- */
+.page-heading {
+  margin: 2px 2px 10px;
+}
+.page-heading h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+.page-heading p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.wide-split {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.wide-split > * { min-width: 0; }
+html.fold .wide-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.wide-split .panel:last-child { margin-bottom: 0; }
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.panel p { margin: 0 0 8px; }
+.panel p:last-child { margin-bottom: 0; }
+
+.section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 9px;
+}
+.subtle {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.helper-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-tint);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid rgba(214, 21, 28, .22);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* --- Buttons & Inputs --- */
+.action-button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.action-button:hover { background: var(--surface-soft); }
+.action-button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+.action-button.primary:hover { background: var(--primary-hover); }
+.action-button.danger {
+  background: var(--danger-bg);
+  border-color: rgba(214, 21, 28, .28);
+  color: var(--danger);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+.actions .action-button { flex: 1 1 auto; }
+
+label {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+label:first-child { margin-top: 0; }
+input[type="text"]:not(.search),
+input[type="search"]:not(.search),
+input[type="number"],
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+}
+textarea { min-height: 68px; resize: vertical; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(214, 21, 28, .12);
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.field-error[hidden] { display: none; }
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.form-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary); flex: none; }
+.form-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.form-value button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-soft);
+}
+.segment-button {
+  height: 33px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.segment-button.selected {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(34, 24, 10, .09);
+}
+
+/* --- PDP (Product Detail) --- */
+.photo-credit {
+  margin: 7px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.product-price-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.product-price {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.product-unit { font-size: 13px; color: var(--muted); }
+.final-note, .age-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 6px 0 8px;
+}
+.final-note { background: var(--primary-soft); color: var(--primary); }
+.age-note { background: var(--warning-bg); color: var(--warning); }
+.detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.detail-row span { color: var(--muted); }
+details {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-tint);
+  padding: 8px 10px;
+}
+details summary {
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+details p { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
+
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.nutrition-item {
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.nutrition-item strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-item small { font-size: 10.5px; color: var(--muted); }
+
+.review-example {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.review-example:first-of-type { border-top: 0; padding-top: 2px; }
+.review-stars { color: #d99100; font-size: 12px; margin-right: 6px; letter-spacing: 1px; }
+.review-example p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* --- Cart, Promo, Summary --- */
+.cart-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 88px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.cart-row > div { min-width: 0; overflow-wrap: anywhere; }
+.cart-row:first-of-type { border-top: 0; padding-top: 2px; }
+.cart-row .product-media,
+.history-row .product-media,
+.pick-row .product-media {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--media-bg);
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cart-row .product-media img.product-photo,
+.history-row .product-media img.product-photo,
+.pick-row .product-media img.product-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.cart-row .final-price-badge,
+.cart-row .age-badge,
+.history-row .final-price-badge,
+.history-row .age-badge,
+.pick-row .final-price-badge,
+.pick-row .age-badge { display: none; }
+.cart-product {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.cart-line-price {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.price-original { color: var(--muted); font-weight: 500; }
+.price-discounted { color: var(--success); font-weight: 800; }
+.cart-remove {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.cart-remove:hover { color: var(--danger); }
+
+.promo-entry {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+.promo-entry input { margin-top: 0; flex: 1 1 0; min-width: 0; width: 0; text-transform: uppercase; font-weight: 700; }
+.promo-apply { flex: none; }
+.promo-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+.promo-tag { font-size: 12.5px; font-weight: 800; }
+.promo-remove {
+  border: 0;
+  background: transparent;
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.promo-hint { margin: 7px 0 0 !important; font-size: 11.5px; color: var(--muted); }
+.promo-error { margin: 7px 0 0 !important; font-size: 12px; font-weight: 700; color: var(--danger); }
+
+.summary-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.summary-line span { color: var(--muted); }
+.summary-line.promo-discount strong { color: var(--success); }
+.summary-line.total {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 15.5px;
+  font-weight: 800;
+}
+.summary-line.total span { color: var(--ink); }
+.fee-open { color: var(--success); }
+
+/* --- Empty States & Chibi Lass Transparent Art --- */
+.empty-state {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 16px;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-state strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.empty-state > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 260px;
+}
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.empty-icon svg {
+  width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9;
+}
+.lass-art,
+.empty-cart-lass {
+  display: block;
+  height: 132px;
+  width: auto;
+  max-width: 82%;
+  object-fit: contain;
+  margin: 2px auto 6px;
+  background: transparent;
+  filter: drop-shadow(0 6px 14px rgba(34, 24, 10, .14));
+}
+html.dark .lass-art,
+html.dark .empty-cart-lass {
+  filter: drop-shadow(0 0 18px rgba(255, 218, 41, .16)) drop-shadow(0 6px 14px rgba(0, 0, 0, .48));
+}
+
+/* --- Orders, Statuses, Pickup Code & P2 Shortage --- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.status.info { background: var(--info-bg); color: var(--info); }
+.status.success { background: var(--success-bg); color: var(--success); }
+.status.warning { background: var(--warning-bg); color: var(--warning); }
+.status.danger { background: var(--danger-bg); color: var(--danger); }
+
+.order-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.order-card.urgent {
+  border-color: var(--warning);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--warning-bg) 100%);
+}
+.order-meta { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.order-card h2 { margin: 0 0 6px; font-size: 15.5px; }
+.order-link {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.text-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.order-titlebar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.order-titlebar h1 { margin: 0; font-size: 18px; font-weight: 800; }
+.order-titlebar small { font-size: 11.5px; color: var(--muted); }
+.order-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+.order-current h2 { margin: 0; font-size: 16px; }
+.order-symbol {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  color: var(--ink);
+  flex: none;
+}
+.order-symbol.info { background: var(--info-bg); color: var(--info); }
+.order-symbol.success { background: var(--success-bg); color: var(--success); }
+.order-symbol.warning { background: var(--warning-bg); color: var(--warning); }
+.order-symbol.danger { background: var(--danger-bg); color: var(--danger); }
+.order-symbol svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+.order-stages {
+  list-style: none;
+  margin: 0 0 11px;
+  padding: 0;
+  display: flex;
+  gap: 5px;
+}
+.order-stages li {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  padding: 5px 4px;
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.order-stages li.passed {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.order-stages li[aria-current="step"] {
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 800;
+}
+.order-history {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.order-primary { margin-top: 10px; }
+.order-primary .action-button { width: 100%; }
+
+.pickup-code-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--surface) 0%, var(--success-bg) 100%);
+  border-color: var(--success);
+}
+.pickup-code-copy { flex: 1; min-width: 0; }
+.pickup-code-value {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pickup-code-lass {
+  width: 78px;
+  height: 92px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 4px 10px rgba(20, 50, 25, .18));
+}
+
+.review-card {
+  background: var(--warning-bg);
+  border: 1.5px solid var(--warning);
+  border-radius: 14px;
+  padding: 13px;
+  margin-bottom: 10px;
+}
+.review-card h2 { margin: 0 0 6px; font-size: 15.5px; color: var(--warning); }
+.review-line {
+  padding: 8px 10px;
+  margin: 8px 0;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 12.5px;
+}
+.review-line strong { flex: 1 1 100%; font-size: 13px; }
+.review-line .diff { color: var(--warning); font-weight: 800; }
+.review-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.order-place svg {
+  width: 19px; height: 19px; flex: none; margin-top: 2px;
+  color: var(--primary); fill: none; stroke: currentColor; stroke-width: 2;
+}
+.order-place h2 { margin: 0 0 2px; }
+.order-facts {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  font-size: 12.5px;
+}
+.order-facts dt { color: var(--muted); }
+.order-facts dd { margin: 0; font-weight: 600; text-align: right; }
+
+.order-contents h2 small { color: var(--muted); font-weight: 600; margin-left: 6px; }
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.history-row:first-of-type { border-top: 0; }
+.history-row > div { flex: 1; min-width: 0; }
+.history-row strong { display: block; font-size: 13px; }
+.history-row small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+
+/* --- Staff Scanner & Picking --- */
+.scan-panel {
+  border-color: var(--line-strong);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-tint) 100%);
+}
+.scan-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.scan-title h2 { margin: 0; }
+.scan-title svg {
+  width: 20px; height: 20px; color: var(--primary);
+  fill: none; stroke: currentColor; stroke-width: 2;
+}
+.scan-entry {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.scan-entry input { margin-top: 0; flex: 1 1 0; min-width: 0; width: 0; font-variant-numeric: tabular-nums; }
+.scan-hint { margin: 7px 0 0 !important; font-size: 11.5px; color: var(--muted); }
+.scan-feedback {
+  margin: 8px 0 0 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--success);
+  min-height: 18px;
+}
+.scan-feedback.error { color: var(--danger); }
+.scan-camera { margin-top: 9px; }
+.scan-camera button {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.scan-camera svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.scan-camera video {
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: #000;
+}
+.scan-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pick-progress {
+  width: 100%;
+  height: 8px;
+  margin: 2px 0 10px;
+  accent-color: var(--success);
+}
+.pick-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.pick-row:first-of-type { border-top: 0; }
+.pick-info { flex: 1; min-width: 0; }
+.pick-name { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+.pick-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+strong.pick-meta { color: var(--ink); }
+.pick-actions { margin-top: 7px; }
+.pick-action {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scan-demo .pick-action { width: 100%; text-align: left; }
+.scan-demo .pick-action small {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Bottom Sheets & Store Map --- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 13, 7, .52);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86%;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 15px 18px;
+  box-shadow: var(--shadow-sheet);
+}
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  margin: 0 auto 12px;
+}
+.sheet h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+.sheet > p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+.sheet-option {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 7px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.sheet-option small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sheet-option.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.sheet-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sheet-button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.sheet-button.secondary {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.brand-mark { display: inline-block; }
+.brand-mark svg { display: block; height: 22px; width: auto; }
+.profile-brand { margin-bottom: 6px; }
+.mini-brand svg { height: 26px; opacity: .75; }
+
+.store-map {
+  position: relative;
+  width: 100%;
+  height: 164px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.store-map svg { width: 100%; height: 100%; display: block; }
+.map-street-label {
+  fill: var(--muted);
+  font-size: 8.5px;
+  font-weight: 700;
+}
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid #fffdf8;
+  background: var(--ink);
+  color: #fffdf8;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .28);
+}
+.map-pin.selected {
+  background: var(--primary);
+  transform: translate(-50%, -50%) scale(1.15);
+}
+.map-list { display: flex; flex-direction: column; gap: 6px; }
+.map-store {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-tint);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.map-store.selected { border-color: var(--primary); background: var(--primary-soft); }
+.map-store > span:nth-child(2) { flex: 1; min-width: 0; }
+.map-store strong { display: block; font-size: 13px; }
+.map-store small { display: block; font-size: 11.5px; color: var(--muted); }
+.map-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="phone">
+<div class="launch-screen" id="launch" role="status" aria-label="Загрузка магазина">
+  <img class="launch-brand" src="images/1klass_produkty_transparent.svg" alt="1Klass Продукты">
+  <img class="launch-portrait" src="images/lass-phone.jpg" alt="">
+  <progress aria-label="Загрузка"></progress>
+</div>
+
+<div class="android-status" aria-label="Строка состояния">
+  <span id="androidTime">09:41</span>
+  <span class="android-status-icons" aria-hidden="true"><svg viewBox="0 0 42 14"><path d="M1 12V9m5 3V6m5 6V3m5 9V1"/><path d="M22 5c3-3 7-3 10 0m-8 2c2-2 4-2 6 0m-3 3h.1"/><path d="M35 3h5v9h-8V3h2V1h3"/><path d="M34 5h3v5h-3z"/></svg></span>
+</div>
+<header class="app-header">
+  <div class="header-main">
+    <div class="header-brand">
+      <button class="icon-button back-button" id="backButton" data-act="back" aria-label="Назад" hidden>‹</button>
+      <div class="brand">
+        <div class="brand-logo-wrap" title="1К: Продукты" aria-label="1К: Продукты">
+          <span class="brand-badge"><svg class="brand-logo" viewBox="90 300 590 230" aria-hidden="true">
+            <g class="brand-symbol"><g fill="#D6151C"><g transform="translate(-18 149) scale(0.515)">
+    <path d="M 235 406 L 235 470 L 300 470 L 302 472 L 302 710 L 365 710 L 366 709 L 366 407 L 365 406 Z"/>
+    <path d="M 317 312 L 272 377 L 393 377 L 394 378 L 394 710 L 467 710 L 467 313 L 466 312 Z"/>
+    <path d="M 525 386 L 520 400 L 517 417 L 516 418 L 516 424 L 515 425 L 515 710 L 587 710 L 587 404 L 591 392 L 594 387 L 606 376 L 616 373 L 617 374 L 617 609 L 618 610 L 618 618 L 624 640 L 636 663 L 654 682 L 662 688 L 676 696 L 706 706 L 711 706 L 717 708 L 724 708 L 725 709 L 736 709 L 737 710 L 1300 710 L 1300 646 L 764 646 L 763 645 L 747 643 L 733 638 L 722 632 L 707 619 L 696 602 L 690 581 L 690 550 L 696 535 L 705 523 L 798 423 L 904 306 L 843 306 L 691 466 L 690 465 L 690 458 L 689 457 L 689 413 L 690 412 L 689 408 L 689 399 L 690 398 L 690 390 L 689 389 L 689 384 L 690 383 L 689 305 L 639 305 L 638 306 L 629 306 L 628 307 L 623 307 L 610 310 L 596 315 L 580 323 L 568 331 L 556 341 L 549 348 L 538 362 Z"/>
+    <path d="M 736 539 L 736 546 L 735 547 L 736 561 L 739 571 L 747 585 L 757 595 L 767 602 L 786 610 L 798 613 L 804 613 L 805 614 L 815 614 L 816 615 L 1300 615 L 1300 552 L 858 552 L 847 548 L 840 541 L 837 533 L 837 528 L 838 527 L 838 522 L 842 515 L 1030 306 L 938 306 L 844 411 L 747 516 L 740 527 Z"/>
+  </g></g></g>
+          </svg></span><span class="brand-wordmark">Продукты</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-button" id="theme" aria-label="Переключить тему" title="Тема"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></button>
+      <button class="icon-button" data-act="open-profile" aria-label="Профиль и настройки" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="app-shell">
+  <div class="content-column">
+    <div id="contextBar"></div>
+    <main id="main" tabindex="-1"></main>
+    <div class="dock" id="dock" hidden></div>
+  </div>
+  <footer><nav id="nav" aria-label="Разделы приложения"></nav></footer>
+</div>
+<div id="sheetRoot"></div>
+</div></div>
+<script>
+'use strict';
+const androidClock=document.querySelector('#androidTime');
+function refreshAndroidClock(){androidClock.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}
+refreshAndroidClock();setInterval(refreshAndroidClock,30000);
+const goods=[
+ {
+  "id": "kvas",
+  "sku": "1100",
+  "name": "Квас «Очаковский»",
+  "unit": "0,5 л",
+  "price": 18.5,
+  "group": "Напитки",
+  "stock": 11,
+  "photo": "images/archive-kvas.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Kvass-ochakovskiy.jpg",
+  "author": "Gonzosft",
+  "license": "CC BY-SA 3.0 de",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+ },
+ {
+  "id": "pryanik",
+  "sku": "1101",
+  "name": "Пряник «Тульский подарочный»",
+  "unit": "1 кг",
+  "price": 85,
+  "group": "К чаю",
+  "stock": 12,
+  "photo": "images/archive-pryanik.jpg",
+  "year": "2009",
+  "source": "https://commons.wikimedia.org/wiki/File:Big_Tula_Gingerbread.JPG",
+  "author": "Петушков Игорь",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "candybox",
+  "sku": "1102",
+  "name": "«Птичье молоко», Рот Фронт",
+  "unit": "1 коробка",
+  "price": 74,
+  "group": "К чаю",
+  "stock": 13,
+  "photo": "images/archive-candybox.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%BD%D1%84%D0%B5%D1%82%D1%8B_%22%D0%9F%D1%82%D0%B8%D1%87%D1%8C%D0%B5_%D0%BC%D0%BE%D0%BB%D0%BE%D0%BA%D0%BE%22_%D0%B2_%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D0%BE%D0%B9_%D0%BA%D0%BE%D1%80%D0%BE%D0%B1%D0%BA%D0%B5,_%D1%81%D0%BD%D1%8F%D1%82%D0%BE_%D0%B2_%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%D0%B5_2014-06-18.jpg",
+  "author": "Серёжа Русский",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ {
+  "id": "alenka",
+  "sku": "1103",
+  "name": "Шоколад «Алёнка»",
+  "unit": "100 г",
+  "price": 26.5,
+  "group": "К чаю",
+  "stock": 14,
+  "finalPrice": true,
+  "photo": "images/archive-alenka.jpg",
+  "year": "2013",
+  "source": "https://commons.wikimedia.org/wiki/File:Alyonka_chocolate_-_Sep_20,_2013.jpg",
+  "author": "Bodo",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+ },
+ {
+  "id": "milk",
+  "sku": "1001",
+  "name": "Молоко пастеризованное 3,2%",
+  "unit": "1 л",
+  "price": 25.39,
+  "group": "Молочная лавка",
+  "stock": 12,
+  "finalPrice": true,
+  "photo": "images/archive-milk-illustrative.jpg",
+  "year": "2008",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Milk-bottle.jpg",
+  "author": "FiveRings, обработка Hohum",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+ },
+ {
+  "id": "bread",
+  "sku": "1002",
+  "name": "Батон нарезной",
+  "unit": "400 г",
+  "price": 12.27,
+  "group": "Хлебный отдел",
+  "stock": 13,
+  "photo": "images/archive-bread.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Breads_of_Russia.jpg",
+  "author": "Dmitry Makeev",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "eggs",
+  "sku": "1003",
+  "name": "Яйцо куриное С1",
+  "unit": "10 шт.",
+  "price": 34.89,
+  "group": "Молочная лавка",
+  "stock": 14,
+  "photo": "images/archive-eggs-illustrative.jpg",
+  "year": "2008",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Carton_of_eggs.jpg",
+  "author": "Gisela Francisco",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+ },
+ {
+  "id": "butter",
+  "sku": "1004",
+  "name": "Масло сливочное",
+  "unit": "200 г",
+  "price": 31.02,
+  "group": "Молочная лавка",
+  "stock": 15,
+  "photo": "images/archive-butter-illustrative.jpg",
+  "year": "2007",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Butter_and_knife.jpg",
+  "author": "Lionel Allorge",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+ },
+ {
+  "id": "sour",
+  "sku": "1005",
+  "name": "Сметана 20%",
+  "unit": "250 г",
+  "price": 21.98,
+  "group": "Молочная лавка",
+  "stock": 16,
+  "photo": "images/archive-sour.jpg",
+  "year": "2018",
+  "source": "https://commons.wikimedia.org/wiki/File:Sour_Cream.jpg",
+  "author": "jules",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "illustrative": true
+ },
+ {
+  "id": "rye",
+  "sku": "1006",
+  "name": "Хлеб ржано-пшеничный",
+  "unit": "600 г",
+  "price": 12.14,
+  "group": "Хлебный отдел",
+  "stock": 17,
+  "photo": "images/archive-rye.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Borodinoer_Brot,_brordinsky_bread,_%D0%B1%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D1%85%D0%BB%D0%B5%D0%B1.jpg",
+  "author": "Saboteur",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "sugar",
+  "sku": "1007",
+  "name": "Сахар-песок",
+  "unit": "1 кг",
+  "price": 21.63,
+  "group": "Бакалея",
+  "stock": 18,
+  "photo": "images/archive-sugar-illustrative.jpg",
+  "year": "2010",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Packed_sugar_Slutsk.jpg",
+  "author": "Wizardist",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "rice",
+  "sku": "1008",
+  "name": "Рис шлифованный",
+  "unit": "900 г",
+  "price": 28.39,
+  "group": "Бакалея",
+  "stock": 19,
+  "photo": "images/archive-rice-illustrative.jpg",
+  "year": "2009",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Ricegrains1500ppx.jpg",
+  "author": "FASTILY",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+ },
+ {
+  "id": "buck",
+  "sku": "1009",
+  "name": "Крупа гречневая",
+  "unit": "800 г",
+  "price": 20.58,
+  "group": "Бакалея",
+  "stock": 20,
+  "photo": "images/archive-buck.jpg",
+  "year": "2013",
+  "source": "https://commons.wikimedia.org/wiki/File:Fagopyrum_esculentum_01_13.jpg",
+  "author": "Хрюша",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "flour",
+  "sku": "1010",
+  "name": "Мука пшеничная",
+  "unit": "1 кг",
+  "price": 17.35,
+  "group": "Бакалея",
+  "stock": 21,
+  "photo": "images/archive-flour-illustrative.jpg",
+  "year": "2012",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Flours.jpg",
+  "author": "Mudd1",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+ },
+ {
+  "id": "pasta",
+  "sku": "1011",
+  "name": "Вермишель",
+  "unit": "500 г",
+  "price": 15.45,
+  "group": "Бакалея",
+  "stock": 22,
+  "photo": "images/archive-pasta.jpg",
+  "year": "2016",
+  "source": "https://commons.wikimedia.org/wiki/File:Macaroni_closeup2.jpg",
+  "author": "Popo le Chien",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "illustrative": true
+ },
+ {
+  "id": "apples",
+  "sku": "1012",
+  "name": "Яблоки свежие",
+  "unit": "1 кг",
+  "price": 48.62,
+  "group": "Овощи и фрукты",
+  "stock": 23,
+  "photo": "images/archive-apples.jpg",
+  "year": "2009",
+  "source": "https://www.flickr.com/photos/squeakymarmot/4059669059/",
+  "author": "Mike W.",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ {
+  "id": "potato",
+  "sku": "1013",
+  "name": "Картофель фасованный",
+  "unit": "2 кг",
+  "price": 28.6,
+  "group": "Овощи и фрукты",
+  "stock": 24,
+  "photo": "images/archive-potato-2013.jpg",
+  "year": "2013",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Potatoes_in_a_bin.jpg",
+  "author": "Jeffery Martin",
+  "license": "CC0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+ },
+ {
+  "id": "codliver",
+  "sku": "1201",
+  "name": "Печень трески по-мурмански",
+  "unit": "230 г",
+  "price": 45.0,
+  "group": "Консервы",
+  "stock": 15,
+  "photo": "images/archive-codliver.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Russian_Cod_liver_in_an_opened_can.jpg",
+  "author": "A.Savin",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "tushonka",
+  "sku": "1202",
+  "name": "Говядина тушёная ГОСТ",
+  "unit": "338 г",
+  "price": 52.0,
+  "group": "Консервы",
+  "stock": 18,
+  "photo": "images/archive-tushonka.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Tushonka_beef.jpg",
+  "author": "Bestalex",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "condmilk",
+  "sku": "1203",
+  "name": "Молоко сгущённое цельное с сахаром ГОСТ",
+  "unit": "380 г",
+  "price": 36.5,
+  "group": "Консервы",
+  "stock": 20,
+  "photo": "images/archive-condmilk.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Tin_of_condensed_milk.jpg",
+  "author": "Robin from Rotterdam, Netherlands",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ {
+  "id": "squashcaviar",
+  "sku": "1204",
+  "name": "Икра кабачковая «Лето»",
+  "unit": "500 г",
+  "price": 28.0,
+  "group": "Консервы",
+  "stock": 14,
+  "photo": "images/archive-squashcaviar.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:Squash_Caviar.jpg",
+  "author": "Off-shell",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "adjika",
+  "sku": "1205",
+  "name": "Аджика острая домашняя",
+  "unit": "300 г",
+  "price": 32.0,
+  "group": "Консервы",
+  "stock": 12,
+  "photo": "images/archive-adjika.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Adjika_in_a_can.jpg",
+  "author": "A.Savin",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "blackcaviar",
+  "sku": "1206",
+  "name": "Икра осетровая зернистая",
+  "unit": "50 г",
+  "price": 1250.0,
+  "group": "Консервы",
+  "stock": 5,
+  "archived": true,
+  "photo": "images/archive-blackcaviar.jpg",
+  "year": "2008",
+  "source": "https://commons.wikimedia.org/wiki/File:Caviar_tins_(Russian_and_Iranian).jpg",
+  "author": "The Ogre",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "redcaviar",
+  "sku": "1232",
+  "name": "Икра лососёвая зернистая",
+  "unit": "100 г",
+  "price": 169.0,
+  "group": "Консервы",
+  "stock": 8,
+  "finalPrice": true,
+  "photo": "images/archive-redcaviar-2009-2010.jpg",
+  "year": "2009/2010",
+  "illustrative": true,
+  "source": "https://commons.wikimedia.org/wiki/File:Lachskaviar,_Salmon_roe,_Red_caviar,_Красная_икра_002.JPG",
+  "author": "Puschinka",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+ },
+ {
+  "id": "borjomi",
+  "sku": "1207",
+  "name": "Минеральная вода «Боржоми»",
+  "unit": "0,5 л",
+  "price": 42.0,
+  "group": "Напитки",
+  "stock": 22,
+  "photo": "images/archive-borjomi.jpg",
+  "year": "2010",
+  "source": "https://commons.wikimedia.org/wiki/File:0.5_GL_Borjomi_Glass_Bottle.jpg",
+  "author": "Ninuca1212",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "birchjuice",
+  "sku": "1208",
+  "name": "Сок берёзовый с сахаром",
+  "unit": "3 л",
+  "price": 85.0,
+  "group": "Напитки",
+  "stock": 10,
+  "photo": "images/archive-birchjuice.jpg",
+  "year": "2013",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B5%D1%80%D1%91%D0%B7%D0%BE%D0%B2%D1%8B%D0%B9_%D1%81%D0%BE%D0%BA_%D0%B2_%D1%82%D1%80%D1%91%D1%85%D0%BB%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D1%8B%D1%85_%D0%B1%D0%B0%D0%BD%D0%BA%D0%B0%D1%85_%D0%B2_%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B5_2013-10-05.jpg",
+  "author": "Серёжа Русский",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ {
+  "id": "kvassov",
+  "sku": "1209",
+  "name": "Квас «Советский»",
+  "unit": "1,5 л",
+  "price": 38.0,
+  "group": "Напитки",
+  "stock": 16,
+  "photo": "images/archive-kvassov.jpg",
+  "year": "2008",
+  "source": "https://commons.wikimedia.org/wiki/File:Kvas_Sovetsky.jpg",
+  "author": "Irene2005",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+ },
+ {
+  "id": "baltika3",
+  "sku": "1210",
+  "name": "Пиво «Балтика №3 Классическое»",
+  "unit": "0,5 л",
+  "price": 28.5,
+  "group": "Напитки",
+  "stock": 24,
+  "photo": "images/archive-baltika3.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Baltika_3.jpg",
+  "author": "Bertrouf",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "baltika7",
+  "sku": "1211",
+  "name": "Пиво «Балтика №7 Экспортное»",
+  "unit": "0,5 л",
+  "price": 32.0,
+  "group": "Напитки",
+  "stock": 20,
+  "photo": "images/archive-baltika7.jpg",
+  "year": "2009",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%BA%D0%B0%E2%84%967.jpg",
+  "author": "ZloyKitten",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "baltika9",
+  "sku": "1212",
+  "name": "Пиво «Балтика №9 Крепкое»",
+  "unit": "0,5 л",
+  "price": 31.0,
+  "group": "Напитки",
+  "stock": 18,
+  "photo": "images/archive-baltika9.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Baltika_9.JPG",
+  "author": "Queeste",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "baltika0",
+  "sku": "1213",
+  "name": "Пиво безалкогольное «Балтика №0»",
+  "unit": "0,5 л",
+  "price": 29.0,
+  "group": "Напитки",
+  "stock": 15,
+  "photo": "images/archive-baltika0.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:Baltika_0.jpg",
+  "author": "Tatu Kosonen",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "zhiguli",
+  "sku": "1214",
+  "name": "Пиво «Жигулёвское»",
+  "unit": "0,5 л",
+  "price": 22.0,
+  "group": "Напитки",
+  "stock": 25,
+  "photo": "images/archive-zhiguli.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:%C5%BDiguli_beer.JPG",
+  "author": "Pudelek (Marcin Szala)",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "sibcorona",
+  "sku": "1215",
+  "name": "Пиво «Сибирская корона Золотистое»",
+  "unit": "0,5 л",
+  "price": 30.0,
+  "group": "Напитки",
+  "stock": 17,
+  "photo": "images/archive-sibcorona.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:SibCorona-5.JPG",
+  "author": "MikSed",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "vodkastd",
+  "sku": "1216",
+  "name": "Водка «Русский Стандарт»",
+  "unit": "0,5 л",
+  "price": 215.0,
+  "group": "Напитки",
+  "stock": 12,
+  "photo": "images/archive-vodkastd.jpg",
+  "year": "2012/2013",
+  "source": "https://commons.wikimedia.org/wiki/File:Russian_Standard_Bottle.JPG",
+  "author": "Achim Raschka",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "vdokhnovenie",
+  "sku": "1217",
+  "name": "Шоколад «Вдохновение» классический",
+  "unit": "100 г",
+  "price": 48.0,
+  "group": "К чаю",
+  "stock": 20,
+  "photo": "images/archive-vdokhnovenie.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:Vdokhnovenye_(Inspiration)_Russian_Chocolate.jpg",
+  "author": "Off-shell",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "mishka",
+  "sku": "1218",
+  "name": "Шоколад «Мишка на севере»",
+  "unit": "100 г",
+  "price": 42.0,
+  "group": "К чаю",
+  "stock": 18,
+  "photo": "images/archive-mishka.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Mishka_na_severe_2.JPG",
+  "author": "Sasha Krotov",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "marmalade",
+  "sku": "1219",
+  "name": "Мармелад «Лимонные дольки»",
+  "unit": "300 г",
+  "price": 45.0,
+  "group": "К чаю",
+  "stock": 14,
+  "photo": "images/archive-marmalade.jpg",
+  "year": "2008",
+  "source": "https://commons.wikimedia.org/wiki/File:Russian_Marmalade_-_Lemon_Slices.jpg",
+  "author": "Wesha",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+ },
+ {
+  "id": "zefirchoc",
+  "sku": "1220",
+  "name": "Зефир в шоколадной глазури",
+  "unit": "250 г",
+  "price": 55.0,
+  "group": "К чаю",
+  "stock": 16,
+  "photo": "images/archive-zefirchoc.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:Zefir_in_chocolate_coat.JPG",
+  "author": "Off-shell",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "zefirwhite",
+  "sku": "1221",
+  "name": "Зефир «Бело-розовый»",
+  "unit": "250 г",
+  "price": 38.0,
+  "group": "К чаю",
+  "stock": 15,
+  "photo": "images/archive-zefirwhite.jpg",
+  "year": "2009",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B5%D1%84%D0%B8%D1%80_%D0%B1%D0%B5%D0%BB%D0%BE-%D1%80%D0%BE%D0%B7%D0%BE%D0%B2%D1%8B%D0%B9.jpg",
+  "author": "Gowr",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "baranki",
+  "sku": "1222",
+  "name": "Баранки сдобные «Батюшко-хлебушко»",
+  "unit": "400 г",
+  "price": 26.0,
+  "group": "К чаю",
+  "stock": 19,
+  "photo": "images/archive-baranki.jpg",
+  "year": "2008",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D1%82%D1%8E%D1%88%D0%BA%D0%BE-%D1%85%D0%BB%D0%B5%D0%B1%D1%83%D1%88%D0%BA%D0%BE_%D0%91%D0%B0%D1%80%D0%B0%D0%BD%D0%BA%D0%B8.jpg",
+  "author": "Лобачев Владимир",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "sushkipoppy",
+  "sku": "1223",
+  "name": "Сушки «Малютка» с маком",
+  "unit": "300 г",
+  "price": 24.0,
+  "group": "К чаю",
+  "stock": 20,
+  "photo": "images/archive-sushkipoppy.jpg",
+  "year": "2010",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D1%88%D0%BA%D0%B8_%D1%81_%D0%BC%D0%B0%D0%BA%D0%BE%D0%BC.JPG",
+  "author": "Shliphmash",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "sushkiplain",
+  "sku": "1224",
+  "name": "Сушки простые традиционные",
+  "unit": "300 г",
+  "price": 19.5,
+  "group": "К чаю",
+  "stock": 25,
+  "photo": "images/archive-sushkiplain.jpg",
+  "year": "2008",
+  "source": "https://commons.wikimedia.org/wiki/File:Sooshki.jpg",
+  "author": "Wesha",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "gozinaki",
+  "sku": "1225",
+  "name": "Козинаки подсолнечные",
+  "unit": "150 г",
+  "price": 18.0,
+  "group": "К чаю",
+  "stock": 22,
+  "photo": "images/archive-gozinaki.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Gozinaki_from_Sunflower_seeds.JPG",
+  "author": "WildBoar",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+ },
+ {
+  "id": "vobla",
+  "sku": "1226",
+  "name": "Вобла астраханская сушёная",
+  "unit": "250 г",
+  "price": 65.0,
+  "group": "Хлебный отдел",
+  "stock": 12,
+  "photo": "images/archive-vobla.jpg",
+  "year": "2010",
+  "source": "https://commons.wikimedia.org/wiki/File:Wobla_3.JPG",
+  "author": "Brücke-Osteuropa",
+  "license": "Public domain",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ {
+  "id": "matnakash",
+  "sku": "1227",
+  "name": "Хлеб «Матнакаш»",
+  "unit": "400 г",
+  "price": 18.0,
+  "group": "Хлебный отдел",
+  "stock": 15,
+  "photo": "images/archive-matnakash.jpg",
+  "year": "2013",
+  "source": "https://commons.wikimedia.org/wiki/File:Matnakash_bread_Mos06-13.jpg",
+  "author": "A.Savin",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "churek",
+  "sku": "1228",
+  "name": "Лепёшка тандырная «Чурек»",
+  "unit": "350 г",
+  "price": 16.0,
+  "group": "Хлебный отдел",
+  "stock": 14,
+  "photo": "images/archive-churek.jpg",
+  "year": "2011",
+  "source": "https://commons.wikimedia.org/wiki/File:Churek_bread.jpg",
+  "author": "A.Savin",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "pelmeni",
+  "sku": "1229",
+  "name": "Пельмени «Сибирские»",
+  "unit": "900 г",
+  "price": 75.0,
+  "group": "Заморозка",
+  "stock": 16,
+  "photo": "images/archive-pelmeni.jpg",
+  "year": "2007",
+  "source": "https://commons.wikimedia.org/wiki/File:Pelmeni_Russian.jpg",
+  "author": "Eugene Kim @ Flickr",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+ },
+ {
+  "id": "varenikipotato",
+  "sku": "1230",
+  "name": "Вареники с картофелем и грибами",
+  "unit": "450 г",
+  "price": 48.0,
+  "group": "Заморозка",
+  "stock": 15,
+  "photo": "images/archive-varenikipotato.jpg",
+  "year": "2014",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%BA%D0%B8_%D1%81_%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%84%D0%B5%D0%BB%D0%B5%D0%BC_%D0%B8_%D0%BB%D0%B8%D1%81%D0%B8%D1%87%D0%BA%D0%B0%D0%BC%D0%B8.jpg",
+  "author": "Pannet",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "id": "varenikicherry",
+  "sku": "1231",
+  "name": "Вареники с вишней десертные",
+  "unit": "450 г",
+  "price": 54.0,
+  "group": "Заморозка",
+  "stock": 14,
+  "photo": "images/archive-varenikicherry.jpg",
+  "year": "2009",
+  "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%BA%D0%B8_%D1%81_%D0%B2%D0%B8%D1%88%D0%BD%D0%B5%D0%B9.jpg",
+  "author": "Olga Gorchichko",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "id": "mandarins",
+  "sku": "1233",
+  "name": "Мандарины свежие",
+  "unit": "1 кг",
+  "price": 89.0,
+  "group": "Овощи и фрукты",
+  "stock": 24,
+  "photo": "images/archive-mandarin.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Mandarin_Oranges_(Citrus_Reticulata).jpg",
+  "author": "Joe Ravi",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "illustrative": true
+ },
+ {
+  "id": "bluecheese",
+  "sku": "1234",
+  "name": "Сыр с голубой плесенью",
+  "unit": "180 г",
+  "price": 115.0,
+  "group": "Молочная лавка",
+  "stock": 12,
+  "photo": "images/archive-cheese.jpg",
+  "year": "2012",
+  "source": "https://commons.wikimedia.org/wiki/File:Bowland_cheese.JPG",
+  "author": "Gandru",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "illustrative": true
+ },
+ {
+  "id": "kefir",
+  "sku": "1235",
+  "name": "Кефир 2,5%",
+  "unit": "900 мл",
+  "price": 42.0,
+  "group": "Молочная лавка",
+  "stock": 18,
+  "photo": "images/archive-kefir.jpg",
+  "year": "2009",
+  "source": "https://commons.wikimedia.org/wiki/File:Kefir_in_a_glass.JPG",
+  "author": "Quijote",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "illustrative": true
+ },
+ {
+  "id": "blacktea",
+  "sku": "1236",
+  "name": "Чай чёрный пакетированный",
+  "unit": "80 пакетиков",
+  "price": 119.0,
+  "group": "К чаю",
+  "stock": 16,
+  "photo": "images/archive-tea.jpg",
+  "year": "2015",
+  "source": "https://commons.wikimedia.org/wiki/File:Red-label-tea.jpg",
+  "author": "Andrew Oakley",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "illustrative": true
+ }
+];
+
+const cutoutPhotos = new Set(["bread", "alenka", "buck", "codliver", "tushonka", "condmilk", "squashcaviar", "adjika", "blackcaviar", "borjomi", "baltika3", "baltika7", "baltika9", "baltika0", "zhiguli", "sibcorona", "vodkastd", "vdokhnovenie", "mishka", "zefirchoc", "zefirwhite", "baranki", "sushkipoppy", "sushkiplain", "gozinaki", "vobla", "matnakash", "churek", "varenikipotato"]);
+
+const STORAGE_KEY='udoma-shop-2007-v2', buyer='buyer-1', CATALOG_STATE_KEY=STORAGE_KEY+'-catalog-state';
+const stores=[
+  {id:'central', name:'У дома · Центральная, 8', x:29, y:40},
+  {id:'park',    name:'У дома · Парковая, 12',   x:70, y:29},
+  {id:'river',   name:'У дома · Речная, 4',      x:58, y:74}
+];
+const storeName=id=>(stores.find(s=>s.id===id)||stores[0]).name;
+const currentStore=()=>role==='staff'?db.staffStore:db.selectedStore;
+const currentStock=()=>db.stocks[currentStore()];
+const initial=()=>({cart:{},promoCode:'',promoDraft:'',orders:[],stocks:Object.fromEntries(stores.map(s=>[s.id,Object.fromEntries(goods.map(p=>[p.id,p.stock]))])),selectedStore:'central',staffStore:'central',method:'pickup',address:'',recipient:'Покупатель',leaveDoor:false,comment:'',slot:'',next:1001});
+
+let catalogMemory={scrollTop:0,query:'',category:'Все'};
+try { catalogMemory={...catalogMemory,...(JSON.parse(sessionStorage.getItem(CATALOG_STATE_KEY))||{})}; } catch {}
+let db=initial(), role='buyer', page='catalog', query=String(catalogMemory.query||''), category=String(catalogMemory.category||'Все'), queueFilter='Все', notice='', promoNotice='', fault=false, unknown=0, sheetAddress='', slotOptions=[];
+try {
+  const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(saved) db={...initial(),...saved,cart:saved.cart||{},orders:saved.orders||[],stocks:Object.fromEntries(stores.map(store=>[store.id,{...initial().stocks[store.id],...(saved.stocks?.[store.id]||(store.id==='central'?saved.stock||{}:{}))}]))};
+  if(db.orders.some(o=>o.method==='pickup'&&o.state==='ready'&&!o.pickupCode)){for(const o of db.orders)if(o.method==='pickup'&&o.state==='ready'&&!o.pickupCode)o.pickupCode=String(100000+Math.floor(Math.random()*900000));save();}
+  role=localStorage.getItem(STORAGE_KEY+'-role')==='staff'?'staff':'buyer';
+  const savedTheme=localStorage.getItem(STORAGE_KEY+'-dark');
+  document.documentElement.classList.toggle('dark',savedTheme==='1'||(savedTheme===null&&window.matchMedia('(prefers-color-scheme: dark)').matches));
+  document.documentElement.classList.toggle('fold',localStorage.getItem(STORAGE_KEY+'-fold')==='1');
+} catch {}
+
+function save(){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db))}catch{} }
+
+const main=document.querySelector('#main'), nav=document.querySelector('#nav'), dock=document.querySelector('#dock'), contextBar=document.querySelector('#contextBar'), sheetRoot=document.querySelector('#sheetRoot');
+const product=id=>goods.find(p=>p.id===id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rub=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
+const rubSup=n=>{const[i,d]=Number(n||0).toFixed(2).split('.');return Number(i).toLocaleString('ru-RU')+'<sup>,'+d+'</sup> ₽'};
+function plural(n,one,few,many){
+  const a=Math.abs(n)%100, b=a%10;
+  if(a>10&&a<20)return many;
+  if(b>1&&b<5)return few;
+  if(b===1)return one;
+  return many;
+}
+const btn=(label,action,id='',cls='')=>'<button class="'+cls+'" data-act="'+action+'" data-id="'+esc(id)+'">'+label+'</button>';
+const sumCart=()=>goods.reduce((s,p)=>s+(db.cart[p.id]||0)*p.price,0);
+const currentPromo=()=>db.promoCode==='1KLASS'?{code:'1KLASS',percent:5,excludeFinal:true,rounding:'perUnit'}:null;
+const promoDiscount=(eligible,promo)=>promo?.code==='1KLASS'&&promo?.percent===5?Math.round(Math.round(eligible*100)*5/100)/100:0;
+const netAmount=(gross,discount)=>(Math.round(gross*100)-Math.round(discount*100))/100;
+const cartPromoBase=()=>goods.reduce((sum,p)=>sum+(p.finalPrice?0:(db.cart[p.id]||0)*p.price),0);
+const cartUnitPrice=p=>netAmount(p.price,p.finalPrice?0:promoDiscount(p.price,currentPromo()));
+const cartDiscount=()=>goods.reduce((c,p)=>c+(p.finalPrice?0:Math.round(promoDiscount(p.price,currentPromo())*100)*(db.cart[p.id]||0)),0)/100;
+const cartAmount=()=>netAmount(sumCart(),cartDiscount());
+const adultProducts=new Set(['baltika3','baltika7','baltika9','zhiguli','sibcorona','vodkastd']);
+const adultBadge=p=>adultProducts.has(p.id)?'<span class="age-badge" aria-label="18 плюс">18+</span>':'';
+const finalBadge=p=>p.finalPrice?'<span class="final-price-badge" aria-label="Финальная цена, скидки не применяются">Финальная цена</span>':'';
+const count=()=>Object.values(db.cart).reduce((a,b)=>a+b,0);
+const statusLabels={new:'Оформлен',work:'Собирается',review:'Требует ответа',approved:'Согласован',ready:'Готов',out:'В доставке',delivered:'Доставлен',issued:'Выдан',cancelled:'Отменён'};
+const status=o=>o.state==='ready'?(o.method==='pickup'?'Готов к выдаче':'Готов к передаче'):statusLabels[o.state]||'Обновляется';
+const statusTone=o=>o.state==='review'?'warning':['ready','issued','delivered'].includes(o.state)?'success':['cancelled'].includes(o.state)?'danger':['new','work','approved','out'].includes(o.state)?'info':'neutral';
+const methodName=m=>m==='pickup'?'Самовывоз':'Доставка';
+const active=o=>['new','work','review','approved'].includes(o.state);
+const reserved=id=>db.orders.filter(o=>active(o)&&o.store===currentStore()).reduce((n,o)=>n+(o.lines.find(l=>l.id===id)?.qty||0),0);
+const available=id=>Math.max(0,(currentStock()[id]||0)-reserved(id));
+const total=(o,field)=>o.lines.reduce((s,l)=>s+(Number(l[field])||0)*l.price,0);
+const orderField=o=>['new','work','review','cancelled'].includes(o.state)?'qty':'fact';
+// Older orders had a different demo discount; preserve their original calculation.
+const orderPromoBase=(o,field)=>o.lines.reduce((sum,l)=>sum+((o.promo?.excludeFinal&&l.finalPrice)?0:(Number(l[field])||0)*l.price),0);
+const orderUnitPrice=(o,l)=>o.promo?.rounding==='perUnit'&&!(o.promo.excludeFinal&&l.finalPrice)?netAmount(l.price,promoDiscount(l.price,o.promo)):l.price;
+const orderDiscount=(o,field)=>o.promo?.rounding==='perUnit'
+  ?o.lines.reduce((c,l)=>c+((o.promo.excludeFinal&&l.finalPrice)?0:Math.round(promoDiscount(l.price,o.promo)*100)*(Number(l[field])||0)),0)/100
+  :promoDiscount(orderPromoBase(o,field),o.promo);
+const amountFor=(o,field)=>netAmount(total(o,field),orderDiscount(o,field));
+const orderAmount=o=>amountFor(o,orderField(o));
+function orderPromoRow(o){
+  const discount=orderDiscount(o,orderField(o));
+  return o.promo?'<div class="summary-line"><span>Промокод '+esc(o.promo.code)+' · −5%'+(o.promo.rounding==='perUnit'?' · уже в ценах':'')+'</span><strong>−'+rub(discount)+'</strong></div>':'';
+}
+function orderLineRow(o,l,withPhoto=false){
+  const unit=orderUnitPrice(o,l), qty=Number(l[orderField(o)])||0;
+  const original=unit!==l.price?'<s class="price-original">'+rub(l.price)+'</s> ':'';
+  return '<div class="history-row">'+(withPhoto?photo(product(l.id)):'')+'<div><strong>'+esc(product(l.id).name)+'</strong>'+(l.finalPrice?' <span class="final-price-badge final-price-inline">Финальная цена</span>':'')+'<small>Заказано '+l.qty+' × '+original+rub(unit)+(o.state==='new'?'':' · собрано '+l.fact)+'</small></div><strong class="num">'+rub(Math.round(unit*100)*qty/100)+'</strong></div>';
+}
+
+function dateISO(delta){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+delta);return d.toISOString().slice(0,10)}
+function displayDate(value){return new Date(value+'T12:00:00').toLocaleDateString('ru-RU')}
+function normalizeDate(value){if(/^\d{4}-\d{2}-\d{2}$/.test(value||''))return value;const m=String(value||'').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
+if(db.dates)db.dates={good:normalizeDate(db.dates.good),old:normalizeDate(db.dates.old)};
+if(!db.dates||!db.dates.good||db.dates.good<=dateISO(0))db.dates={good:dateISO(14),old:dateISO(-1)};
+for(const store of stores){db.stocks[store.id]??={};for(const p of goods)db.stocks[store.id][p.id]??=p.stock;}
+if(!stores.some(s=>s.id===db.selectedStore))db.selectedStore='central';
+if(!stores.some(s=>s.id===db.staffStore))db.staffStore='central';
+save();
+
+function validLot(){return db.dates.good>=dateISO(0)}
+function stockText(p){return 'Партия '+p.sku+'-А · до '+displayDate(db.dates.good)}
+function stamp(){return new Date().toLocaleDateString('ru-RU')+' · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+
+function icon(name){
+  const paths={
+    barcode:'<path d="M2 7V3h4m12 0h4v4M2 17v4h4m12 0h4v-4M6 7v10m3-10v10m4-10v10m2-10v10m3-10v10"/>',
+    camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/>',
+    catalog:'<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
+    cart:'<path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+    orders:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    queue:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5"/>',
+    stock:'<path d="m3 8 9-5 9 5-9 5zM3 8v9l9 5 9-5V8M12 13v9"/>',
+    pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>',
+    bag:'<path d="M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0"/>',
+    search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    nophoto:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[name]||paths.bag)+'</svg>';
+}
+
+function brandMark(className){
+  return '<span class="brand-mark '+className+'" aria-hidden="true"><svg viewBox="90 300 860 230">'+document.querySelector('.brand-symbol').innerHTML
+    +'<text x="670" y="505" fill="#d60512" stroke="none" font-family="Arial Black, Arial, sans-serif" font-size="108" font-weight="900" letter-spacing="-6">lass</text></svg></span>';
+}
+
+function photo(p,large=false){
+  const isCutout = p.photo && cutoutPhotos.has(p.id);
+  return '<div class="product-media'+(large?' large':'')+(p.photo?' has-photo':'')+(isCutout?' cutout':'')+'">'
+    +'<div class="media-fallback" aria-hidden="true">'+brandMark('mini-brand')+'<span class="fallback-label">Нет фото</span></div>'
+    +(p.photo?'<img class="product-photo" src="'+esc(p.photo)+'" alt="'+esc(p.name)+'">':'')
+    +finalBadge(p)+adultBadge(p)
+    +'</div>';
+}
+
+function credit(p){
+  return p.photo?'<p class="photo-credit">'+(p.illustrative?'Фото иллюстративное; упаковка может отличаться. ':'')+'Фото '+esc(p.year)+' · '+esc(p.author)+' · <a href="'+esc(p.source)+'" target="_blank" rel="noopener">источник</a> · <a href="'+esc(p.licenseUrl)+'" target="_blank" rel="noopener">'+esc(p.license)+'</a></p>':'';
+}
+
+function heading(title,sub=''){
+  return '<section class="page-heading"><h1>'+esc(title)+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</section>';
+}
+
+function step(o,state){o.state=state;o.history.push([status(o),stamp()])}
+function home(){return role==='staff'?'queue':'catalog'}
+function saveCatalogState(){if(page!=='catalog')return;catalogMemory={scrollTop:main.scrollTop,query,category};try{sessionStorage.setItem(CATALOG_STATE_KEY,JSON.stringify(catalogMemory))}catch{}}
+function restoreCatalogState(){requestAnimationFrame(()=>requestAnimationFrame(()=>{main.scrollTop=Math.max(0,Number(catalogMemory.scrollTop)||0)}))}
+function go(route){notice='';if(page==='catalog'&&route.startsWith('product/'))saveCatalogState();if(location.hash.slice(1)===route)render();else location.hash=route}
+
+function renderContext(){
+  if(role==='staff'){
+    if(!['queue','stock'].includes(page)){contextBar.innerHTML='';return;}
+    contextBar.innerHTML='<button class="location-button" data-act="staff-map"><span class="location-icon staff-pin">'+icon('pin')+'</span><span class="location-text"><strong>'+esc(storeName(db.staffStore))+'</strong> <span>· смена точки</span></span><span class="chevron" aria-hidden="true">›</span></button>';
+    return;
+  }
+  if(page!=='catalog'){contextBar.innerHTML='';return;}
+  const place=db.method==='pickup'?storeName(db.selectedStore):(db.address||'Укажите адрес доставки');
+  contextBar.innerHTML='<div class="context-row"><div class="context-top"><button class="segment '+(db.method==='pickup'?'selected':'')+'" data-act="set-method" data-id="pickup" aria-pressed="'+(db.method==='pickup')+'">Самовывоз</button><button class="segment '+(db.method==='delivery'?'selected':'')+'" data-act="set-method" data-id="delivery" aria-pressed="'+(db.method==='delivery')+'">Доставка</button></div><button class="location-button" data-act="location"><span class="location-icon">'+icon('pin')+'</span><span class="location-text"><strong>'+esc(place)+'</strong></span><span class="chevron" aria-hidden="true">›</span></button></div>';
+}
+
+function tabForPage(){
+  const root=page.split('/')[0];
+  if(role==='staff')return ['stock','lot'].includes(root)?'stock':'queue';
+  if(root==='product')return 'catalog';
+  if(['order','history','composition'].includes(root))return 'orders';
+  if(root==='checkout')return 'cart';
+  return ['catalog','cart','orders'].includes(root)?root:'catalog';
+}
+
+function hasBack(){return ![home(),'catalog','cart','orders','queue','stock'].includes(page)}
+function back(){
+  if(page.startsWith('product/'))return go('catalog');
+  if(page==='checkout')return go('cart');
+  if(page.startsWith('order/'))return go(role==='staff'?'queue':'orders');
+  if(page.startsWith('pickline/'))return go('picking/'+page.split('/')[1]);
+  if(/^(picking|handover|history|composition)\//.test(page))return go('order/'+page.split('/')[1]);
+  if(page.startsWith('lot/'))return go('stock');
+  if(page==='stand')return go(home());
+  return go(home());
+}
+
+function renderNav(){
+  const activeTab=tabForPage();
+  const pending=db.orders.filter(o=>o.owner===buyer&&o.state==='review').length;
+  const newCount=db.orders.filter(o=>o.store===db.staffStore&&o.state==='new').length;
+  const tabs=role==='staff'
+    ? [['queue','Сборка','queue',newCount],['stock','Остатки','stock',0]]
+    : [['catalog','Каталог','catalog',0],['cart','Корзина','cart',count()],['orders','Заказы','orders',pending]];
+  nav.innerHTML=tabs.map(([id,label,symbol,badge])=>'<button class="'+(activeTab===id?'active':'')+'" data-act="go" data-id="'+id+'">'+icon(symbol)+(badge?'<span class="badge">'+badge+'</span>':'')+'<span class="nav-label">'+label+'</span></button>').join('');
+}
+
+function render(){
+  stopScanCamera();
+  if(page==='catalog'&&!goods.some(p=>p.group===category)&&category!=='Все')category='Все';
+  const requested=location.hash.slice(1);
+  page=requested||home();
+  if(page==='desk')page=home();
+  if(['receive','confirm'].includes(page))page='checkout';
+  document.querySelector('#backButton').hidden=!hasBack();
+  renderContext();
+  renderNav();
+  let html='';
+  if(page==='catalog'&&role==='buyer')html=catalogView();
+  else if(page==='stock'&&role==='staff')html=stockView();
+  else if(page.startsWith('product/')&&role==='buyer'){const p=product(page.slice(8));if(p)html=productView(p)}
+  else if(page==='cart'&&role==='buyer')html=cartView();
+  else if(page==='checkout'&&role==='buyer')html=checkoutView();
+  else if(page==='orders'&&role==='buyer'||page==='queue'&&role==='staff')html=ordersView();
+  else if(page.startsWith('order/')){const id=page.slice(6),o=db.orders.find(x=>String(x.id)===id&&(role==='staff'?x.store===db.staffStore:x.owner===buyer));if(o)html=orderView(o)}
+  else if(page==='stand')html=standView();
+  else if(page.startsWith('lot/')&&role==='staff'){const p=product(page.slice(4));if(p)html=lotView(p)}
+  else if(/^(history|picking|handover|composition|pickline)\//.test(page)){
+    const match=page.match(/^([^/]+)\/(\d+)(?:\/(\w+))?$/);
+    if(match){const[,screen,id,item]=match,o=db.orders.find(x=>String(x.id)===id&&(role==='staff'?x.store===db.staffStore:x.owner===buyer));if(o)html=orderScreen(screen,o,item)}
+  }
+  main.innerHTML=(notice?'<p class="notice" role="status">'+esc(notice)+'</p>':'')+(html||heading('Нет доступа','Вернитесь в свой раздел.')+btn('Открыть раздел','go',home(),'action-button primary'));
+  renderDock();
+  if(page==='catalog'&&role==='buyer')renderProducts();
+  if(page==='stock'&&role==='staff')renderStock();
+  if(page.startsWith('picking/') && window.matchMedia('(pointer:fine)').matches)document.querySelector('#scanCode')?.focus({preventScroll:true});
+}
+
+function categoryNames(){return ['Все',...new Set(goods.map(p=>p.group))]}
+
+function promoBannerHtml(){
+  const applied=!!currentPromo();
+  return '<button class="promo-banner'+(applied?' applied':'')+'" data-act="quick-promo" type="button">'
+    +'<img class="promo-banner-lass" src="images/lass-promo.png" alt="">'
+    +'<div class="promo-banner-copy"><strong>'+(applied?'Промокод 1KLASS активен':'Скидка 5% по коду')+'</strong><small>'+(applied?'Скидка учтена в корзине':'На всё, кроме финальной цены')+'</small></div>'
+    +'<span class="promo-banner-code">'+(applied?'1KLASS ✓':'1KLASS')+'</span></button>';
+}
+function catalogView(){
+  return '<div class="search-wrap">'+icon('search')+'<input class="search" id="search" type="text" aria-label="Поиск по названию или артикулу" placeholder="Искать товары" value="'+esc(query)+'">'+(query?'<button class="search-clear" data-act="clear-search" aria-label="Очистить поиск">×</button>':'')+'</div>'
+    +'<div class="chips" id="categoryChips">'+categoryNames().map(c=>'<button class="chip '+(category===c?'selected':'')+'" data-act="category" data-id="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'
+    +'<div id="results"></div>';
+}
+
+let productGridObserver;
+function installProductGrid(results){
+  if(productGridObserver)productGridObserver.disconnect();
+  const grid=results.querySelector('.product-grid');
+  if(!grid || !window.ResizeObserver)return;
+  grid.classList.add('masonry');
+  const update=()=>{
+    if(!grid.isConnected)return;
+    const style=getComputedStyle(grid);
+    const row=parseFloat(style.gridAutoRows)||1;
+    const gap=parseFloat(style.rowGap)||0;
+    for(const card of grid.children){
+      const span=Math.max(1,Math.ceil((card.getBoundingClientRect().height+gap)/(row+gap)));
+      const value='span '+span;
+      if(card.style.gridRowEnd!==value)card.style.gridRowEnd=value;
+    }
+  };
+  productGridObserver=new ResizeObserver(update);
+  productGridObserver.observe(grid);
+  for(const card of grid.children)productGridObserver.observe(card);
+  update();
+}
+
+function renderProducts(){
+  const results=document.querySelector('#results'); if(!results)return;
+  const text=query.trim().toLowerCase();
+  const shown=goods.filter(p=>!p.archived&&(category==='Все'||p.group===category)&&(p.name+' '+p.sku+' '+p.group).toLowerCase().includes(text));
+  const showBanner=!text&&category==='Все';
+  results.innerHTML=(showBanner?promoBannerHtml():'')+(shown.length
+    ? '<div class="product-grid">'+shown.map(p=>{
+        const avail=available(p.id)>0, inCart=db.cart[p.id]||0;
+        return '<article class="product-card" tabindex="0" role="group" data-act="product" data-id="'+p.id+'" aria-label="Открыть товар '+esc(p.name)+'">'
+          +photo(p)
+          +'<div class="card-body">'
+          +'<div class="card-price-row"><span class="card-price">'+rubSup(p.price)+'</span><span class="card-unit">'+esc(p.unit)+'</span></div>'
+          +'<div class="product-name">'+esc(p.name)+'</div>'
+          +'<div class="card-bottom">'+(inCart
+            ? '<div class="counter">'+btn('−','minus',p.id,'')+'<strong>'+inCart+' шт</strong>'+btn('+','add',p.id,'')+'</div>'
+            : '<button class="card-add" data-act="add" data-id="'+p.id+'" '+(avail?'':'disabled')+'>'+(avail?'В корзину':'Нет в наличии')+'</button>')
+          +'</div></div></article>';
+      }).join('')+'</div>'
+    : '<div class="empty-state"><img class="lass-art" src="images/lass-search.png" alt=""><strong>Ничего не найдено</strong><span>Попробуйте другой запрос или выберите «Все».</span><div style="margin-top:12px">'+btn('Сбросить','reset-filters','','action-button')+'</div></div>');
+  installProductGrid(results);
+}
+
+const demoNutrition={kvas:['27','0,2','0','6,0'],pryanik:['350','5,0','3,0','75,0'],candybox:['410','3,0','14,0','68,0'],alenka:['540','7,0','33,0','53,0'],milk:['60','2,9','3,2','4,7'],bread:['260','7,6','2,9','50,9'],eggs:['157','12,7','10,9','0,7'],butter:['748','0,5','82,5','0,8'],sour:['206','2,8','20,0','3,2'],rye:['215','6,6','1,2','42,4'],sugar:['398','0','0','99,5'],rice:['344','6,7','0,7','78,9'],buck:['330','12,6','3,3','62,1'],flour:['334','10,3','1,1','70,6'],pasta:['344','10,4','1,1','71,5'],apples:['47','0,4','0,4','9,8'],potato:['77','2,0','0,4','16,3']};
+Object.assign(demoNutrition,{
+  codliver:['613','4,2','65,7','1,2'],tushonka:['220','16,0','17,0','0'],condmilk:['320','7,2','8,5','56,0'],
+  squashcaviar:['97','1,2','7,0','7,0'],adjika:['59','1,0','3,0','7,0'],blackcaviar:['235','24,0','15,0','3,0'],redcaviar:['245','32,0','13,0','1,0'],
+  borjomi:['0','0','0','0'],birchjuice:['24','0','0','6,0'],kvassov:['27','0,2','0','6,0'],
+  baltika3:['42','0,5','0','4,0'],baltika7:['45','0,5','0','4,0'],baltika9:['60','0,5','0','4,5'],baltika0:['30','0,5','0','5,5'],zhiguli:['42','0,5','0','4,0'],sibcorona:['42','0,5','0','4,0'],vodkastd:['220','0','0','0'],
+  vdokhnovenie:['540','7,0','33,0','53,0'],mishka:['530','6,0','30,0','58,0'],marmalade:['320','0','0','80,0'],
+  zefirchoc:['400','2,0','12,0','72,0'],zefirwhite:['320','0,8','0,1','79,0'],baranki:['335','10,0','1,5','70,0'],
+  sushkipoppy:['340','10,0','3,0','69,0'],sushkiplain:['330','10,0','1,5','70,0'],gozinaki:['510','14,0','28,0','52,0'],
+  vobla:['235','46,0','5,5','0'],matnakash:['260','8,0','1,0','53,0'],churek:['270','8,0','2,0','53,0'],
+  pelmeni:['250','10,0','12,0','25,0'],varenikipotato:['180','4,0','3,0','34,0'],varenikicherry:['190','4,0','2,0','39,0'],mandarins:['53','0,8','0,2','13,3'],bluecheese:['353','21,4','28,7','2,3'],kefir:['53','3,0','2,5','4,0'],blacktea:['1','0,1','0','0']
+});
+const demoDrinks=new Set(['kvas','borjomi','birchjuice','kvassov','baltika3','baltika7','baltika9','baltika0','zhiguli','sibcorona','vodkastd','kefir']);
+
+function nutritionView(p){
+  const values=demoNutrition[p.id];
+  return '<section class="panel"><h2>На 100 '+(demoDrinks.has(p.id)?'мл':'г')+'</h2>'
+    +'<div class="nutrition-grid">'+['ккал','белки','жиры','углеводы'].map((label,i)=>'<div class="nutrition-item"><strong>'+(values?values[i]:'—')+'</strong><small>'+label+'</small></div>').join('')+'</div>'
+    +'<p class="subtle">'+(values?'Пример для макета. Уточняйте на упаковке.':'Данных пока нет.')+'</p></section>';
+}
+
+function reviewsView(){
+  return '<section class="panel"><h2>Отзывы <span class="subtle">демо</span></h2>'
+    +'<div class="review-example"><span class="review-stars" aria-label="5 из 5">★★★★★</span><strong>Покупатель</strong><p>Хороший товар, удобно заказать вместе с продуктами.</p></div>'
+    +'<div class="review-example"><span class="review-stars" aria-label="4 из 5">★★★★☆</span><strong>Покупатель</strong><p>Заказ забрал в магазине, всё аккуратно собрано.</p></div></section>';
+}
+
+function productView(p){
+  const avail=available(p.id)>0;
+  return heading(p.name,p.group)
+    +'<div class="wide-split">'
+    +'<section class="panel product-detail">'
+    +photo(p,true)+credit(p)
+    +'<div class="product-price-wrap"><span class="product-price">'+rubSup(p.price)+'</span><span class="product-unit">за '+esc(p.unit)+'</span></div>'
+    +(p.finalPrice?'<p class="final-note">Финальная цена: скидки и промокоды на этот товар не действуют.</p>':'')
+    +(adultProducts.has(p.id)?'<p class="age-note">18+ · Товар для совершеннолетних</p>':'')
+    +'<div class="detail-row"><span>Артикул</span><strong class="num">'+esc(p.sku)+'</strong></div>'
+    +'<div class="detail-row"><span>Наличие</span><strong style="color:var('+(avail?'--success':'--danger')+')">'+(avail?'В наличии':'Нет в наличии')+'</strong></div>'
+    +'<details open><summary>Условия хранения и срок годности</summary><p>Сотрудник проверит срок годности выбранной партии при сборке заказа.</p></details>'
+    +'<details><summary>Состав и характеристики</summary><p>Категория: '+esc(p.group)+' · Фасовка: '+esc(p.unit)+'. Состав указан производителем на упаковке.</p></details>'
+    +'</section>'
+    +'<div>'+nutritionView(p)+reviewsView()+'</div>'
+    +'</div>';
+}
+
+function fulfillmentPanel(showError=false){
+  return '<section class="panel"><div class="section-label">Способ получения</div>'
+    +'<div class="segmented"><button class="segment-button '+(db.method==='pickup'?'selected':'')+'" data-act="set-method" data-id="pickup">Самовывоз</button><button class="segment-button '+(db.method==='delivery'?'selected':'')+'" data-act="set-method" data-id="delivery">Доставка</button></div>'
+    +(db.method==='delivery'
+      ? '<label>Адрес доставки<input id="checkoutAddress" type="text" placeholder="Улица, дом, квартира" value="'+esc(db.address)+'" '+(showError?'aria-invalid="true"':'')+'><small class="field-error" id="checkoutAddressError" '+(showError?'':'hidden')+'>Введите адрес доставки.</small></label><p class="subtle">Сборка в «'+esc(storeName(db.selectedStore))+'», доставку выполняет B2B-партнёр.</p>'
+      : '<div class="form-value" style="margin-top:9px"><span>'+esc(storeName(db.selectedStore))+'</span><button data-act="location">Изменить</button></div>')
+    +'</section>';
+}
+
+function promoPanel(){
+  const active=currentPromo();
+  return '<section class="panel promo-panel"><div class="section-label">Промокод</div>'
+    +'<div class="promo-entry"><label class="visually-hidden" for="promoInput">Введите промокод</label><input id="promoInput" type="text" maxlength="30" autocomplete="off" placeholder="Введите промокод" value="'+esc(db.promoDraft||'')+'">'+btn('Применить','apply-promo','','action-button promo-apply')+'</div>'
+    +(active?'<div class="promo-state"><span class="promo-tag">'+esc(active.code)+' · −5%</span><button class="promo-remove" data-act="remove-promo">Убрать</button></div>':'<p class="promo-hint">Демо-промокод: <strong>1KLASS</strong> · скидка 5%</p>')
+    +'<p class="promo-hint">Не действует на товары с плашкой «Финальная цена».'+(active&&cartPromoBase()===0?' В корзине пока нет товаров для скидки.':'')+'</p>'
+    +(promoNotice?'<p class="promo-error" role="status">'+esc(promoNotice)+'</p>':'')
+    +'</section>';
+}
+
+function summaryPanel(title='Сумма заказа'){
+  const discount=cartDiscount();
+  return '<section class="panel"><div class="section-label">'+esc(title)+'</div>'
+    +'<div class="summary-line"><span>Товары ('+count()+' шт.)'+(currentPromo()?' без скидки':'')+'</span><strong>'+rub(sumCart())+'</strong></div>'
+    +(currentPromo()?'<div class="summary-line promo-discount"><span>Промокод · −5%</span><strong>−'+rub(discount)+'</strong></div>':'')
+    +(db.method==='delivery'?'<div class="summary-line"><span>Доставка</span><strong class="fee-open">Бесплатно · демо</strong></div>':'')
+    +'<div class="summary-line total"><span>Итоговая цена</span><strong>'+rub(cartAmount())+'</strong></div>'
+    +'<div class="helper-note">Итог может измениться после сборки.'+(db.method==='delivery'?' Учебная доставка бесплатна; тариф партнёра согласуется отдельно.':'')+'</div>'
+    +'</section>';
+}
+
+function cartRows(){
+  return goods.filter(p=>db.cart[p.id]).map(p=>{
+    const quantity=db.cart[p.id], unit=cartUnitPrice(p), changed=unit!==p.price;
+    const unitHtml=changed?'<s class="price-original">'+rub(p.price)+'</s> <strong class="price-discounted">'+rub(unit)+'</strong>':rub(unit);
+    const lineTotal=Math.round(unit*100)*quantity/100;
+    return '<div class="cart-row">'+photo(p)+'<div><div class="cart-product">'+esc(p.name)+(adultProducts.has(p.id)?' <span class="age-inline">18+</span>':'')+(p.finalPrice?' <span class="final-price-badge final-price-inline">Финальная цена</span>':'')+'</div><span class="cart-line-price">'+unitHtml+' × '+quantity+' = <strong>'+rub(lineTotal)+'</strong></span><button class="cart-remove" data-act="remove" data-id="'+p.id+'">Убрать</button></div><div class="counter">'+btn('−','minus',p.id,'')+'<strong>'+quantity+'</strong>'+btn('+','add',p.id,'')+'</div></div>';
+  }).join('');
+}
+
+function cartView(){
+  if(!count())return heading('Корзина')
+    +'<div class="empty-state"><img class="empty-cart-lass" src="images/lass-empty-cart.png" alt=""><strong>В корзине пока пусто</strong><span>Добавьте товары из каталога.</span><div style="margin-top:14px">'+btn('Перейти в каталог','go','catalog','action-button primary')+'</div></div>';
+  return heading('Корзина',count()+' '+plural(count(),'товар','товара','товаров'))
+    +'<div class="wide-split">'
+    +'<div>'+fulfillmentPanel()+'<section class="panel"><div class="section-label"><span>Ваш заказ</span>'+btn('Очистить','clear-cart','','cart-remove')+'</div>'+cartRows()+'</section></div>'
+    +'<div>'+promoPanel()+summaryPanel()+'</div>'
+    +'</div>';
+}
+
+function nextSlots(){
+  const now=new Date(), base=Math.max(10,Math.ceil((now.getHours()+1)/2)*2), slots=[];
+  for(let i=0;i<4;i++){
+    const hour=base+i*2, day=Math.floor(hour/24), start=hour%24, d=new Date(now);
+    d.setDate(d.getDate()+day);
+    const date=d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});
+    slots.push(date+' · '+String(start).padStart(2,'0')+':00–'+String(start+2).padStart(2,'0')+':00');
+  }
+  return slots;
+}
+
+function checkoutView(){
+  if(!count())return cartView();
+  return heading('Оформление','Проверьте данные перед заказом.')
+    +'<div class="wide-split">'
+    +'<div>'
+    +fulfillmentPanel()
+    +'<section class="panel"><div class="section-label">Получатель</div>'
+    +'<label>Имя<input id="recipient" type="text" value="'+esc(db.recipient||'')+'" placeholder="Как к вам обращаться"></label>'
+    +(db.method==='delivery'?'<label class="form-check"><input id="leaveDoor" type="checkbox" '+(db.leaveDoor?'checked':'')+'>Оставить заказ у двери</label>':'')
+    +'<label>Комментарий<textarea id="comment" placeholder="Домофон или пожелания по сборке">'+esc(db.comment||'')+'</textarea></label>'
+    +'</section>'
+    +'<section class="panel"><div class="section-label">Время получения</div><div class="form-value"><span>'+esc(db.slot||'Ближайшее доступное')+'</span>'+btn('Выбрать','open-slots')+'</div><p class="subtle">В прототипе показаны демо-интервалы.</p></section>'
+    +'</div>'
+    +'<div>'
+    +'<section class="panel"><div class="section-label">Если товара не окажется</div><p class="subtle">Сотрудник отметит фактический остаток. Вы сможете принять новый состав и сумму или отменить заказ.</p></section>'
+    +'<section class="panel"><div class="section-label">Оплата</div><div class="form-value"><span>Способ уточняется</span><span class="subtle">демо</span></div><p class="subtle">Без онлайн-списания.</p></section>'
+    +promoPanel()+summaryPanel('Итого')
+    +'</div></div>';
+}
+
+function renderDock(){
+  let html='';
+  if(role==='buyer'&&page==='catalog'&&count())
+    html='<div class="dock-inner"><div class="dock-summary"><small>'+count()+' '+plural(count(),'товар','товара','товаров')+'</small><strong>'+rub(cartAmount())+'</strong></div>'+btn('Корзина','go','cart','dock-primary')+'</div>';
+  else if(role==='buyer'&&page.startsWith('product/')){
+    const p=product(page.slice(8));
+    if(p)html='<div class="dock-inner"><div class="dock-summary"><small>За '+esc(p.unit)+'</small><strong>'+rub(p.price)+'</strong></div>'+(db.cart[p.id]?'<div class="counter" style="width:116px">'+btn('−','minus',p.id,'')+'<strong>'+db.cart[p.id]+' шт</strong>'+btn('+','add',p.id,'')+'</div>':btn('В корзину','add',p.id,'dock-primary'))+'</div>';
+  }
+  else if(role==='buyer'&&page==='cart'&&count())
+    html='<div class="dock-inner"><div class="dock-summary"><small>'+count()+' '+plural(count(),'товар','товара','товаров')+'</small><strong>'+rub(cartAmount())+'</strong></div>'+btn('К оформлению','go','checkout','dock-primary')+'</div>';
+  else if(role==='buyer'&&page==='checkout'&&count())
+    html='<div class="dock-inner"><div class="dock-summary"><small>Итого</small><strong>'+rub(cartAmount())+'</strong></div>'+btn('Оформить заказ','place-order','','dock-primary')+'</div>';
+  else if(role==='staff'&&page.startsWith('picking/')){
+    const o=db.orders.find(x=>page==='picking/'+x.id && x.store===db.staffStore);
+    if(o && ['approved','work'].includes(o.state)){
+      const remaining=o.lines.filter(l=>!lineResolved(l)).length;
+      const needsReview=o.state==='work' && o.lines.some(l=>l.fact<l.qty);
+      const action=remaining && o.state==='work' ? '' : btn(needsReview?'Отправить на согласование':'Завершить сборку','finish',o.id,'dock-primary');
+      html='<div class="dock-inner"><div class="dock-summary"><small>Заказ № '+o.id+'</small><strong>'+(action?'Проверены все позиции':'Осталось позиций: '+remaining)+'</strong></div>'+action+'</div>';
+    }
+  }
+  dock.innerHTML=html;
+  dock.hidden=!html;
+}
+
+function orderBucket(o){
+  if(o.state==='new')return 'Новые';
+  if(['work','approved'].includes(o.state))return 'В работе';
+  if(o.state==='review')return 'Ждут ответа';
+  if(['ready','out'].includes(o.state))return 'Готовые';
+  return 'Завершённые';
+}
+
+function ordersView(){
+  const staff=role==='staff';
+  let orders=db.orders.filter(o=>staff?o.store===db.staffStore:o.owner===buyer);
+  if(staff&&queueFilter!=='Все')orders=orders.filter(o=>orderBucket(o)===queueFilter);
+  if(!staff)orders.sort((a,b)=>(b.state==='review')-(a.state==='review'));
+  const filters=['Все','Новые','В работе','Ждут ответа','Готовые','Завершённые'];
+  return heading(staff?'Очередь сборки':'Мои заказы')
+    +(staff?'<div class="chips">'+filters.map(f=>'<button class="chip '+(queueFilter===f?'selected':'')+'" data-act="queue-filter" data-id="'+f+'">'+f+'</button>').join('')+'</div>':'')
+    +(orders.length
+      ? orders.map(o=>'<section class="panel order-card'+(o.state==='review'&&!staff?' urgent':'')+'"><div><div class="order-meta">'+methodName(o.method)+' · '+o.lines.length+' поз. · <span class="num">'+rub(orderAmount(o))+'</span></div><h2>Заказ № '+o.id+'</h2><span class="status '+statusTone(o)+'">'+status(o)+'</span>'+(o.state==='review'&&!staff?'<p class="subtle" style="color:var(--warning);font-weight:600;margin-top:5px">Нужно подтвердить новый состав</p>':'')+'</div>'+btn('Открыть','go','order/'+o.id,'order-link')+'</section>').join('')
+      : '<div class="empty-state"><img class="lass-art" src="'+(staff ? "images/lass-search.png" : "images/lass-ready.png")+'" alt=""><strong>'+(staff?'Очередь свободна':'Заказов пока нет')+'</strong><span>'+(staff?'Новые заказы точки появятся здесь.':'Ваши заказы появятся после оформления.')+'</span>'+(!staff?'<div style="margin-top:12px">'+btn('В каталог','go','catalog','action-button primary')+'</div>':'')+'</div>');
+}
+
+function orderStages(o){
+  if(o.state==='cancelled')return '';
+  const delivery=o.method==='delivery';
+  const labels=['Оформлен','Сборка','Готов',...(delivery?['В пути','Доставлен']:['Выдан'])];
+  const current={new:0,work:1,review:1,approved:1,ready:2,out:3,issued:3,delivered:4}[o.state];
+  if(current===undefined)return '';
+  return '<ol class="order-stages" aria-label="Этапы заказа">'+labels.map((label,i)=>
+    '<li'+(i===current?' aria-current="step"':i<current?' class="passed"':'')+'>'+label+'</li>'
+  ).join('')+'</ol>';
+}
+
+function orderView(o){
+  if(o.id===unknown)
+    return heading('Проверяем статус')
+      +'<div class="panel"><p>Ответ стенда потерян. Проверьте результат, чтобы не создать заказ повторно.</p><div style="margin-top:12px">'+btn('Проверить результат','reconcile',o.id,'action-button primary')+'</div></div>';
+
+  const staff=role==='staff', sum=orderAmount(o);
+  const primary = staff&&o.state==='new' ? btn('Взять в сборку','claim',o.id,'action-button primary')
+    : staff&&['work','approved'].includes(o.state) ? btn('Открыть лист сборки','go','picking/'+o.id,'action-button primary')
+    : staff&&['ready','out'].includes(o.state) ? btn(o.method==='pickup'?'Перейти к выдаче':o.state==='out'?'Проверить доставку':'Передать партнёру','go','handover/'+o.id,'action-button primary')
+    : '';
+
+  const reviewBlock = !staff&&o.state==='review'
+    ? '<section class="review-card"><h2>Нужно ваше решение</h2><p class="subtle">Сотрудник отметил недобор. Проверьте обновлённый состав:</p>'
+      +o.lines.filter(l=>l.fact!==l.qty).map(l=>'<div class="review-line"><strong>'+esc(product(l.id).name)+'</strong><span class="diff">'+l.qty+' → '+l.fact+' шт.</span><span class="num">'+rub(l.qty*orderUnitPrice(o,l))+' → '+rub(l.fact*orderUnitPrice(o,l))+'</span>'+(l.reason?'<small class="subtle" style="display:block;margin-top:2px">Причина: '+esc(l.reason)+'</small>':'')+'</div>').join('')
+      +'<div class="review-total"><span>Было</span><span>'+rub(amountFor(o,'qty'))+'</span></div>'
+      +'<div class="review-total"><span>Новый итог</span><span>'+rub(amountFor(o,'fact'))+'</span></div>'
+      +'<div class="actions">'+(o.lines.some(l=>l.fact>0)?btn('Принять состав · '+rub(amountFor(o,'fact')),'agree',o.id,'action-button primary'):'<p class="subtle">Позиций нет в наличии. Заказ можно только отменить.</p>')+btn('Отменить заказ','cancel',o.id,'action-button danger')+'</div></section>'
+    : (staff&&o.state==='review'
+      ? '<section class="review-card"><h2>Ожидает ответа покупателя</h2><p class="subtle">Сборка приостановлена до решения покупателя.</p></section>'
+      : '');
+
+  const created=o.history?.[0]?.[1];
+  const symbol={new:'orders',work:'stock',review:'queue',approved:'queue',ready:'bag',out:'pin',issued:'bag',delivered:'bag',cancelled:'orders'}[o.state];
+  const cover='<section class="panel order-cover"><div class="order-titlebar"><h1>Заказ № '+esc(o.id)+'</h1>'
+    +(created?'<small>'+esc(created)+'</small>':'')+'</div>'
+    +'<div class="order-current"><span class="order-symbol '+statusTone(o)+'">'+icon(symbol)+'</span><h2>'+esc(status(o))+'</h2></div>'
+    +orderStages(o)
+    +btn('История статусов <span aria-hidden="true">›</span>','go','history/'+o.id,'order-history')
+    +(primary?'<div class="order-primary">'+primary+'</div>':'')+'</section>';
+
+  const pickupCode=!staff&&o.method==='pickup'&&o.state==='ready'&&o.pickupCode
+    ? '<section class="panel pickup-code-card"><div class="pickup-code-copy"><h2>Код выдачи</h2><p>Покажите код сотруднику в магазине.</p><strong class="pickup-code-value">'+esc(o.pickupCode)+'</strong></div><img class="pickup-code-lass" src="images/lass-ready.png" alt=""></section>' : '';
+
+  const facts=[
+    ['Время',o.slot],
+    ['Получатель',!staff&&(o.recipient||'Покупатель')],
+    ['Передача',!staff&&o.leaveDoor&&'Оставить у двери'],
+    ['Комментарий',!staff&&o.comment],
+    ['Партнёр',o.method==='delivery'&&(o.claim?o.claim+' · демо':'B2B-партнёр')]
+  ].filter(([,value])=>value);
+  const address=o.method==='delivery'?o.address:storeName(o.store);
+  const metaCard='<section class="panel"><div class="order-place">'+icon('pin')+'<div><h2>'+methodName(o.method)+'</h2><p>'+esc(address||storeName(o.store))+'</p></div></div>'
+    +(facts.length?'<dl class="order-facts">'+facts.map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>':'')+'</section>';
+
+  const compCard='<section class="panel order-contents"><h2>Состав заказа <small>'+o.lines.length+' '+plural(o.lines.length,'позиция','позиции','позиций')+'</small></h2>'
+    +o.lines.map(l=>orderLineRow(o,l,true)).join('')
+    +orderPromoRow(o)+'<div class="summary-line total"><span>Итого</span><strong>'+rub(sum)+'</strong></div></section>';
+
+  return '<article class="order-sheet">'+cover+pickupCode+reviewBlock+'<div class="wide-split">'+metaCard+compCard+'</div></article>';
+
+}
+
+function orderScreen(screen,o,item){
+  if(screen==='history')
+    return heading('История статусов','Заказ № '+o.id)
+      +'<section class="panel">'+o.history.map(([label,time])=>'<div class="history-row"><strong>'+esc(label)+'</strong><small>'+esc(time)+'</small></div>').join('')+'</section>';
+
+  if(screen==='composition')
+    return heading('Состав заказа','Заказ № '+o.id)
+      +'<section class="panel">'+o.lines.map(l=>orderLineRow(o,l)).join('')
+      +orderPromoRow(o)+'<div class="summary-line total"><span>Итого</span><strong>'+rub(orderAmount(o))+'</strong></div></section>';
+
+  if(screen==='picking'&&role==='staff'&&['work','approved'].includes(o.state)){
+    const picked=o.lines.reduce((n,l)=>n+l.fact,0), planned=o.lines.reduce((n,l)=>n+l.qty,0);
+    return heading('Сборка заказа № '+o.id,methodName(o.method)+' · '+storeName(o.store))
+      +(o.state==='work'?scannerPanel(o):'<section class="panel"><h2>Покупатель согласовал состав</h2><p>Упакуйте собранные товары и завершите сборку.</p></section>')
+      +'<section class="panel"><h2>Собрано '+picked+' из '+planned+' шт.</h2><progress class="pick-progress" aria-label="Собрано упаковок" value="'+picked+'" max="'+planned+'"></progress>'
+      +[...o.lines].sort((a,b)=>Number(lineResolved(a))-Number(lineResolved(b))).map(l=>{
+        const p=product(l.id), state=l.fact===l.qty?'Собрано':l.reason?'Недобор · '+esc(l.reason):'Осталось '+(l.qty-l.fact)+' шт.';
+        return '<div class="pick-row">'+photo(p)+'<div class="pick-info"><div class="pick-name">'+esc(p.name)+'</div>'
+          +'<strong class="pick-meta">'+l.fact+' / '+l.qty+' шт. · '+state+'</strong>'
+          +'<span class="pick-meta">Арт. '+esc(p.sku)+' · '+stockText(p)+'</span>'
+          +(o.state==='work'?'<div class="pick-actions">'+btn(l.fact===l.qty?'Исправить количество':l.reason?'Изменить недобор':'Недобор или ошибка','go','pickline/'+o.id+'/'+l.id,'pick-action secondary')+'</div>':'')
+          +'</div></div>';
+      }).join('')+'</section>';
+  }
+
+  if(screen==='pickline'&&role==='staff'&&o.state==='work'){
+    const l=o.lines.find(x=>x.id===item); if(!l)return '';
+    return heading('Проверка позиции','Заказ № '+o.id)
+      +'<section class="panel"><h2>'+esc(product(item).name)+'</h2><p>Собрано '+l.fact+' из '+l.qty+' шт.</p>'
+      +(l.fact>0?btn('Убрать одну собранную упаковку','unpick',l.id,'action-button'):'')
+      +(l.fact<l.qty?'<label>Почему не хватает '+(l.qty-l.fact)+' шт.?<select id="shortageReason"><option value="">Выберите причину</option>'
+        +['Нет на полке','Брак','Просроченная партия'].map(r=>'<option'+(l.reason===r?' selected':'')+'>'+r+'</option>').join('')+'</select></label>'
+        +'<div class="actions">'+btn('Зафиксировать недобор','record',l.id,'action-button primary')+'</div>':'')
+      +'<div class="actions">'+btn('К сканированию','go','picking/'+o.id,'action-button')+'</div></section>';
+  }
+
+  if(screen==='handover'&&role==='staff'&&['ready','out'].includes(o.state))
+    return heading(o.method==='pickup'?'Выдача покупателю':'Передача партнёру','Заказ № '+o.id)
+      +'<section class="panel"><div style="margin-bottom:10px"><span class="status '+statusTone(o)+'">'+status(o)+'</span></div>'
+      +(o.method==='pickup'
+        ? '<p>Попросите у покупателя код из его заказа № '+o.id+'.</p><label for="pickupCode">Код покупателя<input id="pickupCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 цифр" aria-label="Код выдачи покупателя"></label><div style="margin-top:12px">'+btn('Проверить код и выдать','issue',o.id,'action-button primary')+'</div>'
+        : '<p class="subtle">Демонстрация B2B · заявка '+esc(o.claim||'DEMO-'+o.id)+'</p><div style="margin-top:12px">'+btn(o.state==='ready'?'Подтвердить забор (демо)':'Подтвердить вручение (демо)',o.state==='ready'?'collected':'delivered',o.id,'action-button primary')+'</div>')
+      +'</section>';
+  return '';
+}
+
+function stockView(){
+  return heading('Остатки и партии')
+    +'<div class="search-wrap">'+icon('search')+'<input class="search" id="search" type="text" aria-label="Поиск товара" placeholder="Название или артикул" value="'+esc(query)+'"></div>'
+    +'<div id="results"></div>';
+}
+
+function renderStock(){
+  const results=document.querySelector('#results'); if(!results)return;
+  const text=query.trim().toLowerCase();
+  const shown=goods.filter(p=>!p.archived&&(p.name+' '+p.sku+' '+p.group).toLowerCase().includes(text));
+  results.innerHTML=shown.length
+    ? '<div class="product-grid">'+shown.map(p=>'<article class="product-card" tabindex="0" role="button" data-act="lot" data-id="'+p.id+'">'+photo(p)+'<div class="card-body"><div class="product-name" style="margin-top:0">'+esc(p.name)+'</div><div class="stock-meta">Арт. '+esc(p.sku)+' · '+available(p.id)+' из '+currentStock()[p.id]+' шт.</div><div class="card-bottom"><span class="text-link">Партии ›</span></div></div></article>').join('')+'</div>'
+    : '<div class="empty-state"><img class="lass-art" src="images/lass-search.png" alt=""><strong>Товары не найдены</strong><span>Измените запрос.</span></div>';
+  installProductGrid(results);
+}
+
+function lotView(p){
+  return heading(p.name,'Артикул '+p.sku)
+    +'<div class="wide-split">'
+    +'<section class="panel">'+photo(p,true)+'</section>'
+    +'<section class="panel"><h2>Партии точки</h2>'
+    +'<div class="history-row"><div><strong>Партия '+p.sku+'-А</strong><small>Годна до '+displayDate(db.dates.good)+'</small></div><span class="status success">'+currentStock()[p.id]+' шт.</span></div>'
+    +'<div class="history-row"><div><strong>Партия '+p.sku+'-Б</strong><small>Срок истёк '+displayDate(db.dates.old)+'</small></div><span class="status danger">Блок</span></div>'
+    +'<div class="summary-line" style="margin-top:8px"><span>Резерв</span><strong>'+reserved(p.id)+' шт.</strong></div>'
+    +'<div class="summary-line total"><span>Доступно</span><strong>'+available(p.id)+' шт.</strong></div>'
+    +'</section></div>';
+}
+
+function standView(){
+  return heading('Параметры стенда')
+    +'<section class="panel"><p>Покупатель и сотрудник работают с общим состоянием магазина. События B2B-доставки моделируются на экране готового заказа.</p>'
+    +'<div class="helper-note">Оплата и тариф доставки открыты в реестре решений.</div>'
+    +'<label class="form-check" style="margin-top:12px"><input id="fault" type="checkbox" '+(fault?'checked':'')+'>Потерять следующий ответ при оформлении или передаче в доставку</label>'
+    +'<div style="margin-top:12px">'+btn('Сбросить демоданные','reset','','action-button danger')+'</div></section>';
+}
+
+function fail(message){notice=message;render()}
+
+function changeCart(id,delta){
+  if(role!=='buyer'||!product(id))return;
+  const q=(db.cart[id]||0)+delta;
+  if(q>available(id)||(!validLot()&&delta>0))return fail('Доступного количества недостаточно.');
+  if(q>0)db.cart[id]=q; else delete db.cart[id];
+  if(!count()){db.promoCode='';db.promoDraft='';promoNotice='';}
+  save();
+  if(page==='catalog'){renderProducts();renderNav();renderDock();}
+  else render();
+}
+
+function createOrder(){
+  if(role!=='buyer'||page!=='checkout'||!count())return;
+  if(db.method==='delivery'&&!db.address.trim()){
+    const input=document.querySelector('#checkoutAddress'), err=document.querySelector('#checkoutAddressError');
+    if(input&&err){
+      input.setAttribute('aria-invalid','true');
+      err.hidden=false;
+      input.scrollIntoView({behavior:'smooth',block:'center'});
+      input.focus();
+      return;
+    }
+    openLocation(); return;
+  }
+  if(!validLot()||goods.some(p=>(db.cart[p.id]||0)>available(p.id)))return fail('Остаток изменился. Проверьте количество.');
+  const lines=goods.filter(p=>db.cart[p.id]).map(p=>({id:p.id,qty:db.cart[p.id],price:p.price,finalPrice:!!p.finalPrice,fact:0,lot:'good'}));
+  const o={id:db.next++,store:db.selectedStore,owner:buyer,method:db.method,address:db.method==='delivery'?db.address.trim():'',recipient:db.recipient||'Покупатель',leaveDoor:!!db.leaveDoor,comment:db.comment||'',slot:db.slot||'Ближайшее доступное',promo:currentPromo(),lines,history:[]};
+  step(o,'new');
+  db.orders.unshift(o);
+  db.cart={};db.promoCode='';db.promoDraft='';promoNotice='';
+  if(fault){unknown=o.id;fault=false}
+  save();
+  go('order/'+o.id);
+}
+
+// Stable internal EAN-13 labels for the demonstration stock.
+function scanBarcode(p){
+  const body='20'+p.sku.padStart(10,'0');
+  const sum=Array.from(body,(c,i)=>Number(c)*(i%2?3:1)).reduce((a,b)=>a+b,0);
+  return body+((10-sum%10)%10);
+}
+const lineResolved=l=>l.fact===l.qty || !!l.reason;
+function scannerPanel(o){
+  const camera=window.BarcodeDetector && navigator.mediaDevices?.getUserMedia;
+  return '<section class="panel scan-panel"><div class="scan-title">'+icon('barcode')+'<h2>Сканирование упаковки</h2></div>'
+    +'<div class="scan-body"><label class="scan-lot">Партия<select id="scanLot" aria-label="Партия на упаковке"><option value="good">А · до '+displayDate(db.dates.good)+'</option><option value="old">Б · просрочена '+displayDate(db.dates.old)+'</option></select></label>'
+    +'<label for="scanCode">Штрихкод товара</label><form id="scanForm" class="scan-entry"><input id="scanCode" type="text" inputmode="numeric" autocomplete="off" placeholder="Введите 13 цифр" aria-describedby="scanHint"><button class="action-button primary" type="submit">Учесть</button></form>'
+    +'<p class="scan-hint" id="scanHint">Сверьте партию и сканируйте каждую упаковку отдельно.</p>'
+    +(camera?'<div class="scan-camera"><button data-act="scan-camera">'+icon('camera')+'<span>Сканировать камерой</span></button><video id="scanVideo" muted playsinline hidden></video></div>':'')
+    +'<p id="scanFeedback" class="scan-feedback" role="status" aria-live="polite"></p></div>'
+    +'<details id="demoReader"><summary>Демо без сканера</summary><div class="scan-demo">'+o.lines.map(l=>{
+      const p=product(l.id), code=scanBarcode(p);
+      return btn('<span>'+esc(p.name)+'</span><small>'+code+'</small>','demo-scan',code,'pick-action secondary');
+    }).join('')+'</div></details></section>';
+}
+function activePicking(){
+  return role==='staff' && db.orders.find(o=>location.hash==='#picking/'+o.id && o.store===db.staffStore && o.state==='work');
+}
+function scanFeedback(message,error=false){
+  const el=document.querySelector('#scanFeedback');
+  if(el){el.textContent=message;el.classList.toggle('error',error);}
+}
+function receiveScan(code){
+  const o=activePicking();
+  if(!o)return;
+  const input=document.querySelector('#scanCode');
+  code=String(code).trim();
+  input.value='';
+  const p=goods.find(p=>scanBarcode(p)===code);
+  const line=p && o.lines.find(l=>l.id===p.id);
+  if(!line)return scanFeedback(p?'Этот товар не входит в заказ.':'Штрихкод не найден. Проверьте этикетку.',true);
+  if(line.fact>=line.qty)return scanFeedback(p.name+' уже собран в нужном количестве.',true);
+  if(document.querySelector('#scanLot').value!=='good' || !validLot())return scanFeedback('Срок годности партии истёк. Отложите упаковку.',true);
+  const demoOpen=document.querySelector('#demoReader').open, refocus=document.activeElement===input;
+  line.fact++;line.lot='good';line.reason='';
+  save();render();
+  document.querySelector('#demoReader').open=demoOpen;
+  if(refocus)document.querySelector('#scanCode').focus({preventScroll:true});
+  scanFeedback(p.name+' · собрано '+line.fact+' из '+line.qty+' шт.');
+}
+
+let cameraSession=null;
+function stopScanCamera(){
+  if(!cameraSession)return;
+  const {video,stream,button,timer}=cameraSession;
+  cameraSession=null;
+  clearTimeout(timer);
+  stream?.getTracks().forEach(track=>track.stop());
+  video.srcObject=null;video.hidden=true;
+  button.querySelector('span').textContent='Сканировать камерой';
+}
+async function startScanCamera(button){
+  if(cameraSession){stopScanCamera();return;}
+  if(!activePicking())return;
+  const video=document.querySelector('#scanVideo');
+  const session=cameraSession={video,button};
+  const failed=()=>{
+    if(cameraSession!==session)return;
+    stopScanCamera();scanFeedback('Камера недоступна. Введите код или откройте демо без сканера.',true);
+  };
+  try{
+    const detector=new BarcodeDetector({formats:['ean_13']});
+    button.querySelector('span').textContent='Закрыть камеру';
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(cameraSession!==session){stream.getTracks().forEach(track=>track.stop());return;}
+    session.stream=stream;video.srcObject=stream;video.hidden=false;
+    await video.play();
+    async function readFrame(){
+      if(cameraSession!==session)return;
+      try{
+        const codes=await detector.detect(video);
+        if(cameraSession!==session)return;
+        if(codes.length){stopScanCamera();receiveScan(codes[0].rawValue);return;}
+        session.timer=setTimeout(readFrame,180);
+      }catch{failed();}
+    }
+    readFrame();
+  }catch{failed();}
+}
+window.addEventListener('pagehide',stopScanCamera);
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='scanForm')return;
+  e.preventDefault();
+  receiveScan(document.querySelector('#scanCode').value);
+});
+
+function finishOrder(o){
+  if(role!=='staff'||o.store!==db.staffStore||!['work','approved'].includes(o.state))return;
+  if(o.lines.some(l=>!Number.isInteger(l.fact)||l.fact<0||l.fact>l.qty))return fail('Проверьте количество.');
+  if(o.lines.some(l=>l.fact>0&&(l.lot==='old'||!validLot())))return fail('Срок годности партии истёк.');
+  if(o.state==='work' && !o.lines.every(lineResolved))return fail('Сначала отсканируйте оставшиеся упаковки или укажите причину недобора.');
+  if(o.state==='work'&&o.lines.some(l=>l.fact<l.qty)){step(o,'review');}
+  else {
+    for(const l of o.lines)db.stocks[o.store][l.id]-=l.fact;
+    if(o.method==='pickup'&&!o.pickupCode)o.pickupCode=String(100000+Math.floor(Math.random()*900000));
+    step(o,'ready');
+    if(o.method==='delivery'){o.claim='DEMO-'+o.id;if(fault){unknown=o.id;fault=false}}
+  }
+  save();
+  go('order/'+o.id);
+}
+
+function modifyOrder(o,action){
+  const staff=role==='staff';
+  if(action==='claim'&&staff&&o.state==='new')step(o,'work');
+  else if(action==='agree'&&!staff&&o.state==='review'){if(!o.lines.some(l=>l.fact>0))return fail('Ни одной позиции нет в наличии. Отмените заказ.');step(o,'approved')}
+  else if(action==='cancel'&&!staff&&o.state==='review')step(o,'cancelled');
+  else if(action==='issue'&&staff&&o.state==='ready'&&o.method==='pickup'){
+    const entered=String(document.querySelector('#pickupCode')?.value||'').trim();
+    if(!o.pickupCode||entered!==o.pickupCode)return fail('Код не совпадает. Сверьте его с кодом покупателя.');
+    step(o,'issued');
+    delete o.pickupCode;
+  }
+  else if(action==='collected'&&staff&&o.state==='ready'&&o.method==='delivery')step(o,'out');
+  else if(action==='delivered'&&staff&&o.state==='out'&&o.method==='delivery')step(o,'delivered');
+  save();
+  go('order/'+o.id);
+}
+
+function openProfile(){
+  const isFold=document.documentElement.classList.contains('fold');
+  sheetRoot.innerHTML='<div class="overlay" data-act="close-sheet"><section class="sheet" data-sheet="profile"><div class="sheet-handle"></div>'+brandMark('profile-brand')+'<h2>Профиль и режим</h2><p>Переключение демо-кабинета. В реальной системе права задаёт сервер.</p>'
+    +'<button class="sheet-option '+(role==='buyer'?'selected':'')+'" data-act="select-role" data-id="buyer"><span>Покупатель<small>Каталог, корзина и заказы</small></span><span>'+(role==='buyer'?'✓':'')+'</span></button>'
+    +'<button class="sheet-option '+(role==='staff'?'selected':'')+'" data-act="select-role" data-id="staff"><span>Сотрудник магазина<small>Очередь сборки и остатки</small></span><span>'+(role==='staff'?'✓':'')+'</span></button>'
+    +'<button class="sheet-option" data-act="toggle-fold"><span>Широкий экран (складной)<small>'+(isFold?'Включён: боковая панель и 2 колонки':'Выключен: формат телефона')+'</small></span><span>'+(isFold?'Вкл':'Выкл')+'</span></button>'
+    +'<div class="sheet-footer">'+btn('Стенд','stand','','sheet-button secondary')+btn('Закрыть','close-sheet','','sheet-button')+'</div></section></div>';
+}
+
+let mapSelected='central', mapFor='buyer';
+function openStoreMap(target='buyer'){mapFor=target;mapSelected=target==='staff'?db.staffStore:db.selectedStore;renderStoreMap()}
+
+function renderStoreMap(){
+  sheetRoot.innerHTML='<div class="overlay" data-act="close-sheet"><section class="sheet store-sheet" data-sheet="map"><div class="sheet-handle"></div><h2>Выберите магазин</h2><p>Учебная схема точек.</p>'
+    +'<div class="store-map" role="group" aria-label="Схема магазинов">'
+    +'<svg viewBox="0 0 320 164" preserveAspectRatio="none" aria-hidden="true">'
+    +'<rect width="320" height="164" fill="var(--map-ground)"/>'
+    +'<path d="M185 0 L320 0 L320 74 L210 70 Z" fill="var(--map-park)"/>'
+    +'<path d="M-10 124 Q95 104 175 130 T335 120 L335 146 Q175 156 95 132 T-10 148 Z" fill="var(--map-river)"/>'
+    +'<rect x="20" y="18" width="44" height="22" rx="3" fill="var(--map-block)"/>'
+    +'<rect x="112" y="18" width="52" height="32" rx="3" fill="var(--map-block)"/>'
+    +'<rect x="18" y="76" width="58" height="28" rx="3" fill="var(--map-block)"/>'
+    +'<rect x="112" y="78" width="60" height="24" rx="3" fill="var(--map-block)"/>'
+    +'<path d="M-10 60 L330 60 M92 -10 L92 174 M202 -10 L182 174 M-10 114 L330 102" fill="none" stroke="var(--map-road)" stroke-width="13"/>'
+    +'<text x="12" y="63" class="map-street-label">Центральная</text>'
+    +'<text x="212" y="20" class="map-street-label">Парковая</text>'
+    +'<text x="16" y="144" class="map-street-label">Речная</text>'
+    +'</svg>'
+    +stores.map((s,i)=>'<button class="map-pin '+(s.id===mapSelected?'selected':'')+'" style="left:'+s.x+'%;top:'+s.y+'%" data-act="map-pin" data-id="'+s.id+'" aria-label="Магазин '+esc(s.name)+'" aria-pressed="'+(s.id===mapSelected)+'">'+(i+1)+'</button>').join('')
+    +'</div>'
+    +'<div class="map-list">'+stores.map((s,i)=>'<button class="map-store '+(s.id===mapSelected?'selected':'')+'" data-act="map-pin" data-id="'+s.id+'"><span class="map-num">'+(i+1)+'</span><span><strong>'+esc(s.name)+'</strong><small>Ежедневно 08:00–23:00</small></span><span>'+(s.id===mapSelected?'✓':'')+'</span></button>').join('')+'</div>'
+    +'<div class="sheet-footer">'+btn('Отмена','close-sheet','','sheet-button secondary')+btn('Выбрать','save-store','','sheet-button')+'</div></section></div>';
+}
+
+function openLocation(){
+  if(db.method==='pickup')return openStoreMap();
+  sheetAddress=db.address||'';
+  sheetRoot.innerHTML='<div class="overlay" data-act="close-sheet"><section class="sheet" data-sheet="location"><div class="sheet-handle"></div><h2>Адрес доставки</h2><p>Сборка в «'+esc(storeName(db.selectedStore))+'».</p><button class="action-button" data-act="buyer-map">Выбрать магазин</button><label>Адрес<input id="sheetAddress" type="text" placeholder="Улица, дом, квартира" value="'+esc(sheetAddress)+'" aria-describedby="addressError"><small class="field-error" id="addressError" hidden>Введите адрес доставки.</small></label><div class="sheet-footer">'+btn('Отмена','close-sheet','','sheet-button secondary')+btn('Сохранить','save-location','','sheet-button')+'</div></section></div>';
+}
+
+function openSlots(){
+  slotOptions=nextSlots();
+  sheetRoot.innerHTML='<div class="overlay" data-act="close-sheet"><section class="sheet" data-sheet="slots"><div class="sheet-handle"></div><h2>Время получения</h2><p>Демо-интервалы.</p>'+slotOptions.map((s,i)=>'<button class="sheet-option" data-act="select-slot" data-id="'+i+'"><span>'+esc(s)+'</span><span class="chevron">›</span></button>').join('')+'<div class="sheet-footer">'+btn('Закрыть','close-sheet','','sheet-button secondary')+'</div></section></div>';
+}
+
+function closeSheet(){sheetRoot.innerHTML=''}
+
+document.addEventListener('error',e=>{
+  if(e.target.matches&&e.target.matches('img.product-photo')){
+    e.target.hidden=true;
+    e.target.parentElement.classList.add('photo-error');
+  }
+},true);
+
+document.addEventListener('click',e=>{
+  const target=e.target.closest('[data-act]');
+  if(!target){
+    if(e.target.closest('#theme')){
+      const dark=document.documentElement.classList.toggle('dark');document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#231e17':'#ffda29');
+      try{localStorage.setItem(STORAGE_KEY+'-dark',dark?'1':'0')}catch{}
+      return;
+    }
+    return;
+  }
+  const a=target.dataset.act, id=target.dataset.id||'';
+  notice='';
+  if(a==='toggle-fold'){
+    const fold=document.documentElement.classList.toggle('fold');
+    try{localStorage.setItem(STORAGE_KEY+'-fold',fold?'1':'0')}catch{}
+    if(document.querySelector('[data-sheet="profile"]'))openProfile();
+    return;
+  }
+  if(a==='scan-camera'){startScanCamera(target);return}
+  if(a==='demo-scan'){receiveScan(id);return}
+  if(a==='open-profile'){stopScanCamera();openProfile();return}
+  if(a==='close-sheet'){if(target.classList.contains('overlay')&&e.target!==target)return;closeSheet();return}
+  if(a==='back'){back();return}
+  if(a==='select-role'){
+    role=id;
+    if(role==='staff'){db.staffStore=db.selectedStore;save()}
+    try{localStorage.setItem(STORAGE_KEY+'-role',role)}catch{}
+    unknown=0;closeSheet();go(home());return;
+  }
+  if(a==='stand'){closeSheet();go('stand');return}
+  if(a==='set-method'){
+    if(!['pickup','delivery'].includes(id))return;
+    db.method=id;save();render();
+    if(id==='delivery'&&!db.address.trim()&&page!=='checkout')openLocation();
+    return;
+  }
+  if(a==='location'){openLocation();return}
+  if(a==='staff-map'){openStoreMap('staff');return}
+  if(a==='buyer-map'){db.address=sheetAddress;save();openStoreMap('buyer');return}
+  if(a==='map-pin'){if(stores.some(s=>s.id===id)){mapSelected=id;renderStoreMap()}return}
+  if(a==='save-store'){
+    if(mapFor==='staff')db.staffStore=mapSelected; else db.selectedStore=mapSelected;
+    save();closeSheet();render();
+    if(mapFor==='buyer'&&db.method==='delivery'&&page!=='checkout')openLocation();
+    return;
+  }
+  if(a==='save-location'){
+    if(db.method==='delivery'&&!sheetAddress.trim()){
+      const input=document.querySelector('#sheetAddress'), error=document.querySelector('#addressError');
+      error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();return;
+    }
+    db.address=sheetAddress.trim();save();closeSheet();render();return;
+  }
+  if(a==='open-slots'){openSlots();return}
+  if(a==='select-slot'){db.slot=slotOptions[Number(id)]||'';save();closeSheet();render();return}
+  if(a==='go'){closeSheet();go(id);return}
+  if(a==='category'){category=id;saveCatalogState();render();return}
+  if(a==='clear-search'){query='';render();document.querySelector('#search')?.focus();return}
+  if(a==='reset-filters'){query='';category='Все';render();return}
+  if(a==='queue-filter'){queueFilter=id;render();return}
+  if(a==='product'){closeSheet();go('product/'+id);return}
+  if(a==='lot'){closeSheet();go('lot/'+id);return}
+  if(a==='add'||a==='minus'){changeCart(id,a==='add'?1:-1);return}
+  if(a==='remove'){delete db.cart[id];if(!count()){db.promoCode='';db.promoDraft='';promoNotice=''}save();render();return}
+  if(a==='clear-cart'){if(confirm('Очистить корзину?')){db.cart={};db.promoCode='';db.promoDraft='';promoNotice='';save();render()}return}
+  if(a==='quick-promo'){
+    if(currentPromo()){if(count())go('cart');return;}
+    db.promoCode='1KLASS';db.promoDraft='1KLASS';promoNotice='';save();
+    if(page==='catalog'){renderProducts();renderDock();}else render();return;
+  }
+  if(a==='apply-promo'){
+    const code=String(db.promoDraft||'').trim().toUpperCase();
+    if(code==='1KLASS'){db.promoCode=code;db.promoDraft=code;promoNotice='';}
+    else promoNotice=code?'Промокод не найден.':'Введите промокод.';
+    save();render();return;
+  }
+  if(a==='remove-promo'){db.promoCode='';db.promoDraft='';promoNotice='';save();render();return}
+  if(a==='place-order'){createOrder();return}
+  if(a==='reset'){
+    if(confirm('Очистить заказы и восстановить исходные остатки?')){
+      db=initial();db.dates={good:dateISO(14),old:dateISO(-1)};save();
+      fault=false;unknown=0;query='';category='Все';queueFilter='Все';
+      closeSheet();go(home());
+    }
+    return;
+  }
+  if(a==='reconcile'){unknown=0;render();return}
+
+  const currentId=(page.match(/(?:order|picking|pickline|handover|history|composition)\/(\d+)/)||[])[1];
+  const keyOrderId=['unpick','record'].includes(a)?currentId:(id||currentId);
+  const order=db.orders.find(o=>String(o.id)===keyOrderId&&(role==='staff'?o.store===db.staffStore:o.owner===buyer));
+  if(!order)return;
+  if(a==='claim'){if(role==='staff'&&order.state==='new'){step(order,'work');save();go('picking/'+order.id)}return}
+  if(a==='finish'){finishOrder(order);return}
+  if(['unpick','record'].includes(a)&&role==='staff'&&order.state==='work'&&page==='pickline/'+order.id+'/'+id){
+    const line=order.lines.find(l=>l.id===id);
+    if(!line)return;
+    if(a==='unpick'){
+      if(line.fact>0){line.fact--;line.reason='';save();}
+      render();return;
+    }
+    const reason=document.querySelector('#shortageReason')?.value;
+    if(line.fact>=line.qty || !reason)return fail('Выберите причину недобора.');
+    line.reason=reason;
+    save();go('picking/'+order.id);return;
+  }
+  if(['agree','cancel','issue','collected','delivered'].includes(a)){modifyOrder(order,a);return}
+});
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='search'){
+    query=t.value;
+    if(page==='catalog'){saveCatalogState();renderProducts();}
+    else if(page==='stock')renderStock();
+  } else if(t.id==='promoInput'){
+    db.promoDraft=t.value;promoNotice='';save();
+  } else if(t.id==='sheetAddress'){
+    sheetAddress=t.value;
+    const error=document.querySelector('#addressError');
+    if(error)error.hidden=true;
+    t.removeAttribute('aria-invalid');
+  } else if(t.id==='checkoutAddress'){
+    db.address=t.value;save();
+    const error=document.querySelector('#checkoutAddressError');
+    if(error)error.hidden=true;
+    t.removeAttribute('aria-invalid');
+  } else if(t.id==='recipient'){db.recipient=t.value;save();}
+  else if(t.id==='comment'){db.comment=t.value;save();}
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='fault')fault=t.checked;
+  if(t.id==='leaveDoor'){db.leaveDoor=t.checked;save();}
+});
+
+document.addEventListener('keydown',e=>{
+  const card=e.target;
+  if(card.matches&&card.matches('.product-card')&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();
+    go((card.dataset.act==='product'?'product/':'lot/')+card.dataset.id);
+  }
+});
+
+window.addEventListener('hashchange',()=>{const previous=page,next=location.hash.slice(1)||home();if(previous==='catalog'&&next.startsWith('product/'))saveCatalogState();render();if(next==='catalog')restoreCatalogState();else main.scrollTop=0});
+const launch = document.getElementById('launch');
+Promise.all([
+  new Promise(resolve => setTimeout(resolve, 1200)),
+  launch.querySelector('.launch-portrait').decode().catch(() => {})
+]).then(() => launch.remove());
+render();
+if(page==='catalog')restoreCatalogState();
+</script>
+</body>
+</html>

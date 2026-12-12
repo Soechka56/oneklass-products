@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+FORBIDDEN_REGEX='(^|/)(local\.properties|google-services\.json|service-account.*\.json|.*\.jks|.*\.keystore|\.env(\..*)?)$'
+LITERAL_DEPENDENCY='(implementation|api|ksp|compileOnly|runtimeOnly|testImplementation|debugImplementation)[[:space:]]*\([[:space:]]*"[^":]+:[^":]+:[^"]+"'
+CHECK_ANDROID=0
+
+while IFS= read -r -d '' file; do
+    if [[ "${file##*/}" != ".env.example" && "$file" =~ $FORBIDDEN_REGEX ]]; then
+        echo "Ошибка: запрещено коммитить секретный или локальный файл: $file" >&2
+        exit 1
+    fi
+
+    if [[ "$file" == android/*build.gradle.kts && "$file" != android/convention-plugins/* ]]; then
+        staged_content="$(git show ":$file")"
+        if grep -qE "$LITERAL_DEPENDENCY" <<< "$staged_content"; then
+            echo "Ошибка в $file: объявляйте зависимости в gradle/libs.versions.toml." >&2
+            exit 1
+        fi
+    fi
+
+    case "$file" in
+        android/*.kt|android/*.kts|android/*.xml) CHECK_ANDROID=1 ;;
+    esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [[ "$CHECK_ANDROID" -eq 1 ]]; then
+    if [[ -z "${JAVA_HOME:-}" && -x /usr/libexec/java_home ]]; then
+        JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || true)"
+        export JAVA_HOME
+    fi
+    cd android
+    ./gradlew spotlessCheck detekt
+fi

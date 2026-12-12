@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMIT_MSG_FILE="$1"
+COMMIT_HEADLINE="$(head -n 1 "$COMMIT_MSG_FILE")"
+
+if [[ "$COMMIT_HEADLINE" =~ ^(Merge|Revert)\  ]]; then
+    exit 0
+fi
+
+PATTERN='^(feat|fix|refactor|test|docs|chore|style|perf|ci|build)(\([a-z0-9._-]+\))?!?: .{3,100}$'
+
+if [[ ! "$COMMIT_HEADLINE" =~ $PATTERN ]]; then
+    echo "Ошибка формата коммита (Conventional Commits):"
+    echo "  Получено: $COMMIT_HEADLINE"
+    echo "  Ожидается: <type>(<scope>): <краткое описание до 100 символов>"
+    echo "  Допустимые type: feat, fix, refactor, test, docs, chore, style, perf, ci, build"
+    echo "  Примеры:"
+    echo "    feat(catalog): add adaptive product grid"
+    echo "    test(picking): cover expired batch rejection"
+    echo "    chore(ci): configure firebase app distribution"
+    exit 1
+fi

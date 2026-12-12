@@ -1,0 +1,31 @@
+# OS & editors
+.DS_Store
+Thumbs.db
+docs/.obsidian/
+
+# Generated standalone mockup (rebuild via: python3 mockups/scripts/build_standalone.py)
+mockups/prototype-standalone.html
+
+# Android / Gradle / IDE caches
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/**/build/
+android/convention-plugins/.gradle/
+android/convention-plugins/.kotlin/
+android/local.properties
+
+# Secrets & signing
+google-services.json
+**/google-services.json
+service-account*.json
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+
+# Misc
+node_modules/
+__pycache__/
+*.pyc

@@ -1,0 +1,37 @@
+import java.io.File
+
+plugins {
+    alias(libs.plugins.app.android.application)
+    alias(libs.plugins.app.android.application.compose)
+    alias(libs.plugins.app.koin)
+}
+
+android {
+    namespace = "ru.oneklass.products"
+
+    defaultConfig {
+        applicationId = "ru.oneklass.products"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.bundles.compose.adaptive)
+    implementation(libs.bundles.navigation3)
+
+    if (File(projectDir, "google-services.json").exists()) {
+        implementation(platform(libs.firebase.bom))
+        implementation(libs.bundles.firebase)
+    }
+}
