@@ -31,7 +31,3 @@ Debug APK появится в `android/app/build/outputs/apk/debug/app-debug.apk
 | `GOOGLE_SERVICES_JSON_BASE64` | `google-services.json` в Base64 |
 | `FIREBASE_APP_ID` | Идентификатор Android-приложения в Firebase |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON учётной записи с доступом к App Distribution |
-
-## Сдача
-
-ФИО, группу, ссылки на прогоны и Firebase-сборку, а также скриншоты Firebase Console добавляем по [чеклисту сдачи](docs/acceptance.md).
