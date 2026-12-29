@@ -11,9 +11,19 @@ import org.w3c.dom.Element
 
 class OneKlassThemeTest {
     private val expectedDimens = mapOf(
+        "ds_line" to "1dp",
+        "ds_thin" to "2dp",
+        "ds_xs" to "4dp",
         "ds_badge" to "6dp",
+        "ds_tag_inset" to "7dp",
+        "ds_control_corner" to "9dp",
         "ds_small_radius" to "10dp",
         "ds_radius" to "14dp",
+        "ds_step_icon" to "16dp",
+        "ds_step_height" to "26dp",
+        "ds_step_width" to "28dp",
+        "ds_card_action" to "32dp",
+        "ds_touch" to "48dp",
         "ds_caption" to "12sp",
         "ds_label" to "14sp",
         "ds_body" to "16sp",
