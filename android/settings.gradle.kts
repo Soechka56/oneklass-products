@@ -27,3 +27,4 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "OneKlassProducts"
 
 include(":app")
+include(":core:designsystem")
