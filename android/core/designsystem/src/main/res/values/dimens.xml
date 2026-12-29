@@ -1,7 +1,17 @@
 <resources>
+  <dimen name="ds_line">1dp</dimen>
+  <dimen name="ds_thin">2dp</dimen>
+  <dimen name="ds_xs">4dp</dimen>
   <dimen name="ds_badge">6dp</dimen>
+  <dimen name="ds_tag_inset">7dp</dimen>
+  <dimen name="ds_control_corner">9dp</dimen>
   <dimen name="ds_small_radius">10dp</dimen>
   <dimen name="ds_radius">14dp</dimen>
+  <dimen name="ds_step_icon">16dp</dimen>
+  <dimen name="ds_step_height">26dp</dimen>
+  <dimen name="ds_step_width">28dp</dimen>
+  <dimen name="ds_card_action">32dp</dimen>
+  <dimen name="ds_touch">48dp</dimen>
   <dimen name="ds_caption">12sp</dimen>
   <dimen name="ds_label">14sp</dimen>
   <dimen name="ds_body">16sp</dimen>

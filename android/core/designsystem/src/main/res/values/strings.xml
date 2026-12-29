@@ -1,0 +1,7 @@
+<resources>
+  <string name="ds_quantity_add">В корзину</string>
+  <string name="ds_quantity_unavailable">Нет в наличии</string>
+  <string name="ds_quantity_less">Уменьшить</string>
+  <string name="ds_quantity_units">%1$d шт</string>
+  <string name="ds_quantity_more">Увеличить</string>
+</resources>

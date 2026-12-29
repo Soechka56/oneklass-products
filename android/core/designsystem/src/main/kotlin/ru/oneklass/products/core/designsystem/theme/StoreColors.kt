@@ -21,7 +21,9 @@ data class StoreColors internal constructor(
     val primaryInk: Color,
     val primarySoft: Color,
     val addBg: Color,
+    val addBorder: Color,
     val addInk: Color,
+    val stepBg: Color,
     val danger: Color,
     val dangerBg: Color,
     val scrim: Color
@@ -42,7 +44,9 @@ val LightStoreColors = StoreColors(
     primaryInk = Color(0xFFFFFFFF),
     primarySoft = Color(0xFFFDEAEA),
     addBg = Color(0xFFFFF4C4),
+    addBorder = Color(0xFFE7C858),
     addInk = Color(0xFF241A03),
+    stepBg = Color(0x33FFFFFF),
     danger = Color(0xFFC4141B),
     dangerBg = Color(0xFFFDE7E8),
     scrim = Color(0x66241B13)
@@ -63,7 +67,9 @@ val DarkStoreColors = StoreColors(
     primaryInk = Color(0xFFFFFFFF),
     primarySoft = Color(0xFF3A1D1C),
     addBg = Color(0xFF332915),
+    addBorder = Color(0xFF6B5622),
     addInk = Color(0xFFF5D358),
+    stepBg = Color(0x33FFFFFF),
     danger = Color(0xFFFF8E88),
     dangerBg = Color(0xFF3B191B),
     scrim = Color(0x66241B13)
