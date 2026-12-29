@@ -1,0 +1,3 @@
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font android:font="@font/pt_sans" android:ttcIndex="0" android:fontWeight="400" />
+</font-family>

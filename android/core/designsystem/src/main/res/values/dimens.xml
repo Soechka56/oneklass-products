@@ -1,0 +1,20 @@
+<resources>
+  <dimen name="ds_badge">6dp</dimen>
+  <dimen name="ds_small_radius">10dp</dimen>
+  <dimen name="ds_radius">14dp</dimen>
+  <dimen name="ds_caption">12sp</dimen>
+  <dimen name="ds_label">14sp</dimen>
+  <dimen name="ds_body">16sp</dimen>
+  <dimen name="ds_title">18sp</dimen>
+  <dimen name="ds_heading">24sp</dimen>
+  <dimen name="ds_code">32sp</dimen>
+  <dimen name="ds_catalog_name">12.5sp</dimen>
+  <dimen name="ds_catalog_unit">11sp</dimen>
+  <dimen name="ds_catalog_cents">10sp</dimen>
+  <dimen name="ds_catalog_tag">9.5sp</dimen>
+  <dimen name="ds_catalog_action">12sp</dimen>
+  <dimen name="ds_catalog_subtitle">11.5sp</dimen>
+  <dimen name="ds_catalog_control">13sp</dimen>
+  <dimen name="ds_catalog_search">13.5sp</dimen>
+  <dimen name="ds_nav_label">10.5sp</dimen>
+</resources>
