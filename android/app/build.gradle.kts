@@ -31,6 +31,12 @@ dependencies {
     implementation(libs.bundles.compose.adaptive)
     implementation(libs.bundles.navigation3)
 
+    testImplementation(projects.feature.catalog.impl)
+    testImplementation(projects.feature.cart.impl)
+    testImplementation(projects.feature.orders.impl)
+    testImplementation(projects.feature.picking.impl)
+    testImplementation(projects.feature.stock.impl)
+
     if (File(projectDir, "google-services.json").exists()) {
         implementation(platform(libs.firebase.bom))
         implementation(libs.bundles.firebase)

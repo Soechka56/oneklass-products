@@ -14,7 +14,7 @@ class DefaultCartFeatureEntry(
     private val checkout: @Composable (CartNavKey.Checkout) -> Unit
 ) : CartFeatureEntry {
     override fun register(scope: EntryProviderScope<NavKey>) {
-        scope.entry<CartNavKey.Root> { key ->
+        scope.entry<CartNavKey.Root>(clazzContentKey = { "cart:root" }) { key ->
             if (key.canOpen(access())) cart() else denied()
         }
         scope.entry<CartNavKey.Checkout> { key ->
