@@ -6,28 +6,32 @@
 
 ## 1. Архитектура и границы модулей
 
-Проект построен по схеме `:app` / `:core:*` / `:feature:<name>:api` + `:feature:<name>:impl` с использованием внутренних convention-плагинов из `convention-plugins/`:
+> Состав модулей проверяй в [settings.gradle.kts](settings.gradle.kts) и по исходникам.
+> На базе `7cc9d52` зарегистрированы `:app`, `:core:designsystem`, `:core:model`, `:core:common`, `:core:network` и `:core:database`. В дизайн-системе есть тема и `Quantity`. У остальных модулей core на этой базе есть лишь конфигурация Gradle.
+> Ниже описаны обязанности модулей. Проверь фактическую реализацию перед добавлением кода.
+
+Проект строится по схеме `:app` / `:core:*` / `:feature:<name>:api` + `:feature:<name>:impl` с использованием внутренних convention-плагинов из `convention-plugins/`:
 
 | Тип модуля | Convention Plugin | Ответственность и правила зависимостей |
 | :--- | :--- | :--- |
 | Корень `:` | `app.root` | Общий Spotless, Detekt (`maxIssues: 0`), установка Git-хуков (`installGitHooks`). |
 | `:app` | `app.android.application`, `app.android.application.compose`, `app.koin` | `OneKlassApplication`, `MainActivity`, сборка DI-графа Koin, каркас `NavDisplay` (Navigation 3). Единственное место, где сходятся `:feature:*:impl` для DI-композиции. |
-| `:core:model` | `app.jvm.library` | Чистые общие типы без Android SDK (`ProductId`, `MoneyKopeks`, `Store`, `OrderStatus`, `UserRole`, `FulfillmentType`). |
+| `:core:model` | `app.jvm.library` | Чистые общие типы без Android SDK (`ProductId`, `Money`, `Store`, `OrderStatus`, `UserRole`, `FulfillmentType`). |
 | `:core:common` | `app.android.library` | Базовый MVI (`UiState`, `UiIntent`, `UiEffect`, `MviViewModel`), `AppDispatchers`, `AppResult`, `AppError`, `AnalyticsTracker`. |
-| `:core:network` | `app.android.library`, `app.ktor` | Ktor `HttpClient` (OkHttp + Kotlinx Serialization), `MockEngine` для автономного стенда, конфигурация окружений. |
+| `:core:network` | `app.android.library`, `app.ktor` | Ktor с OkHttp и Kotlin Serialization. Подключать только проверенные операции внешнего API. Сетевые имитации допустимы в тестах. |
 | `:core:database` | `app.android.library`, `app.android.room` | Локальная БД Room (`StoreDatabase`, сущности кэша каталога и корзины с изоляцией по `userId`, DAO). |
-| `:core:designsystem` | `app.android.library`, `app.compose.base` | Светлая/тёмная темы `OneKlassTheme`, палитра «1К» / Android 4, типографика с `tabular-nums`, общие UI-компоненты. |
+| `:core:designsystem` | `app.android.library`, `app.compose.base` | Светлая/тёмная темы `OneKlassTheme` по направлению «Тёплый Гастроном — Masonry» ([ui/design.md](../docs/ui/design.md)), шрифт `PT Sans` с `tabular-nums`, общие UI-компоненты. |
 | `:feature:<name>:api` | `app.android.feature.api` | Публичный `NavKey`, интерфейс `*FeatureEntry`, публичные доменные модели фичи. **Запрещена** зависимость от любых `:impl`. |
 | `:feature:<name>:impl` | `app.android.feature.impl`, `app.koin` | Пакеты `presentation` (Compose + MVI), `domain` (`*UseCase`, интерфейсы `*Repository` без Android SDK), `data` (`*RepositoryImpl`, `*Api`, `*Dto`, мапперы) и тесты `*UseCaseTest`. **Запрещена** зависимость от чужих `:feature:*:impl`. |
 
 ---
 
-## 2. Нейминг и глоссарий (1С ↔ Kotlin ↔ JSON)
+## 2. Нейминг и глоссарий Kotlin и JSON
 
 Root package: `ru.oneklass.products`. Пакет строго повторяет путь модуля (`ru.oneklass.products.feature.catalog.impl.domain`).
 
 ### Доменный словарь (синонимы вроде `Goods`/`Item`, `Shop`/`Point`, `Buyer`/`Client` запрещены)
-| Объект в 1С (УТ / Розница) | Тип в Kotlin | Поле в JSON (`snake_case`) |
+| Понятие магазина | Тип в Kotlin | Поле в JSON (`snake_case`) |
 | :--- | :--- | :--- |
 | Магазин / Склад | `Store` | `store`, `store_id` |
 | Номенклатура | `Product` | `product`, `product_id` |
@@ -37,7 +41,7 @@ Root package: `ru.oneklass.products`. Пакет строго повторяет
 | Недобор / расхождение | `Shortage` / `ShortageReason` | `shortage`, `shortage_reason` |
 | Покупатель / Сотрудник | `Customer` / `Employee` (`UserRole`) | `customer` / `employee` |
 | Самовывоз / Доставка | `Pickup` / `Delivery` (`FulfillmentType`) | `pickup` / `delivery` |
-| Деньги / Цена | `MoneyKopeks` (`Long`, в копейках) | `price_kopeks`, `total_kopeks` |
+| Деньги / Цена | `Money` (`Long`, в копейках) | `price_kopeks`, `total_kopeks` |
 
 ### Суффиксы и соглашения по классам
 - **API фичи:** `<Feature>NavKey`, `<Feature>FeatureEntry`.
@@ -61,7 +65,7 @@ Root package: `ru.oneklass.products`. Пакет строго повторяет
 - **Зависимости:** 100% версий и библиотек объявляются только в `gradle/libs.versions.toml`.
 - **Комментарии:**
   - **Не писать** очевидные комментарии (`// Загружаем данные`, `// Обновляем стейт`), баннеры-разделители и закомментированный код.
-  - Комментарии внутри кода на русском языке только там, где нужно объяснить неочевидное **«почему»** (бизнес-правило расчёта скидки, ограничение 1С, причина фоллбэка).
+  - Комментарии внутри кода на русском языке только там, где нужно объяснить неочевидное **«почему»** (бизнес-правило расчёта скидки, ограничение внешнего API, причина фоллбэка).
   - Короткий KDoc на русском (1–3 строки) — **только** для публичных контрактов в `:core:*` и `:feature:*:api`. В `:impl` KDoc не дублировать.
 
 ---
@@ -87,9 +91,9 @@ Root package: `ru.oneklass.products`. Пакет строго повторяет
 - **Git-хуки (`scripts/git-hooks/`, подключаются один раз на клон командой `./gradlew installGitHooks` из `android/`):**
   - `commit-msg` — проверяет Conventional Commits.
   - `pre-commit` — блокирует секреты (`google-services.json`, `local.properties`, ключи), блокирует хардкод версий в `build.gradle.kts` и запускает `spotlessCheck` + `detekt`.
-  - `pre-push` — запускает `testDebugUnitTest`.
+  - Перед push запусти Android-тесты и `:core:model:test`. Отправляй только свою рабочую ветку и открывай PR в `main`. Слияние выполняет владелец проекта.
   - Запрещено обходить хуки флагом `--no-verify`.
 - **Проверки перед открытием PR:**
   ```bash
-  ./gradlew spotlessCheck detekt testDebugUnitTest :app:assembleDebug
+  ./gradlew spotlessCheck detekt testDebugUnitTest :core:model:test :app:assembleDebug
   ```
