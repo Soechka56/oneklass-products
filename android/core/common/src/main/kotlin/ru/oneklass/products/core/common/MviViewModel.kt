@@ -1,6 +1,9 @@
 package ru.oneklass.products.core.common
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 
 /** Неизменяемый снимок данных для отрисовки экрана. */
 interface UiState
@@ -25,6 +30,7 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(
     analyticsTracker: AnalyticsTracker
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
+    private val activeJobs = mutableMapOf<Any, Job>()
     private val pendingEffects = Channel<E>(Channel.BUFFERED)
 
     /** При подписке сразу отдаёт актуальный снимок. */
@@ -48,6 +54,38 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(
     /** Ждёт свободного места в очереди, если обработчик временно отстаёт. */
     protected suspend fun emitEffect(effect: E) {
         pendingEffects.send(effect)
+    }
+
+    /**
+     * Заменяет задачу с тем же ключом. Загрузка только возвращает данные, состояние меняет [applyResult].
+     * Ожидаемые ошибки передавай как результат. Отмена распространяется без преобразования в ошибку UI.
+     */
+    protected fun <T> launchLatest(key: Any, load: suspend () -> T, applyResult: (S, T) -> S): Job {
+        // При немедленном ответе задача должна уже находиться в реестре до вызова load.
+        val next = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val result = load()
+            val current = coroutineContext.job
+            synchronized(activeJobs) {
+                if (activeJobs[key] === current && current.isActive) {
+                    reduce { applyResult(it, result) }
+                }
+            }
+        }
+        val previous = synchronized(activeJobs) { activeJobs.put(key, next) }
+        next.invokeOnCompletion {
+            synchronized(activeJobs) {
+                if (activeJobs[key] === next) activeJobs.remove(key)
+            }
+        }
+        previous?.cancel()
+        next.start()
+        return next
+    }
+
+    /** Отменяет только текущую задачу с заданным ключом. Повторный вызов безопасен. */
+    protected fun cancel(key: Any) {
+        val current = synchronized(activeJobs) { activeJobs.remove(key) }
+        current?.cancel()
     }
 
     override fun onCleared() {
