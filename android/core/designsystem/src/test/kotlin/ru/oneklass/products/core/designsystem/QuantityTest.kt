@@ -20,6 +20,36 @@ class QuantityTest {
     }
 
     @Test
+    fun unavailableItemsCanOnlyBeRemoved() {
+        assertEquals(0, nextQuantity(current = 0, delta = 1, available = false))
+        assertEquals(0, nextQuantity(current = 0, delta = -1, available = false))
+        assertEquals(0, nextQuantity(current = -3, delta = 1, available = false))
+        assertEquals(0, nextQuantity(current = -3, delta = -1, available = false))
+        assertEquals(2, nextQuantity(current = 2, delta = 1, available = false))
+        assertEquals(1, nextQuantity(current = 2, delta = -1, available = false))
+        assertEquals(0, nextQuantity(current = 1, delta = -1, available = false))
+        assertEquals(3, nextQuantity(current = 2, delta = 1, available = true))
+    }
+
+    @Test
+    fun incrementAtLimitDoesNotResetCart() {
+        assertEquals(Int.MAX_VALUE, nextQuantity(current = Int.MAX_VALUE, delta = 1))
+        assertEquals(Int.MAX_VALUE, nextQuantity(current = Int.MAX_VALUE, delta = 1, available = false))
+        assertEquals(Int.MAX_VALUE - 1, nextQuantity(current = Int.MAX_VALUE, delta = -1))
+        assertEquals(Int.MAX_VALUE - 1, nextQuantity(current = Int.MAX_VALUE, delta = -1, available = false))
+    }
+
+    @Test
+    fun extremeDeltasAndMinimumInputClampWithoutOverflow() {
+        assertEquals(Int.MAX_VALUE, nextQuantity(current = 2, delta = Int.MAX_VALUE))
+        assertEquals(0, nextQuantity(current = 0, delta = Int.MIN_VALUE))
+        assertEquals(0, nextQuantity(current = 2, delta = Int.MIN_VALUE))
+        assertEquals(0, nextQuantity(current = Int.MAX_VALUE, delta = Int.MIN_VALUE))
+        assertEquals(0, nextQuantity(current = Int.MIN_VALUE, delta = -1))
+        assertEquals(0, nextQuantity(current = Int.MIN_VALUE, delta = 1, available = false))
+    }
+
+    @Test
     fun quantityResourcesKeepMinimumTouchTargetAndLabels() {
         val dimens = readResources("src/main/res/values/dimens.xml", "dimen")
         assertEquals("48dp", dimens["ds_touch"])

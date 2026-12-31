@@ -39,12 +39,18 @@ import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.designsystem.theme.StoreType
 import ru.oneklass.products.core.designsystem.theme.palette
 
-internal fun nextQuantity(current: Int, delta: Int): Int = (current.coerceAtLeast(0) + delta).coerceAtLeast(0)
+internal fun nextQuantity(current: Int, delta: Int, available: Boolean = true): Int {
+    val count = current.coerceAtLeast(0)
+    if (!available && delta > 0) return count
+    return (count.toLong() + delta).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+}
 
 /** Stateless кнопка «В корзину» и счётчик «− N +» с зоной нажатия не ниже 48 dp. */
 @Composable
 fun Quantity(count: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, available: Boolean = true) {
     val safeCount = count.coerceAtLeast(0)
+    val increasedCount = nextQuantity(safeCount, 1, available)
+    val canIncrease = increasedCount > safeCount
     val touch = dimensionResource(R.dimen.ds_touch)
     val corner = dimensionResource(R.dimen.ds_control_corner)
     val cardAction = dimensionResource(R.dimen.ds_card_action)
@@ -52,8 +58,8 @@ fun Quantity(count: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier,
     val container = modifier.heightIn(min = touch)
     if (safeCount == 0) {
         Box(
-            container.clip(shape).clickable(enabled = available, role = Role.Button) {
-                onChange(nextQuantity(0, 1))
+            container.clip(shape).clickable(enabled = canIncrease, role = Role.Button) {
+                onChange(increasedCount)
             },
             contentAlignment = Alignment.Center
         ) {
@@ -92,14 +98,14 @@ fun Quantity(count: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier,
                     style = StoreType.action,
                     textAlign = TextAlign.Center
                 )
-                StepSymbol(Icons.Outlined.Add)
+                StepSymbol(Icons.Outlined.Add, enabled = canIncrease)
             }
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.SpaceBetween) {
                 StepTarget(stringResource(R.string.ds_quantity_less), touch, corner) {
                     onChange(nextQuantity(safeCount, -1))
                 }
-                StepTarget(stringResource(R.string.ds_quantity_more), touch, corner) {
-                    onChange(nextQuantity(safeCount, 1))
+                StepTarget(stringResource(R.string.ds_quantity_more), touch, corner, enabled = canIncrease) {
+                    onChange(increasedCount)
                 }
             }
         }
@@ -107,7 +113,7 @@ fun Quantity(count: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun StepSymbol(icon: ImageVector) {
+private fun StepSymbol(icon: ImageVector, enabled: Boolean = true) {
     val width = dimensionResource(R.dimen.ds_step_width)
     val height = dimensionResource(R.dimen.ds_step_height)
     val radius = dimensionResource(R.dimen.ds_tag_inset)
@@ -116,16 +122,17 @@ private fun StepSymbol(icon: ImageVector) {
         Modifier.size(width, height).background(palette.stepBg, RoundedCornerShape(radius)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, Modifier.size(iconSize), tint = palette.primaryInk)
+        val tint = if (enabled) palette.primaryInk else palette.muted
+        Icon(icon, null, Modifier.size(iconSize), tint = tint)
     }
 }
 
 @Composable
-private fun StepTarget(description: String, touch: Dp, corner: Dp, onClick: () -> Unit) {
+private fun StepTarget(description: String, touch: Dp, corner: Dp, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.width(touch).fillMaxHeight().clip(RoundedCornerShape(corner))
             .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     )
 }
 
@@ -140,6 +147,7 @@ private fun QuantityPreviewContent() {
             Quantity(count = 0, onChange = {})
             Quantity(count = 2, onChange = {})
             Quantity(count = 0, onChange = {}, available = false)
+            Quantity(count = 2, onChange = {}, available = false)
         }
     }
 }
