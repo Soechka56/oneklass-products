@@ -17,7 +17,9 @@ class DefaultPickingFeatureEntry(
         scope.entry<PickingNavKey.Queue> { key ->
             if (key.canOpen(access())) queue(key) else denied()
         }
-        scope.entry<PickingNavKey.Task> { key ->
+        scope.entry<PickingNavKey.Task>(
+            clazzContentKey = { "picking:${it.storeId.length}:${it.storeId}:${it.taskId}" }
+        ) { key ->
             if (key.canOpen(access())) task(key) else denied()
         }
     }

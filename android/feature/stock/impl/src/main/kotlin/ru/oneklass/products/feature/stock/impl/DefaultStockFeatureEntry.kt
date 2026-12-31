@@ -17,7 +17,9 @@ class DefaultStockFeatureEntry(
         scope.entry<StockNavKey.Inventory> { key ->
             if (key.canOpen(access())) inventory(key) else denied()
         }
-        scope.entry<StockNavKey.Position> { key ->
+        scope.entry<StockNavKey.Position>(
+            clazzContentKey = { "stock:${it.storeId.length}:${it.storeId}:${it.variantId}" }
+        ) { key ->
             if (key.canOpen(access())) position(key) else denied()
         }
     }
