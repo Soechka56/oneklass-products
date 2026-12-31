@@ -59,14 +59,19 @@ jobs:
 
       - name: Run unit tests
         id: unit-tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest :core:model:test --continue
 
       - name: Upload unit test reports
         if: always() && (steps.unit-tests.outcome == 'success' || steps.unit-tests.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: android-unit-test-reports
-          path: android/**/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: error
+          path: |
+            android/**/build/reports/tests/testDebugUnitTest/
+            android/**/build/reports/tests/test/
+            android/**/build/test-results/testDebugUnitTest/TEST-*.xml
+            android/**/build/test-results/test/TEST-*.xml
 
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
@@ -86,29 +91,28 @@ jobs:
 
     steps:
       - name: Check Firebase configuration
-        id: firebase
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [[ -n "$FIREBASE_APP_ID" && -n "$FIREBASE_SERVICE_ACCOUNT" && -n "$GOOGLE_SERVICES_JSON_BASE64" ]]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$FIREBASE_APP_ID" || -n "$FIREBASE_SERVICE_ACCOUNT" || -n "$GOOGLE_SERVICES_JSON_BASE64" ]]; then
-            echo "::error::Firebase App Distribution requires all three Firebase secrets."
+          missing=()
+          for key in FIREBASE_APP_ID FIREBASE_SERVICE_ACCOUNT GOOGLE_SERVICES_JSON_BASE64; do
+            if [[ -z "${!key}" ]]; then
+              missing+=("$key")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Firebase App Distribution is missing repository secrets: ${missing[*]}"
             exit 1
-          else
-            echo "::notice::Firebase secrets are not configured. The debug APK is available in the workflow artifacts."
           fi
 
       - name: Download debug APK
-        if: steps.firebase.outputs.configured == 'true'
         uses: actions/download-artifact@v4
         with:
           name: android-debug-apk
 
       - name: Publish to Firebase App Distribution
-        if: steps.firebase.outputs.configured == 'true'
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}

@@ -13,7 +13,7 @@
 Для Android нужны JDK 17 и Android SDK Platform 36. Откройте `android/` в Android Studio и выберите JDK 17 для Gradle. Для проверки из корня репозитория запустите:
 
 ```bash
-./android/gradlew -p android spotlessCheck detekt testDebugUnitTest :app:assembleDebug
+./android/gradlew -p android spotlessCheck detekt testDebugUnitTest :core:model:test :app:assembleDebug
 ```
 
 Debug APK появится в `android/app/build/outputs/apk/debug/app-debug.apk`. Чтобы подключить Git-хуки для текущего клона, один раз выполните `./android/gradlew -p android installGitHooks`.
@@ -31,3 +31,5 @@ Debug APK появится в `android/app/build/outputs/apk/debug/app-debug.apk
 | `GOOGLE_SERVICES_JSON_BASE64` | `google-services.json` в Base64 |
 | `FIREBASE_APP_ID` | Идентификатор Android-приложения в Firebase |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON учётной записи с доступом к App Distribution |
+
+Для PR из ветки этого репозитория отсутствие любого из трёх секретов останавливает публикацию с ошибкой. APK из артефактов сохраняется для диагностики. Подтверждение поставки — ссылка на релиз в App Distribution. PR из форков проходят проверки без выдачи секретов и без публикации.
