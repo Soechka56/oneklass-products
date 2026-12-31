@@ -1,0 +1,77 @@
+name: Android screenshots
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-screenshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-screenshots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Check for tracked references
+        id: baseline
+        run: |
+          if [[ -z "$(git ls-files 'core/designsystem/src/screenshotTestDebug/reference/*.png')" ]]; then
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate the first candidates for review
+        if: steps.baseline.outputs.missing == 'true'
+        run: ./gradlew :core:designsystem:updateDebugScreenshotTest
+
+      - name: Upload reference candidates
+        if: steps.baseline.outputs.missing == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantity-candidates
+          path: android/core/designsystem/src/screenshotTestDebug/reference/
+          if-no-files-found: error
+
+      - name: Require reviewed references
+        if: steps.baseline.outputs.missing == 'true'
+        run: |
+          echo "::error::Review quantity-candidates and commit approved PNG files. No comparison was performed."
+          exit 1
+
+      - name: Compare both themes with reviewed references
+        if: steps.baseline.outputs.missing != 'true'
+        run: ./gradlew :core:designsystem:validateDebugScreenshotTest
+
+      - name: Upload visual differences
+        if: always() && steps.baseline.outputs.missing != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: quantity-reports
+          path: android/core/designsystem/build/reports/screenshotTest/
+          if-no-files-found: error
