@@ -1,5 +1,9 @@
 package ru.oneklass.products.core.model
 
+import java.util.Collections
+import java.util.LinkedHashSet
+import java.util.Objects
+
 /** Идентификатор пользователя (покупателя или сотрудника) в системе. */
 @JvmInline
 value class UserId(val value: String) {
@@ -44,22 +48,40 @@ enum class UserRole {
 
 /**
  * Неизменяемый снимок области доступа текущей сессии пользователя.
- * Хранит роль, активную точку, доступные сотруднику точки и поколение сессии.
+ * Хранит роль, активную точку, доступные пользователю точки и поколение сессии.
  */
-data class AccessScope(
+class AccessScope(
     val userId: UserId,
     val role: UserRole,
     val activeStoreId: StoreId?,
-    val allowedStoreIds: Set<StoreId> = activeStoreId?.let(::setOf).orEmpty(),
+    allowedStoreIds: Set<StoreId> = emptySet(),
     val generation: SessionGeneration
 ) {
+    /** Неизменяемый снимок разрешённых точек, защищённый от внешней мутации. */
+    val allowedStoreIds: Set<StoreId> = Collections.unmodifiableSet(LinkedHashSet(allowedStoreIds))
+
     init {
         if (role == UserRole.EMPLOYEE && activeStoreId != null) {
-            require(activeStoreId in allowedStoreIds) {
+            require(activeStoreId in this.allowedStoreIds) {
                 "Active store ${activeStoreId.value} is not in allowed stores for employee ${userId.value}"
             }
         }
     }
+
+    /** Возвращает копию снимка доступа с повторной проверкой инвариантов и защитным копированием. */
+    fun copy(
+        userId: UserId = this.userId,
+        role: UserRole = this.role,
+        activeStoreId: StoreId? = this.activeStoreId,
+        allowedStoreIds: Set<StoreId> = this.allowedStoreIds,
+        generation: SessionGeneration = this.generation
+    ): AccessScope = AccessScope(
+        userId = userId,
+        role = role,
+        activeStoreId = activeStoreId,
+        allowedStoreIds = allowedStoreIds,
+        generation = generation
+    )
 
     /** Проверяет, имеет ли пользователь права сотрудника на управление указанной точкой. */
     fun canManageStore(storeId: StoreId): Boolean = role == UserRole.EMPLOYEE && storeId in allowedStoreIds
@@ -94,7 +116,7 @@ data class AccessScope(
         userId: UserId,
         role: UserRole,
         activeStoreId: StoreId?,
-        allowedStoreIds: Set<StoreId> = activeStoreId?.let(::setOf).orEmpty()
+        allowedStoreIds: Set<StoreId> = emptySet()
     ): AccessScope = AccessScope(
         userId = userId,
         role = role,
@@ -107,8 +129,29 @@ data class AccessScope(
     fun acceptsResultFrom(origin: AccessScope): Boolean = generation == origin.generation &&
         userId == origin.userId &&
         role == origin.role &&
-        activeStoreId == origin.activeStoreId
+        activeStoreId == origin.activeStoreId &&
+        allowedStoreIds == origin.allowedStoreIds
 
     /** Возвращает `true`, если снимок устарел относительно [current] (включая выход из аккаунта `null`). */
     fun isStaleFor(current: AccessScope?): Boolean = current == null || !current.acceptsResultFrom(this)
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is AccessScope) return false
+        return userId == other.userId &&
+            role == other.role &&
+            activeStoreId == other.activeStoreId &&
+            allowedStoreIds == other.allowedStoreIds &&
+            generation == other.generation
+    }
+
+    override fun hashCode(): Int = Objects.hash(userId, role, activeStoreId, allowedStoreIds, generation)
+
+    override fun toString(): String = "AccessScope(" +
+        "userId=$userId, " +
+        "role=$role, " +
+        "activeStoreId=$activeStoreId, " +
+        "allowedStoreIds=$allowedStoreIds, " +
+        "generation=$generation" +
+        ")"
 }

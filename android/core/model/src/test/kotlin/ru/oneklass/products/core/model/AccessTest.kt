@@ -75,13 +75,132 @@ class AccessTest {
         )
         assertEquals(setOf(storeA), withoutActiveStore.allowedStoreIds)
 
-        val defaultAllowed = AccessScope(
+        val explicitAllowed = AccessScope(
             userId = userId,
             role = UserRole.EMPLOYEE,
             activeStoreId = storeA,
+            allowedStoreIds = setOf(storeA),
             generation = SessionGeneration.INITIAL
         )
-        assertEquals(setOf(storeA), defaultAllowed.allowedStoreIds)
+        assertEquals(setOf(storeA), explicitAllowed.allowedStoreIds)
+    }
+
+    @Test
+    fun employeeDoesNotReceiveStoreRightsAutomaticallyFromActiveStoreId() {
+        val employeeId = UserId("employee-1")
+        val storeA = StoreId("store-a")
+        val storeB = StoreId("store-b")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            AccessScope(
+                userId = employeeId,
+                role = UserRole.EMPLOYEE,
+                activeStoreId = storeA,
+                generation = SessionGeneration.INITIAL
+            )
+        }
+
+        val employeeWithoutActiveStore = AccessScope(
+            userId = employeeId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = null,
+            generation = SessionGeneration.INITIAL
+        )
+        assertEquals(emptySet<StoreId>(), employeeWithoutActiveStore.allowedStoreIds)
+        assertFalse(employeeWithoutActiveStore.canManageStore(storeA))
+
+        val customerScope = AccessScope(
+            userId = UserId("customer-1"),
+            role = UserRole.CUSTOMER,
+            activeStoreId = storeA,
+            generation = SessionGeneration.INITIAL
+        )
+        assertEquals(emptySet<StoreId>(), customerScope.allowedStoreIds)
+        assertThrows(IllegalArgumentException::class.java) {
+            customerScope.copy(role = UserRole.EMPLOYEE)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            customerScope.switchAccount(
+                userId = employeeId,
+                role = UserRole.EMPLOYEE,
+                activeStoreId = storeB
+            )
+        }
+
+        val switchedWithoutActiveStore = customerScope.switchAccount(
+            userId = employeeId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = null
+        )
+        assertEquals(emptySet<StoreId>(), switchedWithoutActiveStore.allowedStoreIds)
+        assertFalse(switchedWithoutActiveStore.canManageStore(storeA))
+    }
+
+    @Test
+    fun allowedStoreIdsAreDefensivelyCopiedAndImmutable() {
+        val userId = UserId("employee-1")
+        val storeA = StoreId("store-a")
+        val storeB = StoreId("store-b")
+        val storeC = StoreId("store-c")
+
+        val sourceStores = mutableSetOf(storeA)
+        val scope = AccessScope(
+            userId = userId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = storeA,
+            allowedStoreIds = sourceStores,
+            generation = SessionGeneration.INITIAL
+        )
+        sourceStores.add(storeB)
+        assertEquals(setOf(storeA), scope.allowedStoreIds)
+        assertTrue(scope.canManageStore(storeA))
+        assertFalse(scope.canManageStore(storeB))
+
+        sourceStores.clear()
+        assertEquals(setOf(storeA), scope.allowedStoreIds)
+        assertUnmodifiable(scope.allowedStoreIds, storeC)
+
+        val copySource = mutableSetOf(storeA)
+        val copied = scope.copy(allowedStoreIds = copySource)
+        copySource.add(storeB)
+        assertEquals(setOf(storeA), copied.allowedStoreIds)
+        assertFalse(copied.canManageStore(storeB))
+        assertUnmodifiable(copied.allowedStoreIds, storeC)
+
+        val switchSource = mutableSetOf(storeB)
+        val switched = scope.switchAccount(
+            userId = UserId("employee-2"),
+            role = UserRole.EMPLOYEE,
+            activeStoreId = storeB,
+            allowedStoreIds = switchSource
+        )
+        switchSource.add(storeA)
+        assertEquals(setOf(storeB), switched.allowedStoreIds)
+        assertFalse(switched.canManageStore(storeA))
+        assertUnmodifiable(switched.allowedStoreIds, storeC)
+
+        val customerSource = mutableSetOf(storeA)
+        val customerScope = AccessScope(
+            userId = UserId("customer-1"),
+            role = UserRole.CUSTOMER,
+            activeStoreId = storeA,
+            allowedStoreIds = customerSource,
+            generation = SessionGeneration.INITIAL
+        )
+        customerSource.add(storeB)
+        assertEquals(setOf(storeA), customerScope.allowedStoreIds)
+        assertUnmodifiable(customerScope.allowedStoreIds, storeC)
+
+        val equivalent = AccessScope(
+            userId = userId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = storeA,
+            allowedStoreIds = mutableSetOf(storeA),
+            generation = SessionGeneration.INITIAL
+        )
+        assertEquals(scope, equivalent)
+        assertEquals(scope.hashCode(), equivalent.hashCode())
+        assertTrue(scope.toString().contains("allowedStoreIds=[$storeA]"))
     }
 
     @Test
@@ -132,6 +251,7 @@ class AccessTest {
             userId = employeeId,
             role = UserRole.EMPLOYEE,
             activeStoreId = StoreId("store-a"),
+            allowedStoreIds = setOf(StoreId("store-a")),
             generation = SessionGeneration.INITIAL
         )
         assertTrue(employeeScope.ownsUserData(employeeId))
@@ -329,6 +449,65 @@ class AccessTest {
     }
 
     @Test
+    fun permissionChangesInvalidatePreviousResultsEvenWithSameGeneration() {
+        val employeeId = UserId("employee-1")
+        val storeA = StoreId("store-a")
+        val storeB = StoreId("store-b")
+        val gen1 = SessionGeneration(1L)
+
+        val broader = AccessScope(
+            userId = employeeId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = storeA,
+            allowedStoreIds = setOf(storeA, storeB),
+            generation = gen1
+        )
+        val narrowed = broader.copy(allowedStoreIds = setOf(storeA))
+        val matching = AccessScope(
+            userId = employeeId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = storeA,
+            allowedStoreIds = mutableSetOf(storeB, storeA),
+            generation = gen1
+        )
+
+        assertTrue(broader.acceptsResultFrom(matching))
+        assertFalse(matching.isStaleFor(broader))
+
+        assertFalse(narrowed.acceptsResultFrom(broader))
+        assertTrue(broader.isStaleFor(narrowed))
+
+        assertFalse(broader.acceptsResultFrom(narrowed))
+        assertTrue(narrowed.isStaleFor(broader))
+
+        val withoutActiveA = AccessScope(
+            userId = employeeId,
+            role = UserRole.EMPLOYEE,
+            activeStoreId = null,
+            allowedStoreIds = setOf(storeA),
+            generation = gen1
+        )
+        val withoutActiveB = withoutActiveA.copy(allowedStoreIds = setOf(storeB))
+        val withoutActiveEmpty = withoutActiveA.copy(allowedStoreIds = emptySet())
+
+        assertFalse(withoutActiveB.acceptsResultFrom(withoutActiveA))
+        assertTrue(withoutActiveA.isStaleFor(withoutActiveB))
+        assertFalse(withoutActiveEmpty.acceptsResultFrom(withoutActiveA))
+        assertTrue(withoutActiveA.isStaleFor(withoutActiveEmpty))
+
+        val customerWithStore = AccessScope(
+            userId = UserId("customer-1"),
+            role = UserRole.CUSTOMER,
+            activeStoreId = storeA,
+            allowedStoreIds = setOf(storeA),
+            generation = gen1
+        )
+        val customerWithoutAllowed = customerWithStore.copy(allowedStoreIds = emptySet())
+        assertFalse(customerWithoutAllowed.acceptsResultFrom(customerWithStore))
+        assertTrue(customerWithStore.isStaleFor(customerWithoutAllowed))
+    }
+
+    @Test
     fun signOutMarksPreviousScopeAsStale() {
         val customerScope = AccessScope(
             userId = UserId("customer-1"),
@@ -340,10 +519,22 @@ class AccessTest {
             userId = UserId("employee-1"),
             role = UserRole.EMPLOYEE,
             activeStoreId = StoreId("store-a"),
+            allowedStoreIds = setOf(StoreId("store-a")),
             generation = SessionGeneration(1L)
         )
 
         assertTrue(customerScope.isStaleFor(null))
         assertTrue(employeeScope.isStaleFor(null))
+    }
+
+    private fun assertUnmodifiable(stores: Set<StoreId>, candidate: StoreId) {
+        val mutableView = stores as MutableSet<StoreId>
+        assertThrows(UnsupportedOperationException::class.java) { mutableView.add(candidate) }
+        assertThrows(UnsupportedOperationException::class.java) { mutableView.clear() }
+        val iterator = mutableView.iterator()
+        if (iterator.hasNext()) {
+            iterator.next()
+            assertThrows(UnsupportedOperationException::class.java) { iterator.remove() }
+        }
     }
 }
