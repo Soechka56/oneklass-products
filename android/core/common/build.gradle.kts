@@ -9,5 +9,5 @@ android {
 dependencies {
     api(libs.androidx.lifecycle.viewmodel.ktx)
     api(libs.kotlinx.coroutines.core)
-    implementation(projects.core.model)
+    api(projects.core.model)
 }
