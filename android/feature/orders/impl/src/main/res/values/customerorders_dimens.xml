@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="customerorders_space_lg">16dp</dimen>
+  <dimen name="customerorders_space_xl">24dp</dimen>
+  <dimen name="customerorders_urgent_border">1.5dp</dimen>
+  <dimen name="customerorders_symbol_box">40dp</dimen>
+  <dimen name="customerorders_icon_sm">18dp</dimen>
+  <dimen name="customerorders_icon_lg">32dp</dimen>
+  <dimen name="customerorders_skeleton_title">18dp</dimen>
+  <dimen name="customerorders_skeleton_meta">14dp</dimen>
+  <dimen name="customerorders_skeleton_badge">24dp</dimen>
+  <dimen name="customerorders_stage_min_height">28dp</dimen>
+  <dimen name="customerorders_pickup_code_tracking">4sp</dimen>
+  <dimen name="customerorders_wide_font_threshold_width">360dp</dimen>
+</resources>
