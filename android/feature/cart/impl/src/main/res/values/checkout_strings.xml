@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checkout_title">Оформление</string>
+    <string name="checkout_subtitle">Проверьте данные перед заказом.</string>
+
+    <string name="checkout_contacts_title">Контакты</string>
+    <string name="checkout_recipient_name_label">Имя получателя</string>
+    <string name="checkout_recipient_name_placeholder">Как к вам обращаться</string>
+    <string name="checkout_recipient_name_required">Укажите имя получателя.</string>
+    <string name="checkout_pickup_comment_label">Комментарий к сборке</string>
+    <string name="checkout_pickup_comment_placeholder">Пожелания по заказу</string>
+
+    <string name="checkout_fulfillment_title">Способ получения</string>
+    <string name="checkout_fulfillment_pickup">Самовывоз</string>
+    <string name="checkout_fulfillment_delivery">Доставка</string>
+
+    <string name="checkout_pickup_section_title">Точка самовывоза</string>
+    <string name="checkout_pickup_change">Изменить</string>
+    <string name="checkout_pickup_choose">Выбрать</string>
+    <string name="checkout_pickup_not_selected">Точка самовывоза не выбрана.</string>
+    <string name="checkout_pickup_empty_title">Нет доступных точек</string>
+    <string name="checkout_pickup_empty_hint">Самовывоз сейчас недоступен. Выберите доставку или проверьте позже.</string>
+    <string name="checkout_pickup_retry">Повторить</string>
+    <string name="checkout_pickup_selected_cd">Выбрано: %1$s</string>
+
+    <string name="checkout_pickup_sheet_title">Выберите точку</string>
+    <string name="checkout_pickup_sheet_subtitle">Доступные адреса для самовывоза заказа.</string>
+    <string name="checkout_pickup_sheet_cancel">Отмена</string>
+    <string name="checkout_pickup_sheet_confirm">Выбрать</string>
+    <string name="checkout_pickup_sheet_close">Закрыть</string>
+    <string name="checkout_pickup_loading">Загружаем доступные точки…</string>
+
+    <string name="checkout_delivery_title">Адрес и доставка</string>
+    <string name="checkout_delivery_store_hint">Сборка в «%1$s». Доставку после сборки выполняет B2B-партнёр.</string>
+    <string name="checkout_delivery_partner_hint">Доставку после сборки выполняет B2B-партнёр.</string>
+    <string name="checkout_delivery_address_label">Адрес доставки</string>
+    <string name="checkout_delivery_address_placeholder">Улица, дом, квартира</string>
+    <string name="checkout_delivery_address_required">Введите адрес доставки.</string>
+    <string name="checkout_delivery_leave_door">Оставить заказ у двери</string>
+    <string name="checkout_delivery_comment_label">Комментарий курьеру</string>
+    <string name="checkout_delivery_comment_placeholder">Домофон, подъезд или пожелания</string>
+    <string name="checkout_delivery_rates_title">Тарифы доставки</string>
+    <string name="checkout_delivery_rates_awaiting_address">Введите адрес доставки, чтобы проверить доступные тарифы.</string>
+    <string name="checkout_delivery_rates_checking">Проверяем доступные тарифы…</string>
+    <string name="checkout_delivery_rates_empty">Для этого адреса нет подтверждённых тарифов доставки.</string>
+    <string name="checkout_delivery_rates_error_fallback">Не удалось проверить тарифы доставки.</string>
+    <string name="checkout_delivery_rates_retry">Проверить снова</string>
+    <string name="checkout_delivery_rate_selected_cd">Выбран тариф: %1$s</string>
+
+    <string name="checkout_shortage_title">Если товара не окажется</string>
+    <string name="checkout_shortage_body">Сотрудник отметит фактический остаток. Вы сможете принять новый состав и сумму или отменить заказ.</string>
+
+    <string name="checkout_payment_title">Оплата</string>
+    <string name="checkout_payment_unavailable_title">Способ оплаты недоступен</string>
+    <string name="checkout_payment_unavailable_body">На стенде нет доступного способа оплаты. Оформление недоступно.</string>
+    <string name="checkout_payment_pending_title">Способ уточняется</string>
+    <string name="checkout_payment_pending_body">Без онлайн-списания на этом экране.</string>
+
+    <string name="checkout_lines_title">Состав заказа</string>
+    <string name="checkout_lines_empty">В заказе нет позиций.</string>
+    <string name="checkout_line_qty_only">%1$d шт.</string>
+    <string name="checkout_line_qty_and_price">%1$d шт. · %2$s</string>
+    <string name="checkout_line_unavailable">Нет в наличии</string>
+    <string name="checkout_line_price_changed">Цена обновилась</string>
+
+    <string name="checkout_summary_title">Итого</string>
+    <string name="checkout_summary_items_label">Товары (%1$s)</string>
+    <string name="checkout_summary_discount">Скидка</string>
+    <string name="checkout_summary_delivery">Доставка</string>
+    <string name="checkout_summary_delivery_pending">Не выбрана</string>
+    <string name="checkout_summary_total">Итоговая сумма</string>
+    <string name="checkout_summary_missing">—</string>
+    <string name="checkout_summary_note">Итог может измениться после сборки и проверки остатков.</string>
+
+    <string name="checkout_price_review_title">Цены или наличие изменились</string>
+    <string name="checkout_price_review_body">Вернитесь в корзину, чтобы проверить обновлённый состав и сумму перед оформлением.</string>
+    <string name="checkout_price_review_action">Вернуться в корзину</string>
+
+    <string name="checkout_status_submitting_title">Оформляем заказ…</string>
+    <string name="checkout_status_submitting_body">Не закрывайте экран, пока мы ждём подтверждения.</string>
+    <string name="checkout_status_verifying_title">Проверяем результат</string>
+    <string name="checkout_status_verifying_body">Ответ не получен. Повторное создание заказа заблокировано, чтобы избежать дубля.</string>
+    <string name="checkout_status_verifying_checking">Сверяем статус заказа…</string>
+    <string name="checkout_status_confirmed_title">Заказ оформлен</string>
+    <string name="checkout_status_confirmed_number">Заказ № %1$s</string>
+    <string name="checkout_status_confirmed_body">Заказ передан в магазин. Откройте карточку заказа для отслеживания.</string>
+
+    <string name="checkout_dock_total_label">Итого</string>
+    <string name="checkout_dock_review_label">Нужен пересмотр</string>
+    <string name="checkout_dock_verifying_label">Статус заказа</string>
+    <string name="checkout_dock_confirmed_label">Готово</string>
+    <string name="checkout_dock_submit">Оформить заказ</string>
+    <string name="checkout_dock_submitting">Оформляем…</string>
+    <string name="checkout_dock_verify_result">Проверить результат</string>
+    <string name="checkout_dock_return_cart">В корзину</string>
+    <string name="checkout_dock_open_order">Открыть заказ</string>
+
+    <plurals name="checkout_items_count">
+        <item quantity="one">%1$d товар</item>
+        <item quantity="few">%1$d товара</item>
+        <item quantity="many">%1$d товаров</item>
+        <item quantity="other">%1$d товаров</item>
+    </plurals>
+</resources>

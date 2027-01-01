@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="checkout_section_gap">14dp</dimen>
+  <dimen name="checkout_dock_padding_h">14dp</dimen>
+  <dimen name="checkout_dock_padding_v">10dp</dimen>
+  <dimen name="checkout_dock_button_padding_h">14dp</dimen>
+  <dimen name="checkout_sheet_handle_w">36dp</dimen>
+  <dimen name="checkout_sheet_handle_h">4dp</dimen>
+  <dimen name="checkout_sheet_padding">16dp</dimen>
+  <dimen name="checkout_list_item_padding">10dp</dimen>
+  <dimen name="checkout_bottom_spacer">24dp</dimen>
+</resources>
