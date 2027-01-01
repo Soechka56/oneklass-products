@@ -1,7 +1,11 @@
 package ru.oneklass.products.feature.cart.impl.domain
 
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -90,5 +94,76 @@ class SetCartQuantityUseCaseTest {
 
         assertSame(error, update(buyer, target).exceptionOrNull())
         assertEquals(1, calls)
+    }
+
+    @Test
+    fun `when taps overlap then only one write for the variant is sent until confirmation`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val sent = mutableListOf<CartQuantity>()
+        val update = SetCartQuantityUseCase(session) {
+            sent.add(it)
+            release.await()
+            Result.success(it)
+        }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { update(buyer, target) }
+        val remove = target.copy(quantity = 0)
+
+        assertTrue(update(buyer.copy(), target).exceptionOrNull() is CartUpdateInProgress)
+        assertTrue(update(buyer, remove).exceptionOrNull() is CartUpdateInProgress)
+        assertEquals(listOf(target), sent)
+        release.complete(Unit)
+        assertEquals(target, first.await().getOrThrow())
+
+        assertEquals(remove, update(buyer, remove).getOrThrow())
+        assertEquals(listOf(target, remove), sent)
+    }
+
+    @Test
+    fun `when one variant is pending then another variant can finish independently`() = runTest {
+        val other = CartQuantity("bread", 1)
+        val update = SetCartQuantityUseCase(session) {
+            if (it == target) awaitCancellation()
+            Result.success(it)
+        }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { update(buyer, target) }
+
+        assertEquals(other, update(buyer, other).getOrThrow())
+        first.cancelAndJoin()
+    }
+
+    @Test
+    fun `when the previous session still has an outstanding write then a fresh session can act`() = runTest {
+        var count = 0
+        val update = SetCartQuantityUseCase(session) {
+            count++
+            if (count == 1) awaitCancellation()
+            Result.success(it)
+        }
+        val old = async(start = CoroutineStart.UNDISPATCHED) { update(buyer, target) }
+        val fresh = buyer.switchAccount(buyer.userId, buyer.role, store)
+        session.access.value = fresh
+
+        assertEquals(target, update(fresh, target).getOrThrow())
+        old.cancelAndJoin()
+        assertEquals(2, count)
+    }
+
+    @Test
+    fun `when a write is cancelled or fails then the next explicit action is permitted`() = runTest {
+        var calls = 0
+        val failed = IOException()
+        val update = SetCartQuantityUseCase(session) {
+            when (++calls) {
+                1 -> awaitCancellation()
+                2 -> Result.failure(failed)
+                else -> Result.success(it)
+            }
+        }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { update(buyer, target) }
+        first.cancelAndJoin()
+
+        assertSame(failed, update(buyer, target).exceptionOrNull())
+        assertEquals(target, update(buyer, target).getOrThrow())
+        assertEquals(3, calls)
     }
 }
