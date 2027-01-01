@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="assembly_space_lg">16dp</dimen>
+  <dimen name="assembly_border_emphasis">1.5dp</dimen>
+  <dimen name="assembly_progress_height">8dp</dimen>
+  <dimen name="assembly_icon_lg">28dp</dimen>
+  <dimen name="assembly_status_box">40dp</dimen>
+  <dimen name="assembly_sheet_handle_width">36dp</dimen>
+  <dimen name="assembly_sheet_handle_height">4dp</dimen>
+  <dimen name="assembly_chip_padding_h">12dp</dimen>
+  <dimen name="assembly_chip_visual_height">36dp</dimen>
+  <dimen name="assembly_skeleton_title_height">20dp</dimen>
+  <dimen name="assembly_skeleton_line_height">14dp</dimen>
+</resources>
