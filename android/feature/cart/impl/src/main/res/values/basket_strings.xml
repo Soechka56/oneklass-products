@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="basket_title">Корзина</string>
+  <plurals name="basket_items_count">
+    <item quantity="one">%1$d товар</item>
+    <item quantity="few">%1$d товара</item>
+    <item quantity="many">%1$d товаров</item>
+    <item quantity="other">%1$d товара</item>
+  </plurals>
+
+  <string name="basket_empty_title">В корзине пока пусто</string>
+  <string name="basket_empty_subtitle">Добавьте товары из каталога.</string>
+  <string name="basket_empty_cta">Перейти в каталог</string>
+  <string name="basket_empty_image_cd">Маскот Ласс с пустой корзиной</string>
+
+  <string name="basket_fulfillment_title">Способ получения</string>
+  <string name="basket_fulfillment_pickup">Самовывоз</string>
+  <string name="basket_fulfillment_delivery">Доставка</string>
+  <string name="basket_fulfillment_store_label">Точка магазина</string>
+  <string name="basket_fulfillment_store_missing">Точка не выбрана</string>
+  <string name="basket_fulfillment_change_store">Изменить</string>
+  <string name="basket_fulfillment_address_label">Адрес доставки</string>
+  <string name="basket_fulfillment_address_missing">Адрес укажете при оформлении</string>
+  <string name="basket_fulfillment_delivery_note">Сборка в магазине «%1$s», доставку выполняет B2B-партнёр.</string>
+  <string name="basket_fulfillment_delivery_note_no_store">Доставку выполняет внешний B2B-партнёр.</string>
+
+  <string name="basket_order_section_title">Ваш заказ</string>
+  <string name="basket_clear_action">Очистить</string>
+  <string name="basket_clear_dialog_title">Очистить корзину?</string>
+  <string name="basket_clear_dialog_message">Все выбранные позиции будут удалены из корзины.</string>
+  <string name="basket_clear_dialog_confirm">Очистить</string>
+  <string name="basket_clear_dialog_cancel">Отмена</string>
+
+  <string name="basket_line_remove">Убрать</string>
+  <string name="basket_line_remove_cd">Убрать %1$s</string>
+  <string name="basket_line_no_photo">Нет фото</string>
+  <string name="basket_line_final_price">Финальная цена</string>
+  <string name="basket_line_adult">18+</string>
+  <string name="basket_line_price_multiply">%1$s × %2$d = %3$s</string>
+  <string name="basket_line_price_changed">Цена изменилась: было %1$s, стало %2$s</string>
+  <string name="basket_line_low_stock">Недостаточный остаток для выбранного количества</string>
+  <string name="basket_line_low_stock_limit">Недостаточный остаток: доступно не более %1$d шт.</string>
+  <string name="basket_line_unavailable">Товар недоступен — уменьшите количество или уберите позицию</string>
+  <string name="basket_line_zero_quantity">В корзине 0 шт. — добавьте нужное количество или уберите позицию</string>
+  <string name="basket_line_updating">Обновляем количество…</string>
+  <string name="basket_line_updating_cd">%1$s: обновление количества, %2$d шт.</string>
+  <string name="basket_line_confirmed_qty">Подтверждено: %1$d шт.</string>
+  <string name="basket_line_retry">Повторить</string>
+  <string name="basket_line_retry_cd">Повторить сохранение для %1$s</string>
+
+  <string name="basket_promo_title">Промокод</string>
+  <string name="basket_promo_discount_label">Скидка %1$s</string>
+
+  <string name="basket_summary_title">Сумма заказа</string>
+  <string name="basket_summary_goods">Товары (%1$d шт.)</string>
+  <string name="basket_summary_goods_no_discount">Товары (%1$d шт.) без скидки</string>
+  <string name="basket_summary_delivery">Доставка</string>
+  <string name="basket_summary_total">Итоговая цена</string>
+  <string name="basket_amount_unknown">Уточняется</string>
+  <string name="basket_delivery_free">Бесплатно</string>
+  <string name="basket_summary_note">Итог может измениться после сборки.</string>
+  <string name="basket_summary_note_delivery_unknown">Тариф партнёрской доставки уточняется отдельно.</string>
+
+  <string name="basket_dock_cta">К оформлению</string>
+  <string name="basket_dock_updating">Сохраняем изменения…</string>
+  <string name="basket_dock_blocked_issues">Проверьте отмеченные позиции</string>
+  <string name="basket_dock_blocked_store">Выберите точку магазина</string>
+  <string name="basket_dock_blocked_unavailable">Оформление сейчас недоступно</string>
+
+  <string name="basket_changes_title">Проверьте изменения в заказе</string>
+  <string name="basket_changes_subtitle">Пока вы оформляли корзину, состав или цены обновились. Проверьте значения перед продолжением.</string>
+  <string name="basket_changes_price_pair">Цена: %1$s → %2$s</string>
+  <string name="basket_changes_qty_pair">Количество: %1$d → %2$d шт.</string>
+  <string name="basket_changes_line_total_pair">Сумма: %1$s → %2$s</string>
+  <string name="basket_changes_line_removed">Позиция удалена</string>
+  <string name="basket_changes_reason_prefix">Причина: %1$s</string>
+  <string name="basket_changes_delivery_label">Доставка</string>
+  <string name="basket_changes_total_label">Итого</string>
+  <string name="basket_changes_pair_value">%1$s → %2$s</string>
+  <string name="basket_changes_consent">Я согласен с обновлёнными ценами и составом</string>
+  <string name="basket_changes_consent_invalidated">Состав или цены снова изменились — подтвердите согласие заново.</string>
+  <string name="basket_changes_confirm">Подтвердить изменения</string>
+  <string name="basket_changes_submitting">Отправляем…</string>
+  <string name="basket_changes_back">Вернуться в корзину</string>
+  <string name="basket_changes_blocked">В заказе есть недоступные позиции — вернитесь в корзину.</string>
+</resources>
