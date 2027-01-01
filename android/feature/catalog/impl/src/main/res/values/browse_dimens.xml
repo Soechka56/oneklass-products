@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="browse_screen_padding_top">8dp</dimen>
+  <dimen name="browse_screen_padding_bottom">20dp</dimen>
+  <dimen name="browse_grid_gap_compact">9dp</dimen>
+  <dimen name="browse_grid_gap_wide">11dp</dimen>
+  <dimen name="browse_segment_padding">3dp</dimen>
+  <dimen name="browse_segment_visual_height">32dp</dimen>
+  <dimen name="browse_location_icon_box">24dp</dimen>
+  <dimen name="browse_location_icon_size">16dp</dimen>
+  <dimen name="browse_location_padding_h">10dp</dimen>
+  <dimen name="browse_location_padding_v">6dp</dimen>
+  <dimen name="browse_search_icon_size">18dp</dimen>
+  <dimen name="browse_search_clear_visual">26dp</dimen>
+  <dimen name="browse_chip_visual_height">32dp</dimen>
+  <dimen name="browse_chip_padding_h">12dp</dimen>
+  <dimen name="browse_card_padding">9dp</dimen>
+  <dimen name="browse_media_fallback_icon">28dp</dimen>
+  <dimen name="browse_state_icon_box">48dp</dimen>
+  <dimen name="browse_state_icon_size">24dp</dimen>
+  <dimen name="browse_footer_spinner_size">20dp</dimen>
+  <dimen name="browse_skeleton_title_height">14dp</dimen>
+  <dimen name="browse_skeleton_price_height">18dp</dimen>
+  <dimen name="browse_skeleton_action_height">32dp</dimen>
+  <dimen name="browse_price_text_size">16sp</dimen>
+  <dimen name="browse_price_range_text_size">14sp</dimen>
+  <dimen name="browse_price_fraction_size">10sp</dimen>
+  <dimen name="browse_price_currency_size">12.5sp</dimen>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="product_wide_gap">12dp</dimen>
+  <dimen name="product_media_padding">10dp</dimen>
+  <dimen name="product_media_min_height">200dp</dimen>
+  <dimen name="product_media_max_height">290dp</dimen>
+  <dimen name="product_media_placeholder_icon">40dp</dimen>
+  <dimen name="product_status_icon">18dp</dimen>
+  <dimen name="product_top_bar_min_height">56dp</dimen>
+  <dimen name="product_dock_outer_vertical">8dp</dimen>
+  <dimen name="product_dock_padding_h">12dp</dimen>
+  <dimen name="product_dock_padding_v">8dp</dimen>
+  <dimen name="product_dock_gap">10dp</dimen>
+  <dimen name="product_dock_action_width">148dp</dimen>
+  <dimen name="product_dock_stacked_breakpoint">260dp</dimen>
+  <dimen name="product_dock_elevation">4dp</dimen>
+  <dimen name="product_variant_padding_h">12dp</dimen>
+  <dimen name="product_variant_padding_v">10dp</dimen>
+  <dimen name="product_wide_single_max_width">560dp</dimen>
+  <dimen name="product_nutrition_cell_padding">8dp</dimen>
+  <dimen name="product_nutrition_min_cell_width">72dp</dimen>
+  <dimen name="product_info_block_padding">10dp</dimen>
+  <dimen name="product_state_icon">40dp</dimen>
+</resources>
