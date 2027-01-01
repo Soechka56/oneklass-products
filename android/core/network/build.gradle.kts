@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(libs.kotlinx.serialization.json)
     implementation(projects.core.model)
     implementation(projects.core.common)
 }
