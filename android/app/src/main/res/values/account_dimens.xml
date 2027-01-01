@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="account_brand_badge_width">42dp</dimen>
+  <dimen name="account_brand_badge_height">26dp</dimen>
+  <dimen name="account_brand_badge_radius">7dp</dimen>
+  <dimen name="account_brand_logo_width">36dp</dimen>
+  <dimen name="account_brand_logo_height">14dp</dimen>
+  <dimen name="account_header_action_visual">36dp</dimen>
+
+  <dimen name="account_icon_sm">18dp</dimen>
+  <dimen name="account_icon_lg">32dp</dimen>
+  <dimen name="account_store_index_size">28dp</dimen>
+  <dimen name="account_sheet_max_height">420dp</dimen>
+  <dimen name="account_sheet_top_radius">20dp</dimen>
+  <dimen name="account_sheet_handle_width">38dp</dimen>
+  <dimen name="account_sheet_handle_height">4dp</dimen>
+
+  <dimen name="account_form_max_width">480dp</dimen>
+  <dimen name="account_wide_max_width">840dp</dimen>
+</resources>

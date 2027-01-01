@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="account_brand_full">1К: Продукты</string>
+  <string name="account_brand_wordmark">Продукты</string>
+  <string name="account_header_back">Назад</string>
+  <string name="account_header_theme">Переключить тему</string>
+  <string name="account_header_profile">Профиль и настройки</string>
+
+  <string name="account_screen_title">Профиль и настройки</string>
+  <string name="account_profile_section">Аккаунт</string>
+  <string name="account_profile_name_label">Имя</string>
+  <string name="account_profile_email_label">Почта</string>
+  <string name="account_profile_role_label">Роль</string>
+  <string name="account_role_customer">Покупатель</string>
+  <string name="account_role_employee">Сотрудник магазина</string>
+
+  <string name="account_store_section">Текущий магазин</string>
+  <string name="account_store_name_label">Магазин</string>
+  <string name="account_store_address_label">Адрес</string>
+  <string name="account_store_hours_label">Режим работы</string>
+  <string name="account_store_unselected">Магазин не выбран</string>
+  <string name="account_store_change_action">Сменить магазин</string>
+  <string name="account_store_choose_action">Выбрать магазин</string>
+
+  <string name="account_theme_section">Оформление</string>
+  <string name="account_theme_hint">Тема сохраняется на устройстве и применяется сразу</string>
+  <string name="account_theme_system">Как в системе</string>
+  <string name="account_theme_light">Светлая тема</string>
+  <string name="account_theme_dark">Тёмная тема</string>
+
+  <string name="account_sign_in_section">Вход в аккаунт</string>
+  <string name="account_sign_in_hint">Авторизуйтесь, чтобы видеть профиль и историю заказов</string>
+  <string name="account_sign_in_open_action">Войти</string>
+  <string name="account_sign_out_action">Выйти</string>
+  <string name="account_sign_out_loading">Выходим…</string>
+
+  <string name="account_sign_in_title">Вход</string>
+  <string name="account_sign_in_subtitle">Введите почту и пароль своего аккаунта</string>
+  <string name="account_sign_in_email_label">Электронная почта</string>
+  <string name="account_sign_in_password_label">Пароль</string>
+  <string name="account_sign_in_show_password">Показать пароль</string>
+  <string name="account_sign_in_hide_password">Скрыть пароль</string>
+  <string name="account_sign_in_submit">Войти</string>
+  <string name="account_sign_in_loading">Выполняем вход…</string>
+
+  <string name="account_store_sheet_title">Выберите магазин</string>
+  <string name="account_store_sheet_subtitle">Заказы и остатки относятся к выбранной точке</string>
+  <string name="account_store_sheet_loading">Загружаем список магазинов…</string>
+  <string name="account_store_sheet_empty_title">Список магазинов пуст</string>
+  <string name="account_store_sheet_empty_hint">Доступных точек пока нет. Попробуйте позже</string>
+  <string name="account_store_sheet_current_badge">Текущая</string>
+  <string name="account_store_sheet_selected_cd">Выбрана</string>
+  <string name="account_store_sheet_cancel">Отмена</string>
+  <string name="account_store_sheet_close">Закрыть</string>
+  <string name="account_store_sheet_confirm">Выбрать</string>
+  <string name="account_store_sheet_retry">Повторить</string>
+</resources>
