@@ -86,6 +86,15 @@
     <string name="customerorders_wide_empty_title">Выберите заказ</string>
     <string name="customerorders_wide_empty_body">Нажмите на заказ в списке слева, чтобы посмотреть статус, состав и детали получения.</string>
     <string name="customerorders_metadata_separator"> · </string>
+    <string name="customerorders_payment_unpaid">Не оплачен</string>
+    <string name="customerorders_payment_pending">Ожидает оплаты</string>
+    <string name="customerorders_payment_partially_paid">Оплачен частично</string>
+    <string name="customerorders_payment_paid">Оплачен</string>
+    <string name="customerorders_payment_partially_refunded">Частичный возврат</string>
+    <string name="customerorders_payment_refunded">Возвращён</string>
+    <string name="customerorders_payment_refused">Оплата отклонена</string>
+    <string name="customerorders_payment_cancelled">Оплата отменена</string>
+    <string name="customerorders_payment_unknown">Уточняется</string>
     <plurals name="customerorders_line_count_short">
         <item quantity="one">%1$d поз.</item>
         <item quantity="few">%1$d поз.</item>
