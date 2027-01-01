@@ -1,0 +1,92 @@
+package ru.oneklass.products.feature.catalog.impl.domain
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import ru.oneklass.products.core.common.SessionReader
+import ru.oneklass.products.core.model.AccessScope
+import ru.oneklass.products.core.model.UserRole
+
+class GetCatalogProductsUseCase(private val session: SessionReader, private val repository: CatalogRepository) {
+    suspend operator fun invoke(origin: AccessScope?, request: CatalogPageRequest): Result<CatalogPageResult> {
+        currentCoroutineContext().ensureActive()
+
+        if (origin?.role == UserRole.EMPLOYEE) {
+            return Result.failure(SecurityException("Employee session cannot access customer catalog"))
+        }
+        ensureOriginCurrent(origin, "Catalog access scope changed before request")
+
+        val result = repository.getPage(origin, request)
+        currentCoroutineContext().ensureActive()
+
+        val failure = result.exceptionOrNull()
+        if (failure is CancellationException) throw failure
+
+        // Отбрасываем ответ, если за время загрузки сменилась сессия, точка или поколение доступа.
+        ensureOriginCurrent(origin, "Catalog access scope changed during request")
+
+        return result.mapCatching { page ->
+            validatePageIdentifiers(page)
+            page
+        }
+    }
+
+    suspend operator fun invoke(request: CatalogPageRequest): Result<CatalogPageResult> =
+        invoke(origin = session.access.value, request = request)
+
+    private fun ensureOriginCurrent(origin: AccessScope?, message: String) {
+        val current = session.access.value
+        val isCurrent = when (origin) {
+            null -> current == null
+            else -> !origin.isStaleFor(current)
+        }
+        if (!isCurrent) throw CancellationException(message)
+    }
+
+    private fun validatePageIdentifiers(page: CatalogPageResult) {
+        val productIds = HashSet<String>(page.products.size)
+        val variantIds = HashSet<String>()
+        for (product in page.products) {
+            if (product.productId.isBlank()) {
+                failCatalogData(CatalogDataErrorReason.INVALID_RESPONSE_SHAPE, "Catalog productId must not be blank")
+            }
+            if (!productIds.add(product.productId)) {
+                failCatalogData(
+                    CatalogDataErrorReason.DUPLICATE_ID,
+                    "Duplicate productId '${product.productId}' in catalog page"
+                )
+            }
+            validateProductVariants(product, variantIds)
+        }
+        val collision = variantIds.firstOrNull { it in productIds }
+        if (collision != null) {
+            failCatalogData(
+                CatalogDataErrorReason.ID_COLLISION,
+                "Catalog variantId '$collision' collides with a productId"
+            )
+        }
+    }
+
+    private fun validateProductVariants(product: CatalogProduct, seenVariantIds: MutableSet<String>) {
+        for (variant in product.variants) {
+            if (variant.variantId.isBlank()) {
+                failCatalogData(CatalogDataErrorReason.INVALID_RESPONSE_SHAPE, "Catalog variantId must not be blank")
+            }
+            if (variant.variantId == product.productId) {
+                failCatalogData(
+                    CatalogDataErrorReason.ID_COLLISION,
+                    "Catalog variantId '${variant.variantId}' equals productId"
+                )
+            }
+            if (!seenVariantIds.add(variant.variantId)) {
+                failCatalogData(
+                    CatalogDataErrorReason.DUPLICATE_ID,
+                    "Duplicate variantId '${variant.variantId}' in catalog page"
+                )
+            }
+        }
+    }
+
+    private fun failCatalogData(reason: CatalogDataErrorReason, message: String): Nothing =
+        throw CatalogDataException(reason = reason, message = message)
+}
