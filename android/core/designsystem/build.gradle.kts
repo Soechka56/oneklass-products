@@ -10,6 +10,7 @@ android {
 }
 
 dependencies {
+    api(projects.core.model)
     screenshotTestImplementation(platform(libs.androidx.compose.bom))
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.androidx.compose.ui.tooling)

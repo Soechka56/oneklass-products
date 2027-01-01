@@ -1,7 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="ds_quantity_add">В корзину</string>
   <string name="ds_quantity_unavailable">Нет в наличии</string>
   <string name="ds_quantity_less">Уменьшить</string>
   <string name="ds_quantity_units">%1$d шт</string>
   <string name="ds_quantity_more">Увеличить</string>
+  <string name="ds_quantity_updating">Обновляем…</string>
+  <string name="ds_quantity_pending_cd">Обновляется количество: %1$d шт</string>
 </resources>

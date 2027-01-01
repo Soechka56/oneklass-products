@@ -44,16 +44,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.designsystem.theme.StoreType
 import ru.oneklass.products.core.designsystem.theme.palette
 
 private const val MAX_BADGE_COUNT = 99
-
-// В main отсутствуют ds_nav_icon и ds_nav_bar, а dimens.xml зафиксирован в OneKlassThemeTest.
-private val navIconSize = 20.dp
-private val navBarMinHeight = 56.dp
 
 internal enum class AdaptiveNavigationChrome {
     BottomBar,
@@ -148,6 +143,7 @@ private fun <T> AdaptiveNavigationBottomBar(
     val touchTarget = dimensionResource(R.dimen.ds_touch)
     val itemGap = dimensionResource(R.dimen.ds_thin)
     val itemPadding = dimensionResource(R.dimen.ds_xs)
+    val navBarMinHeight = dimensionResource(R.dimen.ds_nav_bar)
     NavigationBar(
         modifier = Modifier.heightIn(min = navBarMinHeight),
         containerColor = palette.surface,
@@ -247,7 +243,7 @@ private fun NavigationItemIcon(icon: ImageVector, badgeCount: Int, badgeDot: Boo
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(navIconSize)
+            modifier = Modifier.size(dimensionResource(R.dimen.ds_nav_icon))
         )
     }
 }
