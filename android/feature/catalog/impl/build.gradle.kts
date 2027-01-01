@@ -9,6 +9,7 @@ android {
 
 dependencies {
     api(projects.feature.catalog.api)
+    implementation(projects.feature.cart.api)
     implementation(projects.core.network)
     implementation(projects.core.database)
 
