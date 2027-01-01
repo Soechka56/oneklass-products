@@ -290,9 +290,11 @@ query CheckoutContractIntrospection {
 }
 """.strip()
 
-# Note: Checkout.transactions requires HANDLE_PAYMENTS/MANAGE_ORDERS in Saleor 3.20+,
-# so buyer-scoped checkout reads intentionally inspect payment state via
-# authorizeStatus, chargeStatus, totalBalance, and shop.availablePaymentGateways.
+# Note: Checkout.transactions requires HANDLE_PAYMENTS/MANAGE_ORDERS and
+# Channel.currencyCode requires staff/app permissions in Saleor 3.20+,
+# so buyer-scoped checkout reads intentionally omit both fields and read
+# currency from taxed/money fields and payment state via authorizeStatus,
+# chargeStatus, totalBalance, and shop.availablePaymentGateways.
 CHECKOUT_FIELDS_FRAGMENT = """
 fragment CheckoutProbeFields on Checkout {
   id
@@ -303,7 +305,6 @@ fragment CheckoutProbeFields on Checkout {
   }
   channel {
     slug
-    currencyCode
   }
   lines {
     id
@@ -2057,9 +2058,14 @@ def parse_checkout(raw_checkout: Any, *, expected_channel: str) -> NormalizedChe
             "Checkout channel slug does not match requested channel.",
             {"expected_channel": expected_channel, "actual_channel": channel_slug},
         )
-    channel_currency = _validate_currency(
-        raw_channel.get("currencyCode"),
-        context={"field": "channel.currencyCode"},
+    raw_channel_currency = raw_channel.get("currencyCode")
+    channel_currency: str | None = (
+        _validate_currency(
+            raw_channel_currency,
+            context={"field": "channel.currencyCode"},
+        )
+        if raw_channel_currency is not None
+        else None
     )
 
     raw_user = raw_checkout.get("user")
@@ -2079,7 +2085,7 @@ def parse_checkout(raw_checkout: Any, *, expected_channel: str) -> NormalizedChe
                 )
             user_id = raw_user_id
 
-    currencies: set[str] = {channel_currency}
+    currencies: set[str] = {channel_currency} if channel_currency is not None else set()
 
     raw_lines = raw_checkout.get("lines")
     if not isinstance(raw_lines, list):
@@ -2176,15 +2182,17 @@ def parse_checkout(raw_checkout: Any, *, expected_channel: str) -> NormalizedChe
         raw_checkout.get("totalPrice"),
         field_name="totalPrice",
     )
+    effective_currency = channel_currency or total_price.currency
+
     raw_discount = raw_checkout.get("discount")
     if raw_discount is None:
-        discount = NormalizedMoney(amount=Decimal("0"), currency=channel_currency)
+        discount = NormalizedMoney(amount=Decimal("0"), currency=effective_currency)
     else:
         discount = parse_money(raw_discount, field_name="discount")
 
     raw_total_balance = raw_checkout.get("totalBalance")
     if raw_total_balance is None:
-        total_balance = NormalizedMoney(amount=Decimal("0"), currency=channel_currency)
+        total_balance = NormalizedMoney(amount=Decimal("0"), currency=effective_currency)
     else:
         # In Saleor 3.20+, unpaid checkout totalBalance is negative (-totalPrice).
         total_balance = parse_money(
@@ -2373,7 +2381,7 @@ def parse_checkout(raw_checkout: Any, *, expected_channel: str) -> NormalizedChe
         updated_at=updated_at if isinstance(updated_at, str) else None,
         user_id=user_id,
         channel_slug=channel_slug,
-        channel_currency=channel_currency,
+        channel_currency=effective_currency,
         lines=tuple(lines),
         subtotal_price=subtotal_price,
         shipping_price=shipping_price,

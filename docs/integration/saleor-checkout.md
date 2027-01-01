@@ -1,6 +1,6 @@
 # Контракт тестового checkout и корзины Saleor (C1)
 
-Статус: схема операций checkout подтверждена на стенде Saleor Cloud (`https://store-bmtvxslx.eu.saleor.cloud/graphql/`, основной канал `default-channel`, валюта `USD`, контрольный вариант `UHJvZHVjdFZhcmlhbnQ6Mzg0` — Apple Juice, `1.99 USD`, остаток ограничен порогом `50`). Повторяемый CLI-пробник и 27 автономных офлайн-тестов готовы; изолированный живой прогон с учётными данными покупателя (`.env.buyer`) передан координатору (read-only сразу, однократный `--allow-writes` после подтверждения покупательской части A3). Документ задаёт контракт корзины, расчёта доставки, самовывоза, оплаты и восстановления для реализации Android-модуля корзины и оформления (**C2**).
+Статус: схема операций checkout и живой жизненный цикл черновика подтверждены на стенде Saleor Cloud (`https://store-bmtvxslx.eu.saleor.cloud/graphql/`, основной канал `default-channel`, валюта `USD`, контрольный вариант `UHJvZHVjdFZhcmlhbnQ6Mzg0` — Apple Juice, `1.99 USD`, остаток ограничен порогом `50`). Повторяемый CLI-пробник и 28 автономных офлайн-тестов проходят локально; изолированные живые прогоны (`read_only` и однократный `--allow-writes` без `checkoutComplete`) выполнены координатором с `.env.buyer` и завершились с exit `0`. Документ задаёт контракт корзины, расчёта доставки, самовывоза, оплаты и восстановления для реализации Android-модуля корзины и оформления (**C2**).
 
 > **Статус V3 (критичное ограничение):** рабочий черновик checkout в C1 **не закрывает проверку V3** (сквозной заказ под двумя ролями). V3 остаётся открытой до завершения реального тестового заказа и доказательства видимости одного и того же серверного `Order.id` под покупателем и сотрудником в **C4** (после подтверждения **V2**).
 
@@ -49,7 +49,8 @@
 
 ### Поля `Checkout` и арифметика `Decimal`
 - Все денежные суммы в клиенте и пробнике обязаны парситься строго как `Decimal` / `BigDecimal` (`json.loads(..., parse_float=Decimal)`, без промежуточных `float`/`Double`).
-- Единая валюта канала: `channel.currencyCode`, `lines[].unitPrice.gross.currency`, `lines[].totalPrice.gross.currency`, `subtotalPrice.gross.currency`, `shippingPrice.gross.currency`, `totalPrice.gross.currency`, `discount.currency`, `totalBalance.currency` и `shippingMethods[].price.currency` обязаны совпадать. Смешивание валют — нарушение контракта (`MIXED_CHECKOUT_CURRENCY`).
+- Единая валюта канала: `lines[].unitPrice.gross.currency`, `lines[].totalPrice.gross.currency`, `subtotalPrice.gross.currency`, `shippingPrice.gross.currency`, `totalPrice.gross.currency`, `discount.currency`, `totalBalance.currency` и `shippingMethods[].price.currency` (а также `channel.currencyCode`, если он присутствует в ответе) обязаны совпадать. Смешивание валют — нарушение контракта (`MIXED_CHECKOUT_CURRENCY`).
+- **Права на `Channel.currencyCode` (подтверждено на стенде):** в Saleor 3.20+ поле `Checkout.channel.currencyCode` возвращает `PermissionDenied` для пользовательских (не-staff) токенов покупателя. Покупательский клиент обязан запрашивать только `channel { slug }` и брать валюту из денежных полей (`totalPrice.gross.currency`, `subtotalPrice.gross.currency`, цен строк).
 - Инварианты пересчёта:
   - `line.totalPrice.gross.amount == line.unitPrice.gross.amount * Decimal(line.quantity)` (например, `1.99 * 2 == 3.98 USD`).
   - При `discount.amount == 0`: `subtotalPrice.gross.amount == sum(line.totalPrice.gross.amount)` и `totalPrice.gross.amount == subtotalPrice.gross.amount + shippingPrice.gross.amount`.
@@ -72,8 +73,9 @@
 ### Статус Click and Collect (самовывоз)
 - Доступные точки самовывоза возвращаются в `Checkout.availableCollectionPoints { id name isPrivate clickAndCollectOption address { city streetAddress1 } }`.
 - Возможные значения `clickAndCollectOption` на складах Saleor: `LOCAL` (выдача локального остатка точки) и `ALL` (выдача с возможностью перемещения).
+- **Факт живого прогона (`default-channel`):** стенд вернул `click_and_collect_available = true`, **4** точки самовывоза (`collection_point_options = ["ALL", "LOCAL"]`, из них `collection_points_private_count = 2`).
 - Пробник честно выставляет `click_and_collect_available = len(availableCollectionPoints) > 0` и **не фальсифицирует** наличие самовывоза при пустом списке `[]`.
-- **Обработка в C2 при `availableCollectionPoints == []`:** если стенд не имеет настроенных Click and Collect складов для канала, клиент обязан явно отображать недоступность самовывоза на стенде (не подставлять фиктивный `shippingMethod` вместо самовывоза и не вызывать ветку доставки). Для полного сквозного самовывоза в C4 требуется настроенная точка Click and Collect на стенде (отдельная проверка готовности стенда).
+- **Обработка в C2 при `availableCollectionPoints == []`:** если для конкретного канала или набора товаров стенд возвращает пустой список точек самовывоза, клиент обязан явно отображать недоступность самовывоза (не подставлять фиктивный `shippingMethod` вместо самовывоза и не вызывать ветку доставки). Для полного сквозного самовывоза в C4 требуется выбор реальной точки через `checkoutDeliveryMethodUpdate` и завершение заказа под обеими ролями.
 
 ## Схема оплаты и ограничения стенда
 
@@ -108,11 +110,20 @@
 | `2` | `CONFIG_MISSING`, `CONFIG_INVALID` | Отсутствуют `SALEOR_GRAPHQL_URL`, `SALEOR_CHANNEL_SLUG`, `SALEOR_BUYER_EMAIL` или `SALEOR_BUYER_PASSWORD`; невалидный URL/учётные данные в URL; невалидный флаг; `--keep-draft` или `--state-file` без `--allow-writes`; `--state-file` внутри git-репозитория или symlink |
 | `1` | `FORBIDDEN_MUTATION`, `WRITES_NOT_ALLOWED`, `FORBIDDEN_AUTH_HEADER`, `AUTH_FAILED`, `LOGOUT_FAILED`, `SCHEMA_CONTRACT_MISMATCH`, `CHECKOUT_MUTATION_ERROR`, `CHECKOUT_NOT_FOUND`, `CHECKOUT_OWNER_MISMATCH`, `CHECKOUT_CHANNEL_MISMATCH`, `LINE_CONTRACT_MISMATCH`, `TOTALS_MISMATCH`, `INVALID_PRICE`, `INVALID_CURRENCY`, `MIXED_CHECKOUT_CURRENCY`, `LINE_REMOVAL_FAILED`, `CLEANUP_FAILED`, `HTTP_ERROR`, `NETWORK_ERROR`, `TIMEOUT_ERROR`, `INVALID_JSON`, `GRAPHQL_*` | Нарушение политики безопасности, ошибка авторизации, несоответствие схемы/пересчёта `Decimal`, ошибка сети/HTTP/GraphQL |
 
-## Живой прогон (команды воспроизведения)
+## Живой прогон (результаты и команды воспроизведения)
 
-Статус на момент подготовки C1:
-- **Автономные офлайн-тесты:** выполнены локально (`27/27 OK`, без сети).
-- **Изолированный живой прогон на `https://store-bmtvxslx.eu.saleor.cloud/graphql/`:** передан координатору для запуска в изолированном окружении с локальным `.env.buyer` (read-only сразу; однократный `--allow-writes` после подтверждения покупательской части **A3**). Секреты `.env.buyer` в репозиторий, код и логи не попадают.
+Фактические обезличенные результаты прогона (`2027-01-01`, `https://store-bmtvxslx.eu.saleor.cloud/graphql/`, `default-channel`):
+- **Автономные офлайн-тесты:** `28/28 OK` (без сети и секретов); `env -i` завершается с exit `2` (`CONFIG_MISSING`).
+- **Живой read-only прогон (`--format json`, без `--allow-writes`):** exit `0`, `write_mutations_executed = 0`, `logout_succeeded = true`, `checkout_complete_called = false`, `v3_closed = false`; подтверждены `checkoutPaymentCreate = false`, Transaction API (`paymentGatewayInitialize`, `transactionInitialize`, `transactionProcess`), `Order.checkoutId = true`, `Checkout.delivery` (`OBJECT`, поля `["id", "shippingMethod"]`), `availablePaymentGateways = []` (`test_payment_available = false`).
+- **Живой `--allow-writes` прогон (Apple Juice `UHJvZHVjdFZhcmlhbnQ6Mzg0`, без `checkoutComplete`):** exit `0`, `write_mutations_executed = 4`, `logout_succeeded = true`, `checkout_complete_called = false`, `v3_closed = false`:
+  - `1 → 2` (`1.99 → 3.98 USD`, `discount = 0.0`, `shipping_price = 0.0`, `total_balance_qty_2 = -3.98 USD`), `line_id_stable_across_update = true`, `decimal_recalculation_verified = true`;
+  - **Самовывоз:** `click_and_collect_available = true`, `collection_points_count = 4`, `collection_point_options = ["ALL", "LOCAL"]`, `collection_points_private_count = 2`;
+  - **Доставка без адреса:** `is_shipping_required = true`, `shipping_methods_count = 0`, `delivery_selected_type = null`;
+  - **Оплата:** `test_payment_available = false`, `available_payment_gateways_count = 0`, `authorize_status = "NONE"`, `charge_status = "NONE"`;
+  - **Изоляция:** `owner_matches_buyer = true`, `anonymous_request_auth_absent_verified = true`, `anonymous_read_by_id = "readable_by_id"`, `anonymous_lines_visible = true`;
+  - **Очистка:** `line_removal_method = "checkoutLinesUpdate_quantity_0"`, `lines_removed_verified = true`, `checkout_delete_permission_denied = true` (`draft_cleanup_status = "lines_cleared_delete_permission_denied"`).
+
+> Секреты из локального `.env.buyer` должны загружаться координатором в процесс как пары `KEY=VALUE` (значение после первого `=`, **без** исполнения `.env` как shell-кода через `source` / `.`) и никогда не передаваться в аргументы CLI, логи, коммиты или PR.
 
 ```bash
 # 1. Автономные офлайн-тесты (без сети и без секретов)
@@ -121,19 +132,18 @@ python3 -m unittest discover -s tools/saleor/checkout -v
 # 2. Негативная проверка отсутствия обязательных env (ожидается exit 2, CONFIG_MISSING)
 env -i PATH="$PATH" python3 tools/saleor/checkout/checkout_probe.py
 
-# 3. Read-only живой прогон (0 write-мутаций checkout; выполняется координатором с .env.buyer)
-set -a && source /path/to/.env.buyer && set +a
+# 3. Read-only живой прогон (0 write-мутаций checkout; выполняется координатором
+# в изолированном процессе с переданными env-переменными SALEOR_BUYER_EMAIL и SALEOR_BUYER_PASSWORD)
 SALEOR_GRAPHQL_URL="https://store-bmtvxslx.eu.saleor.cloud/graphql/" \
 SALEOR_CHANNEL_SLUG="default-channel" \
 python3 tools/saleor/checkout/checkout_probe.py --format json
 
 # 4. Однократный изолированный write-прогон (создание qty=1 -> update qty=2 -> изоляция -> удаление строки и очистка; БЕЗ checkoutComplete)
-set -a && source /path/to/.env.buyer && set +a
 SALEOR_GRAPHQL_URL="https://store-bmtvxslx.eu.saleor.cloud/graphql/" \
 SALEOR_CHANNEL_SLUG="default-channel" \
 SALEOR_TEST_VARIANT_ID="UHJvZHVjdFZhcmlhbnQ6Mzg0" \
 python3 tools/saleor/checkout/checkout_probe.py \
   --allow-writes \
-  --state-file /tmp/oneklass-c1-checkout-state.json \
+  --state-file /path/outside-repo/oneklass-c1-checkout-state.json \
   --format json
 ```

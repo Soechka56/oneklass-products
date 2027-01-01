@@ -875,6 +875,35 @@ class SchemaAndRecoveryTests(unittest.TestCase):
             cp.run_probe(config, transport=StubTransport(stub.handle))
         self.assertEqual(ctx.exception.code, cp.ErrorCode.SCHEMA_CONTRACT_MISMATCH)
 
+    def test_buyer_checkout_fragment_omits_staff_only_fields_and_derives_currency(self) -> None:
+        # Saleor 3.20+ returns PermissionDenied for customer tokens on Channel.currencyCode
+        # and Checkout.transactions, so buyer queries must omit both fields.
+        self.assertNotIn("currencyCode", cp.CHECKOUT_FIELDS_FRAGMENT)
+        self.assertNotIn("transactions", cp.CHECKOUT_FIELDS_FRAGMENT)
+
+        raw = json.loads(
+            _make_checkout_raw_json(currency="USD", quantity=2),
+            parse_float=Decimal,
+        )
+        raw["channel"] = {"slug": TEST_CHANNEL}
+
+        parsed = cp.parse_checkout(raw, expected_channel=TEST_CHANNEL)
+        self.assertEqual(parsed.channel_slug, TEST_CHANNEL)
+        self.assertEqual(parsed.channel_currency, "USD")
+        self.assertEqual(parsed.total_price.amount, Decimal("3.98"))
+        self.assertEqual(parsed.total_balance.amount, Decimal("-3.98"))
+
+        # Mixed currency detection still enforces consistency when channel.currencyCode is absent.
+        raw_mixed = json.loads(
+            _make_checkout_raw_json(currency="USD", quantity=1),
+            parse_float=Decimal,
+        )
+        raw_mixed["channel"] = {"slug": TEST_CHANNEL}
+        raw_mixed["lines"][0]["unitPrice"]["gross"]["currency"] = "PLN"
+        with self.assertRaises(cp.ProbeError) as ctx:
+            cp.parse_checkout(raw_mixed, expected_channel=TEST_CHANNEL)
+        self.assertEqual(ctx.exception.code, cp.ErrorCode.MIXED_CHECKOUT_CURRENCY)
+
 
 class CleanupAndIsolationTests(unittest.TestCase):
     def test_checkout_delete_permission_denied_graphql_error_falls_back_gracefully(self) -> None:
