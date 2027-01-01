@@ -17,12 +17,12 @@
 | Корень `:` | `app.root` | Общий Spotless, Detekt (`maxIssues: 0`), установка Git-хуков (`installGitHooks`). |
 | `:app` | `app.android.application`, `app.android.application.compose`, `app.koin` | `OneKlassApplication`, `MainActivity`, сборка DI-графа Koin, каркас `NavDisplay` (Navigation 3). Единственное место, где сходятся `:feature:*:impl` для DI-композиции. |
 | `:core:model` | `app.jvm.library` | Чистые общие типы без Android SDK (`ProductId`, `Money`, `Store`, `OrderStatus`, `UserRole`, `FulfillmentType`). |
-| `:core:common` | `app.android.library` | Базовый MVI (`UiState`, `UiIntent`, `UiEffect`, `MviViewModel`), `AppDispatchers`, `AppResult`, `AppError`, `AnalyticsTracker`. |
-| `:core:network` | `app.android.library`, `app.ktor` | Ktor с OkHttp и Kotlin Serialization. Подключать только проверенные операции внешнего API. Сетевые имитации допустимы в тестах. |
-| `:core:database` | `app.android.library`, `app.android.room` | Локальная БД Room (`StoreDatabase`, сущности кэша каталога и корзины с изоляцией по `userId`, DAO). |
-| `:core:designsystem` | `app.android.library`, `app.compose.base` | Светлая/тёмная темы `OneKlassTheme` по направлению «Тёплый Гастроном — Masonry» ([ui/design.md](../docs/ui/design.md)), шрифт `PT Sans` с `tabular-nums`, общие UI-компоненты. |
-| `:feature:<name>:api` | `app.android.feature.api` | Публичный `NavKey`, интерфейс `*FeatureEntry`, публичные доменные модели фичи. **Запрещена** зависимость от любых `:impl`. |
-| `:feature:<name>:impl` | `app.android.feature.impl`, `app.koin` | Пакеты `presentation` (Compose + MVI), `domain` (`*UseCase`, интерфейсы `*Repository` без Android SDK), `data` (`*RepositoryImpl`, `*Api`, `*Dto`, мапперы) и тесты `*UseCaseTest`. **Запрещена** зависимость от чужих `:feature:*:impl`. |
+| `:core:common` | `app.android.library` | Подпапки `mvi/`, `analytics/`, `paging/`, `session/` (`UiState`, `UiIntent`, `UiEffect`, `MviViewModel`, `AnalyticsTracker`, `CursorPages`, `SessionReader`). |
+| `:core:network` | `app.android.library`, `app.ktor`, `app.koin` | Ktor с OkHttp и Kotlin Serialization. Подпапки `api/` (`*Api`, `*ApiImpl`), `client/`, `dto/`, `model/`, `exception/`, `di/` (`networkModule`). Подключать только проверенные операции внешнего API. Сетевые имитации допустимы в тестах. |
+| `:core:database` | `app.android.library`, `app.android.room`, `app.koin` | Локальная БД Room (`StoreDatabase` в корне, чтобы не менять путь схемы). Подпапки `dao/`, `entity/`, `model/`, `store/` (`*Store`, `*StoreImpl`), `di/` (`databaseModule`). |
+| `:core:designsystem` | `app.android.library`, `app.compose.base` | Светлая/тёмная темы `OneKlassTheme` по направлению «Тёплый Гастроном — Masonry» ([ui/design.md](../docs/ui/design.md)), шрифт `PT Sans` с `tabular-nums`, подпапки `theme/`, `components/`, `layout/`, `format/`. |
+| `:feature:<name>:api` | `app.android.feature.api` | Подпапки `navigation/` (`<Feature>NavKey`, `<Feature>FeatureEntry`) и `domain/{model,repository,usecase}/` (публичные модели, интерфейсы `*Repository`/`*Reader`/`*Actions` и `*UseCase`). **Запрещена** зависимость от любых `:impl`. |
+| `:feature:<name>:impl` | `app.android.feature.impl`, `app.koin` | Подпапки `data/{api,dto,mapper,repository}/` (`*RepositoryImpl`), `domain/usecase/` (`*UseCaseImpl`), `di/` (`*DataModule`, `*DomainModule`), `navigation/` (`*FeatureEntryImpl`), `presentation/` (Compose + MVI) и тесты (`*UseCaseTest`, `*ImplTest`). **Запрещена** зависимость от чужих `:feature:*:impl`. |
 
 ---
 
@@ -44,7 +44,9 @@ Root package: `ru.oneklass.products`. Пакет строго повторяет
 | Деньги / Цена | `Money` (`Long`, в копейках) | `price_kopeks`, `total_kopeks` |
 
 ### Суффиксы и соглашения по классам
-- **API фичи:** `<Feature>NavKey`, `<Feature>FeatureEntry`.
+- **API фичи:** `<Feature>NavKey`, `<Feature>FeatureEntry`, контракты `*Repository` / `*Reader` / `*Actions` и `*UseCase`.
+- **Реализации:** единый суффикс `*Impl` (`SaleorAuthApiImpl`, `SaleorGraphQlClientImpl`, `CatalogCacheStoreImpl`, `CatalogRepositoryImpl`, `<UseCase>Impl`, `<Feature>FeatureEntryImpl`).
+- **DI:** Koin-модули лежат в подпапке `di/` (`networkModule`, `databaseModule`, `<feature>DataModule`, `<feature>DomainModule`).
 - **Presentation (MVI):**
   - `<Screen>Route` — точка входа экрана: получает `ViewModel` через `koinViewModel()`, собирает `state` и обрабатывает `effects`.
   - `<Screen>Screen(state, onIntent, modifier: Modifier = Modifier)` — чистый stateless UI без логики и DI.

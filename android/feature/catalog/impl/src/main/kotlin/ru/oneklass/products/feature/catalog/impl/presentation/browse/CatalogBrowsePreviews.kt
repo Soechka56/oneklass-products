@@ -14,11 +14,11 @@ import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
 import ru.oneklass.products.feature.catalog.impl.R
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant
 
 private object CatalogPreviewFixtures {
     const val PREVIEW_TILE_WIDTH_DP = 180

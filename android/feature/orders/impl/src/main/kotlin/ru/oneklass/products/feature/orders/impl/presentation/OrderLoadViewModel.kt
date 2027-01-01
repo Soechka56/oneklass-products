@@ -8,12 +8,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import ru.oneklass.products.core.common.AnalyticsScreen
-import ru.oneklass.products.core.common.AnalyticsTracker
-import ru.oneklass.products.core.common.MviViewModel
-import ru.oneklass.products.core.common.SessionReader
-import ru.oneklass.products.core.common.UiIntent
-import ru.oneklass.products.core.common.UiState
+import ru.oneklass.products.core.common.analytics.AnalyticsScreen
+import ru.oneklass.products.core.common.analytics.AnalyticsTracker
+import ru.oneklass.products.core.common.mvi.MviViewModel
+import ru.oneklass.products.core.common.mvi.UiIntent
+import ru.oneklass.products.core.common.mvi.UiState
+import ru.oneklass.products.core.common.session.SessionReader
 import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.UserRole
 

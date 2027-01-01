@@ -6,14 +6,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.oneklass.products.core.common.UiIntent
-import ru.oneklass.products.core.common.UiState
+import ru.oneklass.products.core.common.mvi.UiIntent
+import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.Money
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogDisplayAvailability
 
 class CatalogBrowseStateTest {

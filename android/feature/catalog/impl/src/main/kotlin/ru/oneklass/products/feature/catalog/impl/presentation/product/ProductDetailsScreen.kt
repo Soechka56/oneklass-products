@@ -38,14 +38,14 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import ru.oneklass.products.core.designsystem.Action
-import ru.oneklass.products.core.designsystem.GroupTitle
-import ru.oneklass.products.core.designsystem.Hint
-import ru.oneklass.products.core.designsystem.Panel
 import ru.oneklass.products.core.designsystem.R as DsR
-import ru.oneklass.products.core.designsystem.WindowLayout
+import ru.oneklass.products.core.designsystem.components.Action
+import ru.oneklass.products.core.designsystem.components.GroupTitle
+import ru.oneklass.products.core.designsystem.components.Hint
+import ru.oneklass.products.core.designsystem.components.Panel
+import ru.oneklass.products.core.designsystem.layout.WindowLayout
+import ru.oneklass.products.core.designsystem.layout.windowLayoutFor
 import ru.oneklass.products.core.designsystem.theme.palette
-import ru.oneklass.products.core.designsystem.windowLayoutFor
 import ru.oneklass.products.feature.catalog.impl.R
 
 private const val WIDE_LEFT_WEIGHT = 1.08f

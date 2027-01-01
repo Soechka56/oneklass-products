@@ -1,15 +1,16 @@
 package ru.oneklass.products.feature.catalog.impl.data
 
 import kotlinx.serialization.json.Json
-import ru.oneklass.products.core.database.CachedCatalogPage
-import ru.oneklass.products.core.database.CachedCatalogSnapshot
-import ru.oneklass.products.core.database.CatalogCacheAccount
-import ru.oneklass.products.core.database.CatalogCacheScope
-import ru.oneklass.products.core.database.CatalogCacheStore
-import ru.oneklass.products.core.network.SaleorGraphQlClient
-import ru.oneklass.products.core.network.SaleorNetworkError
-import ru.oneklass.products.core.network.SaleorOperation
-import ru.oneklass.products.core.network.SaleorResult
+import ru.oneklass.products.core.database.model.CachedCatalogPage
+import ru.oneklass.products.core.database.model.CachedCatalogSnapshot
+import ru.oneklass.products.core.database.model.CatalogCacheAccount
+import ru.oneklass.products.core.database.model.CatalogCacheScope
+import ru.oneklass.products.core.database.store.CatalogCacheStore
+import ru.oneklass.products.core.network.client.SaleorGraphQlClient
+import ru.oneklass.products.core.network.client.SaleorOperation
+import ru.oneklass.products.core.network.exception.SaleorNetworkError
+import ru.oneklass.products.core.network.exception.SaleorResult
+import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorCatalogDataDto
 
 internal val testCatalogJson: Json = Json {
     ignoreUnknownKeys = true

@@ -25,12 +25,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import ru.oneklass.products.core.designsystem.GroupTitle
-import ru.oneklass.products.core.designsystem.MoneyFormatter
-import ru.oneklass.products.core.designsystem.PairRow
-import ru.oneklass.products.core.designsystem.Panel
 import ru.oneklass.products.core.designsystem.R as DsR
-import ru.oneklass.products.core.designsystem.formatAnnotatedMoney
+import ru.oneklass.products.core.designsystem.components.GroupTitle
+import ru.oneklass.products.core.designsystem.components.PairRow
+import ru.oneklass.products.core.designsystem.components.Panel
+import ru.oneklass.products.core.designsystem.format.MoneyFormatter
+import ru.oneklass.products.core.designsystem.format.formatAnnotatedMoney
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.feature.catalog.impl.R
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogDisplayAvailability

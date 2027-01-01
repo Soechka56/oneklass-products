@@ -24,11 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import ru.oneklass.products.core.designsystem.Action
 import ru.oneklass.products.core.designsystem.R as DsR
-import ru.oneklass.products.core.designsystem.WindowLayout
+import ru.oneklass.products.core.designsystem.components.Action
+import ru.oneklass.products.core.designsystem.layout.WindowLayout
+import ru.oneklass.products.core.designsystem.layout.windowLayoutFor
 import ru.oneklass.products.core.designsystem.theme.palette
-import ru.oneklass.products.core.designsystem.windowLayoutFor
 import ru.oneklass.products.feature.catalog.impl.R
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogAspectRatioCache
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogPaginationSignal

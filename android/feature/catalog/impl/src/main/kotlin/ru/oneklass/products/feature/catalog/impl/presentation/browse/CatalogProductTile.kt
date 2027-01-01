@@ -30,10 +30,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.text.style.TextAlign
-import ru.oneklass.products.core.designsystem.MoneyFormatter
-import ru.oneklass.products.core.designsystem.Quantity
 import ru.oneklass.products.core.designsystem.R as DsR
-import ru.oneklass.products.core.designsystem.formatAnnotatedMoney
+import ru.oneklass.products.core.designsystem.components.Quantity
+import ru.oneklass.products.core.designsystem.format.MoneyFormatter
+import ru.oneklass.products.core.designsystem.format.formatAnnotatedMoney
 import ru.oneklass.products.core.designsystem.theme.StoreType
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.feature.catalog.impl.R

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.app.android.library)
     alias(libs.plugins.app.android.room)
+    alias(libs.plugins.app.koin)
 }
 
 android {

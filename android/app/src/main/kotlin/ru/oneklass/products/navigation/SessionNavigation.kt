@@ -5,11 +5,11 @@ import androidx.navigation3.runtime.NavKey
 import java.util.Collections
 import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.UserRole
-import ru.oneklass.products.feature.cart.api.CartNavKey
-import ru.oneklass.products.feature.catalog.api.CatalogNavKey
-import ru.oneklass.products.feature.orders.api.OrdersNavKey
-import ru.oneklass.products.feature.picking.api.PickingNavKey
-import ru.oneklass.products.feature.stock.api.StockNavKey
+import ru.oneklass.products.feature.cart.api.navigation.CartNavKey
+import ru.oneklass.products.feature.catalog.api.navigation.CatalogNavKey
+import ru.oneklass.products.feature.orders.api.navigation.OrdersNavKey
+import ru.oneklass.products.feature.picking.api.navigation.PickingNavKey
+import ru.oneklass.products.feature.stock.api.navigation.StockNavKey
 
 internal class SessionNavigation(initial: AccessScope?) {
     private var access = initial
