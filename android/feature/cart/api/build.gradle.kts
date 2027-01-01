@@ -5,3 +5,7 @@ plugins {
 android {
     namespace = "ru.oneklass.products.feature.cart.api"
 }
+
+dependencies {
+    api(libs.kotlinx.coroutines.core)
+}
