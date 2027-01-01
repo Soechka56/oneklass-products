@@ -1,0 +1,324 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "1686bb5d7c95cd2eec83b5984188b87c",
+    "entities": [
+      {
+        "tableName": "catalog_scope_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scope_key` TEXT NOT NULL, `account_key` TEXT NOT NULL, `store_id` TEXT, `channel_slug` TEXT NOT NULL, `query` TEXT NOT NULL, `sort_key` TEXT NOT NULL, `total_count` INTEGER, `last_cursor` TEXT, `has_next_page` INTEGER NOT NULL, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`scope_key`))",
+        "fields": [
+          {
+            "fieldPath": "scopeKey",
+            "columnName": "scope_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accountKey",
+            "columnName": "account_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storeId",
+            "columnName": "store_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "channelSlug",
+            "columnName": "channel_slug",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "query",
+            "columnName": "query",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortKey",
+            "columnName": "sort_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalCount",
+            "columnName": "total_count",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastCursor",
+            "columnName": "last_cursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hasNextPage",
+            "columnName": "has_next_page",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updated_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scope_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_catalog_scope_meta_account_key",
+            "unique": false,
+            "columnNames": [
+              "account_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_catalog_scope_meta_account_key` ON `${TABLE_NAME}` (`account_key`)"
+          }
+        ]
+      },
+      {
+        "tableName": "catalog_products",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scope_key` TEXT NOT NULL, `product_id` TEXT NOT NULL, `name` TEXT NOT NULL, `is_available` INTEGER, `thumbnail_url` TEXT, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`scope_key`, `product_id`), FOREIGN KEY(`scope_key`) REFERENCES `catalog_scope_meta`(`scope_key`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "scopeKey",
+            "columnName": "scope_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productId",
+            "columnName": "product_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAvailable",
+            "columnName": "is_available",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "thumbnailUrl",
+            "columnName": "thumbnail_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updated_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scope_key",
+            "product_id"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "catalog_scope_meta",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scope_key"
+            ],
+            "referencedColumns": [
+              "scope_key"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "catalog_variants",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scope_key` TEXT NOT NULL, `variant_id` TEXT NOT NULL, `product_id` TEXT NOT NULL, `variant_name` TEXT NOT NULL, `quantity_available` INTEGER, `price_minor_units` INTEGER, `price_currency_code` TEXT, `price_scale` INTEGER, `position_in_product` INTEGER NOT NULL, PRIMARY KEY(`scope_key`, `variant_id`), FOREIGN KEY(`scope_key`, `product_id`) REFERENCES `catalog_products`(`scope_key`, `product_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "scopeKey",
+            "columnName": "scope_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variantId",
+            "columnName": "variant_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productId",
+            "columnName": "product_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variantName",
+            "columnName": "variant_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantityAvailable",
+            "columnName": "quantity_available",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "priceMinorUnits",
+            "columnName": "price_minor_units",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "priceCurrencyCode",
+            "columnName": "price_currency_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "priceScale",
+            "columnName": "price_scale",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "positionInProduct",
+            "columnName": "position_in_product",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scope_key",
+            "variant_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_catalog_variants_scope_key_product_id",
+            "unique": false,
+            "columnNames": [
+              "scope_key",
+              "product_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_catalog_variants_scope_key_product_id` ON `${TABLE_NAME}` (`scope_key`, `product_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "catalog_products",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scope_key",
+              "product_id"
+            ],
+            "referencedColumns": [
+              "scope_key",
+              "product_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "catalog_page_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scope_key` TEXT NOT NULL, `page_index` INTEGER NOT NULL, `position_in_page` INTEGER NOT NULL, `product_id` TEXT NOT NULL, `page_cursor` TEXT, `next_cursor` TEXT, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`scope_key`, `page_index`, `position_in_page`), FOREIGN KEY(`scope_key`, `product_id`) REFERENCES `catalog_products`(`scope_key`, `product_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "scopeKey",
+            "columnName": "scope_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pageIndex",
+            "columnName": "page_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "positionInPage",
+            "columnName": "position_in_page",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productId",
+            "columnName": "product_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pageCursor",
+            "columnName": "page_cursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nextCursor",
+            "columnName": "next_cursor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updated_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scope_key",
+            "page_index",
+            "position_in_page"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_catalog_page_entries_scope_key_product_id",
+            "unique": false,
+            "columnNames": [
+              "scope_key",
+              "product_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_catalog_page_entries_scope_key_product_id` ON `${TABLE_NAME}` (`scope_key`, `product_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "catalog_products",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scope_key",
+              "product_id"
+            ],
+            "referencedColumns": [
+              "scope_key",
+              "product_id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1686bb5d7c95cd2eec83b5984188b87c')"
+    ]
+  }
+}
