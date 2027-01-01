@@ -11,6 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 
 internal object SaleorLogSanitizer {
     const val REDACTED: String = "[REDACTED]"
+    const val REDACTED_AUTH_BODY: String = "[REDACTED_AUTH_BODY]"
     private const val MIN_SECRET_LENGTH: Int = 4
     private const val MAX_SAFE_MESSAGE_LENGTH: Int = 500
 
@@ -78,6 +79,14 @@ internal object SaleorLogSanitizer {
     private val EMAIL_REGEX = Regex(
         """\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"""
     )
+    private val BODY_BLOCK_REGEX = Regex(
+        """(?s)(BODY START\r?\n)(.*?)(\r?\nBODY END)"""
+    )
+    private val AUTH_BODY_MARKER_REGEX = Regex(
+        """(?i)\b(?:tokenCreate|tokenRefresh|tokenVerify|tokensDeactivateAll|""" +
+            """SaleorTokenCreate|SaleorTokenRefresh|SaleorTokenVerify|SaleorTokensDeactivateAll|""" +
+            """passwordChange|setPassword)\b"""
+    )
 
     fun isSensitiveHeader(headerName: String): Boolean = headerName.lowercase(Locale.ROOT) in SENSITIVE_HEADERS
 
@@ -90,10 +99,23 @@ internal object SaleorLogSanitizer {
 
     fun sanitize(raw: String, additionalSecrets: Set<String> = emptySet()): String {
         if (raw.isEmpty()) return ""
-        val redactedLines = raw.lineSequence()
+        val withSanitizedBodies = sanitizeBodyBlocks(raw)
+        val redactedLines = withSanitizedBodies.lineSequence()
             .map(::sanitizeJsonLineIfValid)
             .joinToString(separator = "\n")
         return sanitizePlainText(redactedLines, additionalSecrets)
+    }
+
+    private fun sanitizeBodyBlocks(raw: String): String = BODY_BLOCK_REGEX.replace(raw) { match ->
+        val prefix = match.groupValues[1]
+        val body = match.groupValues[2]
+        val suffix = match.groupValues[3]
+        val sanitizedBody = if (AUTH_BODY_MARKER_REGEX.containsMatchIn(body)) {
+            REDACTED_AUTH_BODY
+        } else {
+            sanitizeJsonLineIfValid(body)
+        }
+        "$prefix$sanitizedBody$suffix"
     }
 
     fun sanitizeErrorMessage(raw: String, additionalSecrets: Set<String> = emptySet()): String =
@@ -101,7 +123,9 @@ internal object SaleorLogSanitizer {
 
     private fun sanitizeJsonLineIfValid(line: String): String {
         val trimmed = line.trim()
-        val parsed = if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        val isRedactedPlaceholder = trimmed == REDACTED || trimmed == REDACTED_AUTH_BODY
+        val looksLikeJson = trimmed.startsWith('{') || trimmed.startsWith('[')
+        val parsed = if (!isRedactedPlaceholder && looksLikeJson) {
             try {
                 saleorJson.parseToJsonElement(trimmed)
             } catch (_: SerializationException) {
