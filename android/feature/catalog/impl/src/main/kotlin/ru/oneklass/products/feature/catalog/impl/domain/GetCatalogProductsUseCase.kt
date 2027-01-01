@@ -16,7 +16,7 @@ class GetCatalogProductsUseCase(private val session: SessionReader, private val 
         }
         ensureOriginCurrent(origin, "Catalog access scope changed before request")
 
-        val result = repository.getPage(origin, request)
+        val result = repository.getPage(origin, request) { isOriginCurrent(origin) }
         currentCoroutineContext().ensureActive()
 
         val failure = result.exceptionOrNull()
@@ -34,13 +34,16 @@ class GetCatalogProductsUseCase(private val session: SessionReader, private val 
     suspend operator fun invoke(request: CatalogPageRequest): Result<CatalogPageResult> =
         invoke(origin = session.access.value, request = request)
 
-    private fun ensureOriginCurrent(origin: AccessScope?, message: String) {
+    private fun isOriginCurrent(origin: AccessScope?): Boolean {
         val current = session.access.value
-        val isCurrent = when (origin) {
+        return when (origin) {
             null -> current == null
             else -> !origin.isStaleFor(current)
         }
-        if (!isCurrent) throw CancellationException(message)
+    }
+
+    private fun ensureOriginCurrent(origin: AccessScope?, message: String) {
+        if (!isOriginCurrent(origin)) throw CancellationException(message)
     }
 
     private fun validatePageIdentifiers(page: CatalogPageResult) {

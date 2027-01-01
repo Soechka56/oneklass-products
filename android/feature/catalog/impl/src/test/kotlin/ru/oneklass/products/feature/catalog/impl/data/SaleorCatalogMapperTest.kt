@@ -586,6 +586,32 @@ class SaleorCatalogMapperTest {
     }
 
     @Test
+    fun `when product variants mix money scales in same currency then domain invariant rejects it`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct(
+                productId = "P:scale",
+                name = "Mixed Scale",
+                availability = CatalogAvailability.AVAILABLE,
+                thumbnailUrl = null,
+                variants = listOf(
+                    ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant(
+                        variantId = "V:1",
+                        name = "Scale 2",
+                        price = Money.ofMinor(10000L, CurrencyCode.RUB, scale = 2),
+                        stockState = CatalogStockState.InStock(1)
+                    ),
+                    ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant(
+                        variantId = "V:2",
+                        name = "Scale 0",
+                        price = Money.ofMinor(100L, CurrencyCode.RUB, scale = 0),
+                        stockState = CatalogStockState.InStock(1)
+                    )
+                )
+            )
+        }
+    }
+
+    @Test
     fun `when query operation is built then auth is disabled and cursor is preserved verbatim`() {
         val rawCursor = " WyJhcHBsZSJd== "
         val request = CatalogPageRequest(
