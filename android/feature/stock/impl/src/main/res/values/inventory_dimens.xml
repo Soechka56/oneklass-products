@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="inventory_space_lg">16dp</dimen>
+  <dimen name="inventory_photo_size">56dp</dimen>
+  <dimen name="inventory_detail_photo_size">84dp</dimen>
+  <dimen name="inventory_icon_lg">24dp</dimen>
+</resources>

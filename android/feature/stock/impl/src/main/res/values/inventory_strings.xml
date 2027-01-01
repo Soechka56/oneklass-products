@@ -1,0 +1,85 @@
+<resources>
+    <string name="inventory_screen_title">Остатки и партии</string>
+    <string name="inventory_store_label">Точка</string>
+    <string name="inventory_store_switch_cd">Выбрать точку</string>
+    <string name="inventory_store_unavailable_badge">Недоступна</string>
+    <string name="inventory_store_selection_title">Выберите точку</string>
+    <string name="inventory_store_selection_body">Укажите разрешённый магазин, чтобы загрузить остатки.</string>
+    <string name="inventory_store_no_allowed_title">Нет доступных точек</string>
+    <string name="inventory_store_no_allowed_body">Обратитесь к администратору, чтобы получить доступ к складу.</string>
+    <string name="inventory_store_unavailable_title">Точка недоступна</string>
+    <string name="inventory_store_unavailable_body">Не удалось открыть остатки выбранного магазина. Попробуйте обновить или выберите другую точку.</string>
+    <string name="inventory_store_switching_title">Обновляем данные точки</string>
+    <string name="inventory_store_switching_body">Прежние остатки и выбранная партия скрыты до загрузки новой области.</string>
+
+    <string name="inventory_search_placeholder">Название или артикул</string>
+    <string name="inventory_search_label">Поиск товара</string>
+    <string name="inventory_search_clear_cd">Очистить поиск</string>
+    <string name="inventory_filters_reset">Сбросить</string>
+    <string name="inventory_refresh_cd">Обновить остатки</string>
+    <string name="inventory_back_cd">Назад</string>
+
+    <string name="inventory_stale_title">Данные устарели</string>
+    <string name="inventory_stale_updated_at">Снимок: %1$s</string>
+    <string name="inventory_stale_body">Перед сборкой проверьте актуальный остаток.</string>
+    <string name="inventory_loading_title">Загружаем остатки</string>
+    <string name="inventory_loading_details">Загружаем карточку позиции</string>
+    <string name="inventory_error_title">Не удалось загрузить остатки</string>
+    <string name="inventory_error_details_title">Не удалось загрузить детали</string>
+    <string name="inventory_error_default_body">Проверьте соединение и повторите запрос.</string>
+    <string name="inventory_retry_action">Повторить</string>
+
+    <string name="inventory_empty_title">Товары не найдены</string>
+    <string name="inventory_empty_filtered_body">Измените запрос или сбросьте фильтры.</string>
+    <string name="inventory_empty_store_body">Для выбранной точки нет позиций с данными об остатках.</string>
+
+    <string name="inventory_photo_missing">Нет фото</string>
+    <string name="inventory_sku_format">Арт. %1$s</string>
+    <string name="inventory_sku_missing">Артикул не указан</string>
+    <string name="inventory_unit_missing">Не указана</string>
+    <string name="inventory_unit_label">Единица измерения</string>
+    <string name="inventory_quantity_with_unit">%1$s %2$s</string>
+    <string name="inventory_quantity_zero_label">Нет в наличии</string>
+    <string name="inventory_quantity_unknown">Нет данных</string>
+    <string name="inventory_warehouse_available_label">Доступно на складе</string>
+    <string name="inventory_warehouse_on_hand_label">Учтённый остаток</string>
+    <string name="inventory_reserved_label">Резерв</string>
+    <string name="inventory_channel_available_label">Доступно в канале</string>
+    <string name="inventory_channel_caveat">Значение канала не заменяет складской остаток и может быть ограничено порогом витрины.</string>
+    <string name="inventory_position_open_hint">Партии</string>
+    <string name="inventory_position_open_cd">Открыть партии для %1$s</string>
+    <string name="inventory_position_unavailable_badge">Точка недоступна</string>
+
+    <string name="inventory_details_title">Партии позиции</string>
+    <string name="inventory_details_metrics_title">Сводка остатка</string>
+    <string name="inventory_details_batches_title">Партии точки</string>
+    <string name="inventory_details_empty_selection_title">Выберите позицию</string>
+    <string name="inventory_details_empty_selection_body">Откройте товар в списке слева, чтобы посмотреть остатки и партии.</string>
+    <string name="inventory_details_missing_title">Позиция недоступна</string>
+    <string name="inventory_details_missing_body">Выбранная строка исчезла после обновления или относится к другой точке.</string>
+    <string name="inventory_details_freshness_label">Актуальность</string>
+    <string name="inventory_details_fresh_value">Актуально</string>
+    <string name="inventory_details_stale_value">Устарели</string>
+    <string name="inventory_details_unknown_value">Неизвестно</string>
+
+    <string name="inventory_batches_unsupported_title">Учёт по партиям не поддерживается</string>
+    <string name="inventory_batches_unsupported_body">Источник данных не передаёт партии и сроки годности для этой позиции.</string>
+    <string name="inventory_batches_unknown_title">Нет данных о партиях</string>
+    <string name="inventory_batches_unknown_body">Сведения о партиях и сроках годности не получены.</string>
+    <string name="inventory_batches_empty_title">Партии не найдены</string>
+    <string name="inventory_batches_empty_body">Для этой позиции нет зарегистрированных партий на точке.</string>
+    <string name="inventory_batches_count">Всего: %1$s</string>
+
+    <string name="inventory_batch_number_format">Партия %1$s</string>
+    <string name="inventory_batch_number_missing">Номер не указан</string>
+    <string name="inventory_batch_expiry_format">Срок: %1$s</string>
+    <string name="inventory_batch_expiry_missing">Дата не указана</string>
+    <string name="inventory_batch_status_valid">Годна</string>
+    <string name="inventory_batch_status_expires_today">Срок сегодня</string>
+    <string name="inventory_batch_status_expired">Истёк срок</string>
+    <string name="inventory_batch_status_unknown">Срок неизвестен</string>
+    <string name="inventory_batch_selected_label">Выбрана</string>
+    <string name="inventory_batch_blocked_label">Выбор заблокирован</string>
+    <string name="inventory_batch_expired_blocked">Просроченная партия недоступна</string>
+    <string name="inventory_batch_select_disabled_cd">Выбор партии недоступен</string>
+</resources>
