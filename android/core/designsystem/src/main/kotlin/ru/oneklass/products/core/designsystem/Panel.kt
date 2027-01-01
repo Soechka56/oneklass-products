@@ -14,18 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.designsystem.theme.palette
-
-// В main отсутствуют ds_md и ds_sm, а dimens.xml зафиксирован в OneKlassThemeTest.
-private val panelPadding = 12.dp
-private val panelSpacing = 8.dp
 
 /** Поверхность с тёплой рамкой и общим ритмом отступов. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val lineWidth = dimensionResource(R.dimen.ds_line)
+    val panelPadding = dimensionResource(R.dimen.ds_panel_padding)
+    val panelSpacing = dimensionResource(R.dimen.ds_section_gap)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -43,7 +40,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 @Composable
 private fun PanelPreviewContent() {
     Surface(color = MaterialTheme.colorScheme.background) {
-        Panel(modifier = Modifier.padding(panelPadding)) {
+        Panel(modifier = Modifier.padding(dimensionResource(R.dimen.ds_panel_padding))) {
             Text(
                 text = "Заказ №1042",
                 style = MaterialTheme.typography.titleMedium

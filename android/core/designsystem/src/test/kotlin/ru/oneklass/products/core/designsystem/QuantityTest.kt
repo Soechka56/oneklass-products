@@ -50,6 +50,14 @@ class QuantityTest {
     }
 
     @Test
+    fun disabledOrPendingBlocksBothDirections() {
+        assertEquals(0, nextQuantity(current = 0, delta = 1, available = true, enabled = false))
+        assertEquals(2, nextQuantity(current = 2, delta = 1, available = true, enabled = false))
+        assertEquals(2, nextQuantity(current = 2, delta = -1, available = true, enabled = false))
+        assertEquals(2, nextQuantity(current = 2, delta = -1, available = false, enabled = false))
+    }
+
+    @Test
     fun quantityResourcesKeepMinimumTouchTargetAndLabels() {
         val dimens = readResources("src/main/res/values/dimens.xml", "dimen")
         assertEquals("48dp", dimens["ds_touch"])
@@ -60,6 +68,8 @@ class QuantityTest {
         assertEquals("Уменьшить", strings["ds_quantity_less"])
         assertEquals("%1\$d шт", strings["ds_quantity_units"])
         assertEquals("Увеличить", strings["ds_quantity_more"])
+        assertEquals("Обновляем…", strings["ds_quantity_updating"])
+        assertEquals("Обновляется количество: %1\$d шт", strings["ds_quantity_pending_cd"])
     }
 
     @Test
