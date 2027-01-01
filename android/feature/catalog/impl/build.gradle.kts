@@ -11,4 +11,9 @@ dependencies {
     api(projects.feature.catalog.api)
     implementation(projects.core.network)
     implementation(projects.core.database)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
