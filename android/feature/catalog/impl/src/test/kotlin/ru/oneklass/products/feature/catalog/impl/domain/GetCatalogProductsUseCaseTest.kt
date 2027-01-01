@@ -129,17 +129,29 @@ class GetCatalogProductsUseCaseTest {
     fun `when same user re-logs in with new session generation during loading then stale result is discarded`() =
         runTest {
             val session = FakeSessionReader(customer)
-            val useCase = GetCatalogProductsUseCase(
-                session,
-                fakeRepository {
+            var persistedWhenStale: Boolean? = null
+            val repo = object : CatalogRepository {
+                override suspend fun getPage(
+                    accessScope: AccessScope?,
+                    request: CatalogPageRequest
+                ): Result<CatalogPageResult> = Result.success(samplePage())
+
+                override suspend fun getPage(
+                    accessScope: AccessScope?,
+                    request: CatalogPageRequest,
+                    shouldPersist: () -> Boolean
+                ): Result<CatalogPageResult> {
                     session.access.value = customer.copy(generation = customer.generation.next())
-                    Result.success(samplePage())
+                    persistedWhenStale = shouldPersist()
+                    return Result.success(samplePage())
                 }
-            )
+            }
+            val useCase = GetCatalogProductsUseCase(session, repo)
 
             val cancelled = runExpectingCancellation { useCase(customer, request) }
 
             assertTrue(cancelled)
+            assertEquals(false, persistedWhenStale)
         }
 
     @Test

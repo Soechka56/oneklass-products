@@ -24,13 +24,20 @@ class SaleorCatalogRepository(
     private val cacheStore: CatalogCacheStore,
     private val clock: () -> Long = System::currentTimeMillis
 ) : CatalogRepository {
-    override suspend fun getPage(accessScope: AccessScope?, request: CatalogPageRequest): Result<CatalogPageResult> {
+    override suspend fun getPage(accessScope: AccessScope?, request: CatalogPageRequest): Result<CatalogPageResult> =
+        getPage(accessScope = accessScope, request = request, shouldPersist = { true })
+
+    override suspend fun getPage(
+        accessScope: AccessScope?,
+        request: CatalogPageRequest,
+        shouldPersist: () -> Boolean
+    ): Result<CatalogPageResult> {
         currentCoroutineContext().ensureActive()
         val cacheScope = toCacheScope(accessScope, request)
         val operation = SaleorCatalogQuery.createOperation(request)
 
         return when (val response = client.execute(operation)) {
-            is SaleorResult.Success -> handleNetworkSuccess(cacheScope, request, response.data)
+            is SaleorResult.Success -> handleNetworkSuccess(cacheScope, request, response.data, shouldPersist)
             is SaleorResult.Failure -> handleNetworkFailure(cacheScope, request, response.error)
         }
     }
@@ -38,7 +45,8 @@ class SaleorCatalogRepository(
     private suspend fun handleNetworkSuccess(
         cacheScope: CatalogCacheScope,
         request: CatalogPageRequest,
-        data: SaleorCatalogDataDto
+        data: SaleorCatalogDataDto,
+        shouldPersist: () -> Boolean
     ): Result<CatalogPageResult> {
         currentCoroutineContext().ensureActive()
         val mappedResult = try {
@@ -66,10 +74,13 @@ class SaleorCatalogRepository(
             else -> {
                 val cachedPage = SaleorCatalogCacheMapper.toCachedPage(mapped.result, request)
                 currentCoroutineContext().ensureActive()
-                if (request.pageIndex == 0) {
-                    cacheStore.replaceFirstPage(cacheScope, cachedPage)
-                } else {
-                    cacheStore.upsertPage(cacheScope, cachedPage)
+                // Не записываем ответ в Room, если поколение или область сессии уже устарели к моменту ответа.
+                if (shouldPersist()) {
+                    if (request.pageIndex == 0) {
+                        cacheStore.replaceFirstPage(cacheScope, cachedPage)
+                    } else {
+                        cacheStore.upsertPage(cacheScope, cachedPage)
+                    }
                 }
                 Result.success(mapped.result)
             }

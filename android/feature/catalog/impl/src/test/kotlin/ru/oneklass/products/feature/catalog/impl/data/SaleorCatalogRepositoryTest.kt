@@ -305,6 +305,25 @@ class SaleorCatalogRepositoryTest {
     }
 
     @Test
+    fun `when shouldPersist returns false on stale generation then response does not pollute cache`() = runTest {
+        val cacheStore = InMemoryCatalogCacheStore()
+        val client = FakeSaleorGraphQlClient {
+            FakeSaleorReply.JsonData(singleProductJson("P:1", "V:1", "Stale Gen Item", "1.99", "USD"))
+        }
+        val repository = SaleorCatalogRepository(client = client, cacheStore = cacheStore, clock = { 5000L })
+        val request = CatalogPageRequest(channelSlug = "default-channel")
+
+        repository.getPage(customerOne, request, shouldPersist = { false }).getOrThrow()
+
+        val scope = CatalogCacheScope(
+            account = CatalogCacheAccount.Authenticated(customerOne.userId),
+            storeId = customerOne.activeStoreId,
+            channelSlug = "default-channel"
+        )
+        assertNull(cacheStore.readSnapshot(scope))
+    }
+
+    @Test
     fun `when network call throws CancellationException then repository rethrows it`() = runTest {
         val repository = SaleorCatalogRepository(
             client = FakeSaleorGraphQlClient { throw CancellationException("cancelled") },

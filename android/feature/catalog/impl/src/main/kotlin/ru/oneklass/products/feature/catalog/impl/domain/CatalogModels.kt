@@ -91,6 +91,7 @@ data class CatalogProduct(
         require(name.isNotBlank()) { "CatalogProduct.name must not be blank" }
         val uniqueVariantIds = HashSet<String>(variants.size)
         var productCurrency: CurrencyCode? = null
+        var productScale: Int? = null
         for (variant in variants) {
             require(variant.variantId != productId) {
                 "CatalogVariant.variantId must differ from productId '$productId'"
@@ -98,14 +99,19 @@ data class CatalogProduct(
             require(uniqueVariantIds.add(variant.variantId)) {
                 "CatalogProduct($productId) contains duplicate variantId '${variant.variantId}'"
             }
-            val variantCurrency = variant.price?.currency
-            if (variantCurrency != null) {
+            val variantPrice = variant.price
+            if (variantPrice != null) {
                 if (productCurrency == null) {
-                    productCurrency = variantCurrency
+                    productCurrency = variantPrice.currency
+                    productScale = variantPrice.scale
                 } else {
-                    require(productCurrency == variantCurrency) {
+                    require(productCurrency == variantPrice.currency) {
                         "CatalogProduct($productId) mixes currencies: " +
-                            "${productCurrency.code} vs ${variantCurrency.code}"
+                            "${productCurrency.code} vs ${variantPrice.currency.code}"
+                    }
+                    require(productScale == variantPrice.scale) {
+                        "CatalogProduct($productId) mixes money scales for ${productCurrency.code}: " +
+                            "$productScale vs ${variantPrice.scale}"
                     }
                 }
             }
