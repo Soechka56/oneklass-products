@@ -1,0 +1,111 @@
+package ru.oneklass.products.feature.orders.impl.data.mapper
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ru.oneklass.products.core.model.CurrencyCode
+import ru.oneklass.products.core.model.FulfillmentType
+import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.core.model.OrderStatus
+import ru.oneklass.products.core.model.UserId
+import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
+import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentState
+import ru.oneklass.products.feature.orders.api.domain.model.OrderPickupReadiness
+import ru.oneklass.products.feature.orders.impl.data.dto.SaleorOrderDto
+import ru.oneklass.products.feature.orders.impl.data.ordersTestJson
+import ru.oneklass.products.feature.orders.impl.data.sampleOrderJson
+
+class SaleorOrderMapperTest {
+    private val buyerId = UserId("buyer-1")
+
+    @Test
+    fun `when paid unfulfilled pickup order is mapped then payment assembly and pickup readiness stay separate`() {
+        val dto = ordersTestJson.decodeFromString(
+            SaleorOrderDto.serializer(),
+            sampleOrderJson(
+                id = "ord-paid",
+                status = "UNFULFILLED",
+                paymentStatus = "FULLY_CHARGED",
+                isPaid = true,
+                isPickup = true
+            )
+        )
+
+        val details = SaleorOrderMapper.mapOrderDetails(dto, expectedOrderId = "ord-paid", expectedOwnerId = buyerId)
+        val usd = CurrencyCode("USD")
+
+        assertEquals(OrderStatus.Placed, details.summary.status)
+        assertEquals(OrderPaymentState.PAID, details.payment.state)
+        assertTrue(details.payment.isPaid)
+        assertEquals(OrderAssemblyState.NOT_STARTED, details.assembly.state)
+        assertEquals(OrderPickupReadiness.NOT_READY, details.pickupReadiness)
+        assertFalse(details.summary.status.allowsPickupCodeDisplay)
+
+        assertEquals(Money.ofMinor(1250L, usd), details.total)
+        assertEquals(Money.ofMinor(1050L, usd), details.subtotal)
+        assertEquals(Money.ofMinor(200L, usd), details.shippingPrice)
+        assertEquals(Money.ofMinor(-150L, usd), details.payment.totalBalance)
+        assertEquals("FRESH10", details.voucherCode)
+        assertEquals("Ring bell", details.customerNote)
+        assertEquals(1, details.lines.size)
+        assertEquals(2, details.lines.single().orderedQuantity)
+        assertEquals(1, details.lines.single().fulfilledQuantity)
+    }
+
+    @Test
+    fun `when order status is unknown or future value then mapper returns Unknown without crashing`() {
+        val dto = ordersTestJson.decodeFromString(
+            SaleorOrderDto.serializer(),
+            sampleOrderJson(
+                id = "ord-unknown",
+                status = "FUTURE_CUSTOM_WORKFLOW",
+                paymentStatus = "PENDING",
+                isPaid = false,
+                isPickup = true
+            )
+        )
+
+        val details = SaleorOrderMapper.mapOrderDetails(dto, expectedOrderId = "ord-unknown", expectedOwnerId = buyerId)
+
+        assertEquals(OrderStatus.Unknown("FUTURE_CUSTOM_WORKFLOW"), details.summary.status)
+        assertFalse(details.summary.status.isKnown)
+        assertEquals(OrderPaymentState.PENDING, details.payment.state)
+        assertEquals(OrderAssemblyState.UNKNOWN, details.assembly.state)
+        assertEquals(OrderPickupReadiness.UNKNOWN, details.pickupReadiness)
+    }
+
+    @Test
+    fun `when pickup has explicit ready marker vs delivery fulfilled then pickup readiness differs accurately`() {
+        val readyPickupDto = ordersTestJson.decodeFromString(
+            SaleorOrderDto.serializer(),
+            sampleOrderJson(
+                id = "ord-ready",
+                status = "FULFILLED",
+                isPickup = true,
+                metadataJson = """{ "key": "oneklass_pickup_ready", "value": "true" }"""
+            )
+        )
+        val readyPickup = SaleorOrderMapper.mapOrderDetails(readyPickupDto, "ord-ready", buyerId)
+        assertEquals(OrderStatus.Ready, readyPickup.summary.status)
+        assertEquals(OrderAssemblyState.COMPLETED, readyPickup.assembly.state)
+        assertEquals(OrderPickupReadiness.READY_FOR_PICKUP, readyPickup.pickupReadiness)
+        assertTrue(readyPickup.summary.status.allowsPickupCodeDisplay)
+
+        val deliveryDto = ordersTestJson.decodeFromString(
+            SaleorOrderDto.serializer(),
+            sampleOrderJson(
+                id = "ord-del",
+                status = "FULFILLED",
+                isPickup = false,
+                fulfillmentsJson = """{ "id": "f-1", "status": "FULFILLED", "trackingNumber": "TRK-99" }"""
+            )
+        )
+        val delivery = SaleorOrderMapper.mapOrderDetails(deliveryDto, "ord-del", buyerId)
+        assertEquals(FulfillmentType.DELIVERY, delivery.summary.fulfillment)
+        assertEquals(OrderStatus.Delivered, delivery.summary.status)
+        assertEquals(OrderPickupReadiness.NOT_APPLICABLE, delivery.pickupReadiness)
+        assertEquals(listOf("TRK-99"), delivery.delivery.trackingNumbers)
+        assertEquals("Kazan, Lenina 10, Apt 4", delivery.delivery.shippingAddressSummary)
+    }
+}
