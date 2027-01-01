@@ -24,6 +24,12 @@ android {
 
 dependencies {
     implementation(projects.core.designsystem)
+    implementation(projects.core.model)
+    implementation(projects.feature.catalog.api)
+    implementation(projects.feature.cart.api)
+    implementation(projects.feature.orders.api)
+    implementation(projects.feature.picking.api)
+    implementation(projects.feature.stock.api)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
