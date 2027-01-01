@@ -10,24 +10,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import ru.oneklass.products.core.model.FulfillmentType
-import ru.oneklass.products.feature.cart.api.CartNavKey
-import ru.oneklass.products.feature.cart.impl.DefaultCartFeatureEntry
-import ru.oneklass.products.feature.catalog.api.CatalogNavKey
-import ru.oneklass.products.feature.catalog.impl.DefaultCatalogFeatureEntry
-import ru.oneklass.products.feature.orders.api.OrdersNavKey
-import ru.oneklass.products.feature.orders.impl.DefaultOrdersFeatureEntry
-import ru.oneklass.products.feature.picking.api.PickingNavKey
-import ru.oneklass.products.feature.picking.impl.DefaultPickingFeatureEntry
-import ru.oneklass.products.feature.stock.api.StockNavKey
-import ru.oneklass.products.feature.stock.impl.DefaultStockFeatureEntry
+import ru.oneklass.products.feature.cart.api.navigation.CartNavKey
+import ru.oneklass.products.feature.cart.impl.navigation.CartFeatureEntryImpl
+import ru.oneklass.products.feature.catalog.api.navigation.CatalogNavKey
+import ru.oneklass.products.feature.catalog.impl.navigation.CatalogFeatureEntryImpl
+import ru.oneklass.products.feature.orders.api.navigation.OrdersNavKey
+import ru.oneklass.products.feature.orders.impl.navigation.OrdersFeatureEntryImpl
+import ru.oneklass.products.feature.picking.api.navigation.PickingNavKey
+import ru.oneklass.products.feature.picking.impl.navigation.PickingFeatureEntryImpl
+import ru.oneklass.products.feature.stock.api.navigation.StockNavKey
+import ru.oneklass.products.feature.stock.impl.navigation.StockFeatureEntryImpl
 
 class FeatureNavigationTest {
     private val provider = entryProvider<NavKey> {
-        DefaultCatalogFeatureEntry({}, {}).register(this)
-        DefaultCartFeatureEntry({ null }, {}, {}, {}).register(this)
-        DefaultOrdersFeatureEntry({ null }, {}, {}, {}).register(this)
-        DefaultPickingFeatureEntry({ null }, {}, {}, {}).register(this)
-        DefaultStockFeatureEntry({ null }, {}, {}, {}).register(this)
+        CatalogFeatureEntryImpl({}, {}).register(this)
+        CartFeatureEntryImpl({ null }, {}, {}, {}).register(this)
+        OrdersFeatureEntryImpl({ null }, {}, {}, {}).register(this)
+        PickingFeatureEntryImpl({ null }, {}, {}, {}).register(this)
+        StockFeatureEntryImpl({ null }, {}, {}, {}).register(this)
     }
 
     @Test

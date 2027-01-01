@@ -4,13 +4,14 @@ import kotlin.system.exitProcess
 import kotlinx.coroutines.runBlocking
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.Money
-import ru.oneklass.products.core.network.SaleorNetworkConfig
-import ru.oneklass.products.core.network.createSaleorGraphQlClient
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogPageRequest
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariantSelection
+import ru.oneklass.products.core.network.client.SaleorNetworkConfig
+import ru.oneklass.products.core.network.client.createSaleorGraphQlClient
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageRequest
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariantSelection
+import ru.oneklass.products.feature.catalog.impl.data.repository.CatalogRepositoryImpl
 
 internal object CatalogSaleorLiveCheck {
     private const val DEFAULT_ENDPOINT_URL = "https://store-bmtvxslx.eu.saleor.cloud/graphql/"
@@ -32,7 +33,7 @@ internal object CatalogSaleorLiveCheck {
         val outcome = runCatching {
             runBlocking {
                 createSaleorGraphQlClient(config = SaleorNetworkConfig(endpointUrl = endpointUrl)).use { client ->
-                    val repository = SaleorCatalogRepository(client = client, cacheStore = cacheStore)
+                    val repository = CatalogRepositoryImpl(client = client, cacheStore = cacheStore)
                     val usdMatch = verifyChannel(
                         repository = repository,
                         channelSlug = PRIMARY_CHANNEL,
@@ -60,7 +61,7 @@ internal object CatalogSaleorLiveCheck {
     }
 
     private suspend fun verifyChannel(
-        repository: SaleorCatalogRepository,
+        repository: CatalogRepositoryImpl,
         channelSlug: String,
         expectedPrice: Money
     ): String {
@@ -98,7 +99,7 @@ internal object CatalogSaleorLiveCheck {
             "stock=${variant.stockState}"
     }
 
-    private suspend fun findTargetProduct(repository: SaleorCatalogRepository, channelSlug: String): CatalogProduct {
+    private suspend fun findTargetProduct(repository: CatalogRepositoryImpl, channelSlug: String): CatalogProduct {
         var pageIndex = 0
         var afterCursor: String? = null
         while (pageIndex < MAX_PAGES) {
@@ -122,7 +123,7 @@ internal object CatalogSaleorLiveCheck {
         error("[$channelSlug] Target product $TARGET_PRODUCT_ID not found within $MAX_PAGES pages")
     }
 
-    private suspend fun verifySearch(repository: SaleorCatalogRepository, channelSlug: String): String {
+    private suspend fun verifySearch(repository: CatalogRepositoryImpl, channelSlug: String): String {
         val page = repository.getPage(
             accessScope = null,
             request = CatalogPageRequest(channelSlug = channelSlug, query = TARGET_PRODUCT_NAME)

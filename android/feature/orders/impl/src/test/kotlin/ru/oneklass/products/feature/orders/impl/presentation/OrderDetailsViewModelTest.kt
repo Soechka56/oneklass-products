@@ -20,9 +20,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.oneklass.products.core.common.AnalyticsScreen
-import ru.oneklass.products.core.common.AnalyticsTracker
-import ru.oneklass.products.core.common.SessionReader
+import ru.oneklass.products.core.common.analytics.AnalyticsScreen
+import ru.oneklass.products.core.common.analytics.AnalyticsTracker
+import ru.oneklass.products.core.common.session.SessionReader
 import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.FulfillmentType
@@ -32,9 +32,9 @@ import ru.oneklass.products.core.model.SessionGeneration
 import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserId
 import ru.oneklass.products.core.model.UserRole
-import ru.oneklass.products.feature.orders.api.OrderReader
-import ru.oneklass.products.feature.orders.api.OrderSummary
-import ru.oneklass.products.feature.orders.impl.domain.GetOrderUseCase
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderReader
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
+import ru.oneklass.products.feature.orders.impl.domain.usecase.GetOrderUseCaseImpl
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OrderDetailsViewModelTest {
@@ -400,7 +400,7 @@ class OrderDetailsViewModelTest {
             orderId = orderId,
             session = session,
             analytics = AnalyticsTracker { opened.add(it) },
-            order = GetOrderUseCase(session, reader)
+            order = GetOrderUseCaseImpl(session, reader)
         )
     }
 }

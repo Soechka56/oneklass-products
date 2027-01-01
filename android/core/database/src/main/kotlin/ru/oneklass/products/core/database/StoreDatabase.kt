@@ -4,6 +4,11 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import ru.oneklass.products.core.database.dao.CatalogCacheDao
+import ru.oneklass.products.core.database.entity.CatalogPageEntryEntity
+import ru.oneklass.products.core.database.entity.CatalogProductEntity
+import ru.oneklass.products.core.database.entity.CatalogScopeMetaEntity
+import ru.oneklass.products.core.database.entity.CatalogVariantEntity
 
 @Database(
     entities = [

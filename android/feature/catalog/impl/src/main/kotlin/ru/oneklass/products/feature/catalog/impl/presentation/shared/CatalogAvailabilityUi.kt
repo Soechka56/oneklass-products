@@ -9,8 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import ru.oneklass.products.core.designsystem.R as DsR
-import ru.oneklass.products.core.designsystem.StoreBadge
-import ru.oneklass.products.core.designsystem.StoreBadgeTone
+import ru.oneklass.products.core.designsystem.components.StoreBadge
+import ru.oneklass.products.core.designsystem.components.StoreBadgeTone
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.feature.catalog.impl.R
 

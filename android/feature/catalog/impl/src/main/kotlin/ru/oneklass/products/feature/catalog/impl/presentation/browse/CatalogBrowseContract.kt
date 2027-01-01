@@ -3,16 +3,16 @@ package ru.oneklass.products.feature.catalog.impl.presentation.browse
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ru.oneklass.products.core.common.UiIntent
-import ru.oneklass.products.core.common.UiState
-import ru.oneklass.products.core.designsystem.WindowLayout
-import ru.oneklass.products.core.designsystem.windowLayoutFor
+import ru.oneklass.products.core.common.mvi.UiIntent
+import ru.oneklass.products.core.common.mvi.UiState
+import ru.oneklass.products.core.designsystem.layout.WindowLayout
+import ru.oneklass.products.core.designsystem.layout.windowLayoutFor
 import ru.oneklass.products.core.model.FulfillmentType
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariantSelection
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariantSelection
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogDisplayAvailability
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.resolveCatalogProductAvailability
 
@@ -181,8 +181,9 @@ private fun resolveSingleVariantAction(
 ): CatalogTileActionState.SingleVariantQuantity {
     val currentQty = (cartQuantitiesByVariantId[variant.variantId] ?: 0).coerceAtLeast(0)
     val isPending = variant.variantId in pendingVariantIds
-    val atStockLimit = variant.stockState is CatalogStockState.InStock &&
-        currentQty >= variant.stockState.quantity
+    val stockState = variant.stockState
+    val atStockLimit = stockState is CatalogStockState.InStock &&
+        currentQty >= stockState.quantity
     val availability = resolveCatalogProductAvailability(
         product = product,
         effectiveVariant = variant,

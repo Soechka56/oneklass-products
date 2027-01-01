@@ -48,8 +48,8 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import ru.oneklass.products.core.designsystem.Panel
 import ru.oneklass.products.core.designsystem.R as DsR
+import ru.oneklass.products.core.designsystem.components.Panel
 import ru.oneklass.products.core.designsystem.theme.StoreType
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.feature.catalog.impl.R

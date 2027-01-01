@@ -29,19 +29,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import ru.oneklass.products.core.designsystem.GroupTitle
-import ru.oneklass.products.core.designsystem.Hint
-import ru.oneklass.products.core.designsystem.MoneyFormatter
 import ru.oneklass.products.core.designsystem.R as DsR
+import ru.oneklass.products.core.designsystem.components.GroupTitle
+import ru.oneklass.products.core.designsystem.components.Hint
+import ru.oneklass.products.core.designsystem.format.MoneyFormatter
 import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.designsystem.theme.StoreType
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
 import ru.oneklass.products.feature.catalog.impl.R
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.CatalogDisplayAvailability
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.catalogAvailabilityColor
 import ru.oneklass.products.feature.catalog.impl.presentation.shared.catalogAvailabilityLabel

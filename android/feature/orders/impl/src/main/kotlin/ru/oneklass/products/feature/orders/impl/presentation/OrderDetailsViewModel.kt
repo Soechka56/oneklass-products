@@ -1,11 +1,11 @@
 package ru.oneklass.products.feature.orders.impl.presentation
 
-import ru.oneklass.products.core.common.AnalyticsScreen
-import ru.oneklass.products.core.common.AnalyticsTracker
-import ru.oneklass.products.core.common.SessionReader
+import ru.oneklass.products.core.common.analytics.AnalyticsScreen
+import ru.oneklass.products.core.common.analytics.AnalyticsTracker
+import ru.oneklass.products.core.common.session.SessionReader
 import ru.oneklass.products.core.model.AccessScope
-import ru.oneklass.products.feature.orders.api.OrderSummary
-import ru.oneklass.products.feature.orders.impl.domain.GetOrderUseCase
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderUseCase
 
 internal class OrderDetailsViewModel(
     private val origin: AccessScope,

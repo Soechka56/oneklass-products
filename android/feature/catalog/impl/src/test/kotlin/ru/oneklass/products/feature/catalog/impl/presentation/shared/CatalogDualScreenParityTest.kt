@@ -7,10 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.Money
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogAvailability
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogProduct
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogStockState
-import ru.oneklass.products.feature.catalog.impl.domain.CatalogVariant
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.CatalogTileActionState
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.resolveTileActionState
 import ru.oneklass.products.feature.catalog.impl.presentation.product.DockDisabledReason
