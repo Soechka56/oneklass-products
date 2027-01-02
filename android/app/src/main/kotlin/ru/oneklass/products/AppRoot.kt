@@ -8,11 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -32,16 +35,23 @@ import ru.oneklass.products.account.AccountUiState
 import ru.oneklass.products.account.SignInRoute
 import ru.oneklass.products.core.designsystem.theme.OneKlassTheme
 import ru.oneklass.products.core.model.AccessScope
-import ru.oneklass.products.core.model.FulfillmentType
+import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserRole
-import ru.oneklass.products.feature.cart.api.navigation.CartNavKey
 import ru.oneklass.products.feature.cart.impl.navigation.CartFeatureEntryImpl
-import ru.oneklass.products.feature.catalog.api.navigation.CatalogNavKey
 import ru.oneklass.products.feature.catalog.impl.navigation.CatalogFeatureEntryImpl
+import ru.oneklass.products.feature.orders.impl.navigation.OrdersFeatureEntryImpl
+import ru.oneklass.products.feature.picking.impl.navigation.PickingFeatureEntryImpl
+import ru.oneklass.products.feature.stock.impl.navigation.StockFeatureEntryImpl
 
 internal enum class CustomerTab {
     CATALOG,
-    CART
+    CART,
+    ORDERS
+}
+
+internal enum class EmployeeTab {
+    QUEUE,
+    STOCK
 }
 
 @Serializable
@@ -64,6 +74,7 @@ internal fun AppRoot(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         }
     } else {
         val cartCount = if (access?.role == UserRole.CUSTOMER) cartSnapshot.totalQuantity else 0
+        val sessionViewModelStore = session.viewModelStoreFor(access?.generation, access?.role)
         // При смене пользователя старые экраны и их ViewModel не должны оставаться в истории.
         key(access?.generation, access?.role) {
             StoreNavigation(
@@ -72,6 +83,7 @@ internal fun AppRoot(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
                 mode = mode,
                 isSigningOut = signingOut,
                 errorMessage = sessionError?.let { stringResource(mapSessionErrorMessageRes(it)) },
+                sessionViewModelStore = sessionViewModelStore,
                 onSelect = onSelect,
                 onLogout = session::logout
             )
@@ -86,27 +98,47 @@ private fun StoreNavigation(
     mode: ThemeMode,
     isSigningOut: Boolean,
     errorMessage: String?,
+    sessionViewModelStore: ViewModelStore,
     onSelect: (ThemeMode) -> Unit,
     onLogout: () -> Unit
 ) {
     val role = access?.role
     val customerArea = role != UserRole.EMPLOYEE
-    val stack = rememberNavBackStack(if (customerArea) CatalogNavKey.Root else Profile)
+    val stack = rememberNavBackStack(resolveStartDestination(access))
+    val sessionStoreOwner = remember(sessionViewModelStore) {
+        object : ViewModelStoreOwner {
+            override val viewModelStore: ViewModelStore = sessionViewModelStore
+        }
+    }
     val back: () -> Unit = { popBack(stack) }
-    val openSignIn: () -> Unit = { openSignInRoute(stack, role) }
     // Navigation 3 кэширует NavEntry по ключу, поэтому динамические значения читаем через State внутри entry.
     val accessState = rememberUpdatedState(access)
     val cartCountState = rememberUpdatedState(cartCount)
     val modeState = rememberUpdatedState(mode)
     val signingOutState = rememberUpdatedState(isSigningOut)
     val errorState = rememberUpdatedState(errorMessage)
+    val canGoBackState = rememberUpdatedState(stack.size > 1)
+    val openSignIn: () -> Unit = { openSignInRoute(stack, accessState.value?.role) }
+    val renderProfile: @Composable () -> Unit = {
+        ProfileEntry(
+            role = accessState.value?.role,
+            mode = modeState.value,
+            isSigningOut = signingOutState.value,
+            showBack = canGoBackState.value,
+            errorMessage = errorState.value,
+            onSelect = onSelect,
+            onBack = back,
+            onOpenSignIn = openSignIn,
+            onLogout = onLogout
+        )
+    }
 
     NavDisplay(
         backStack = stack,
         onBack = back,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator()
+            rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner = sessionStoreOwner)
         ),
         entryProvider = entryProvider {
             if (customerArea) {
@@ -117,20 +149,15 @@ private fun StoreNavigation(
                     onBack = back,
                     onSignIn = openSignIn
                 )
-            }
-            entry<Profile> {
-                ProfileEntry(
-                    role = role,
-                    mode = modeState.value,
-                    isSigningOut = signingOutState.value,
-                    showBack = customerArea,
-                    errorMessage = errorState.value,
-                    onSelect = onSelect,
+            } else {
+                registerEmployeeEntries(
+                    stack = stack,
+                    accessState = accessState,
                     onBack = back,
-                    onOpenSignIn = openSignIn,
-                    onLogout = onLogout
+                    deniedProfile = renderProfile
                 )
             }
+            entry<Profile> { renderProfile() }
             if (role == null) {
                 entry<SignIn> { SignInRoute(onBack = back) }
             }
@@ -146,12 +173,15 @@ private fun EntryProviderScope<NavKey>.registerCustomerEntries(
     onSignIn: () -> Unit
 ) {
     val openProfile: () -> Unit = { openProfileRoute(stack) }
+    val openCart: () -> Unit = { openCartRoute(stack, accessState.value, onSignIn) }
+    val openOrders: () -> Unit = { openOrdersHistoryRoute(stack, accessState.value, onSignIn) }
     CatalogFeatureEntryImpl(
         catalog = {
             CatalogRoute(
                 cartCount = cartCountState.value,
                 onProduct = { id -> openProductRoute(stack, id) },
-                onCart = { openCartRoute(stack, accessState.value, onSignIn) },
+                onCart = openCart,
+                onOrders = openOrders,
                 onProfile = openProfile,
                 onSignIn = onSignIn
             )
@@ -167,6 +197,7 @@ private fun EntryProviderScope<NavKey>.registerCustomerEntries(
             CartTabRoute(
                 cartCount = cartCountState.value,
                 onOpenCatalog = { returnToCatalogRoot(stack) },
+                onOpenOrders = openOrders,
                 onOpenProfile = openProfile,
                 onOpenCheckout = { fulfillment -> openCheckoutRoute(stack, accessState.value, fulfillment, onSignIn) }
             )
@@ -175,61 +206,93 @@ private fun EntryProviderScope<NavKey>.registerCustomerEntries(
             CheckoutRoute(
                 initialFulfillment = key.fulfillment,
                 onBack = onBack,
-                onOpenProfile = openProfile
+                onOpenProfile = openProfile,
+                onOpenConfirmedOrder = { orderId -> openConfirmedOrderRoute(stack, accessState.value, orderId) }
             )
+        }
+    ).register(this)
+    OrdersFeatureEntryImpl(
+        access = { accessState.value },
+        denied = { SignInRoute(onBack = onBack) },
+        history = {
+            val scope = accessState.value
+            if (scope != null) {
+                OrderHistoryTabRoute(
+                    origin = scope,
+                    cartCount = cartCountState.value,
+                    onOpenCatalog = { returnToCatalogRoot(stack) },
+                    onOpenCart = openCart,
+                    onOpenProfile = openProfile,
+                    onOpenOrder = { orderId -> openOrderDetailsRoute(stack, accessState.value, orderId) }
+                )
+            } else {
+                SignInRoute(onBack = onBack)
+            }
+        },
+        details = { key ->
+            val scope = accessState.value
+            if (scope != null) {
+                OrderDetailsAppRoute(
+                    origin = scope,
+                    orderId = key.orderId,
+                    onBack = onBack
+                )
+            } else {
+                SignInRoute(onBack = onBack)
+            }
         }
     ).register(this)
 }
 
-internal fun popBack(stack: NavBackStack<NavKey>) {
-    if (stack.size > 1) stack.removeAt(stack.lastIndex)
-}
-
-internal fun openSignInRoute(stack: NavBackStack<NavKey>, role: UserRole?) {
-    if (role == null && stack.last() != SignIn) stack.add(SignIn)
-}
-
-internal fun openProfileRoute(stack: NavBackStack<NavKey>) {
-    if (stack.last() != Profile) stack.add(Profile)
-}
-
-internal fun openProductRoute(stack: NavBackStack<NavKey>, productId: String) {
-    if (stack.last() == CatalogNavKey.Root) stack.add(CatalogNavKey.Product(productId))
-}
-
-internal fun returnToCatalogRoot(stack: NavBackStack<NavKey>) {
-    while (stack.size > 1 && stack.last() != CatalogNavKey.Root) {
-        stack.removeAt(stack.lastIndex)
-    }
-}
-
-internal fun openCartRoute(stack: NavBackStack<NavKey>, access: AccessScope?, onSignIn: () -> Unit) {
-    if (!CartNavKey.Root.canOpen(access)) {
-        onSignIn()
-        return
-    }
-    val existingIndex = stack.indexOf(CartNavKey.Root)
-    if (existingIndex >= 0) {
-        while (stack.lastIndex > existingIndex) stack.removeAt(stack.lastIndex)
-    } else {
-        stack.add(CartNavKey.Root)
-    }
-}
-
-internal fun openCheckoutRoute(
+private fun EntryProviderScope<NavKey>.registerEmployeeEntries(
     stack: NavBackStack<NavKey>,
-    access: AccessScope?,
-    fulfillment: FulfillmentType,
-    onSignIn: () -> Unit
+    accessState: State<AccessScope?>,
+    onBack: () -> Unit,
+    deniedProfile: @Composable () -> Unit
 ) {
-    val key = CartNavKey.Checkout(fulfillment)
-    if (!key.canOpen(access)) {
-        onSignIn()
-        return
-    }
-    if (stack.last() !is CartNavKey.Checkout) {
-        stack.add(key)
-    }
+    val openProfile: () -> Unit = { openProfileRoute(stack) }
+    PickingFeatureEntryImpl(
+        access = { accessState.value },
+        denied = deniedProfile,
+        queue = { key ->
+            PickingQueueTabRoute(
+                storeId = StoreId(key.storeId),
+                onOpenTask = { storeId, orderId ->
+                    openPickingTaskRoute(stack, accessState.value, storeId, orderId)
+                },
+                onOpenStock = { openStockInventoryRoute(stack, accessState.value) },
+                onOpenProfile = openProfile
+            )
+        },
+        task = { key ->
+            PickingTaskAppRoute(
+                storeId = StoreId(key.storeId),
+                orderId = key.taskId,
+                onBack = onBack
+            )
+        }
+    ).register(this)
+    StockFeatureEntryImpl(
+        access = { accessState.value },
+        denied = deniedProfile,
+        inventory = { key ->
+            StockTabRoute(
+                storeId = StoreId(key.storeId),
+                onOpenPosition = { storeId, variantId ->
+                    openStockPositionRoute(stack, accessState.value, storeId, variantId)
+                },
+                onOpenQueue = { openPickingQueueRoute(stack, accessState.value) },
+                onOpenProfile = openProfile
+            )
+        },
+        position = { key ->
+            StockPositionAppRoute(
+                storeId = StoreId(key.storeId),
+                variantId = key.variantId,
+                onBack = onBack
+            )
+        }
+    ).register(this)
 }
 
 @Composable

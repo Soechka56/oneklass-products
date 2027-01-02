@@ -30,6 +30,7 @@ import ru.oneklass.products.feature.cart.impl.presentation.checkout.CheckoutView
 internal fun CartTabRoute(
     cartCount: Int,
     onOpenCatalog: () -> Unit,
+    onOpenOrders: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenCheckout: (FulfillmentType) -> Unit
 ) {
@@ -37,7 +38,11 @@ internal fun CartTabRoute(
         selectedTab = CustomerTab.CART,
         cartCount = cartCount,
         onSelectTab = { tab ->
-            if (tab == CustomerTab.CATALOG) onOpenCatalog()
+            when (tab) {
+                CustomerTab.CATALOG -> onOpenCatalog()
+                CustomerTab.CART -> Unit
+                CustomerTab.ORDERS -> onOpenOrders()
+            }
         },
         onProfile = onOpenProfile
     ) {
@@ -51,7 +56,12 @@ internal fun CartTabRoute(
 }
 
 @Composable
-internal fun CheckoutRoute(initialFulfillment: FulfillmentType, onBack: () -> Unit, onOpenProfile: () -> Unit) {
+internal fun CheckoutRoute(
+    initialFulfillment: FulfillmentType,
+    onBack: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenConfirmedOrder: (String) -> Unit
+) {
     val model = koinViewModel<CheckoutViewModel>()
     val cartRepository = koinInject<CartRepository>()
     val scope = rememberCoroutineScope()
@@ -68,7 +78,10 @@ internal fun CheckoutRoute(initialFulfillment: FulfillmentType, onBack: () -> Un
     CollectCheckoutEffects(model.effects) { effect ->
         when (effect) {
             CheckoutEffect.ReturnToCart -> returnToCart()
-            is CheckoutEffect.OpenConfirmedOrder -> returnToCart()
+            is CheckoutEffect.OpenConfirmedOrder -> {
+                scope.launch(Dispatchers.IO) { cartRepository.sync() }
+                onOpenConfirmedOrder(effect.orderId)
+            }
         }
     }
 

@@ -18,7 +18,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -266,6 +268,39 @@ class AppSessionViewModelTest {
             assertEquals(logoutError, model.sessionError.value)
             assertEquals(1, cart.syncCalls)
         }
+
+    @Test
+    fun `when session generation or role changes then session ViewModelStore clears and isolates models`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val session = FakeSessionStore(restoreHandler = { SessionResult.Success(null) })
+        val cart = FakeCartRepository()
+
+        val model = createViewModel(session, cart, dispatcher)
+        advanceUntilIdle()
+
+        val guestStore = model.viewModelStoreFor(null, null)
+        assertSame(guestStore, model.viewModelStoreFor(null, null))
+
+        var clearedGuestVm = false
+        val probeFactory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = object : ViewModel() {
+                override fun onCleared() {
+                    clearedGuestVm = true
+                }
+            } as T
+        }
+        ViewModelProvider(guestStore, probeFactory)["guest_probe", ViewModel::class.java]
+
+        val buyerStore = model.viewModelStoreFor(buyerA.generation, buyerA.role)
+        assertTrue(clearedGuestVm)
+        assertNotSame(guestStore, buyerStore)
+        assertSame(buyerStore, model.viewModelStoreFor(buyerA.generation, buyerA.role))
+
+        val employeeStore = model.viewModelStoreFor(employee.generation, employee.role)
+        assertNotSame(buyerStore, employeeStore)
+    }
 
     private fun createViewModel(
         session: SessionStore,

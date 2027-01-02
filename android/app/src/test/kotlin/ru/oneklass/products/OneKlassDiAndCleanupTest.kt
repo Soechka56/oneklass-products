@@ -77,6 +77,7 @@ import ru.oneklass.products.feature.cart.impl.presentation.basket.CartViewModel
 import ru.oneklass.products.feature.cart.impl.presentation.checkout.CheckoutViewModel
 import ru.oneklass.products.feature.catalog.api.domain.repository.CatalogRepository
 import ru.oneklass.products.feature.catalog.api.domain.repository.ProductDetailsRepository
+import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogCategoriesUseCase
 import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogProductsUseCase
 import ru.oneklass.products.feature.catalog.api.domain.usecase.GetProductDetailsUseCase
 import ru.oneklass.products.feature.catalog.api.navigation.CatalogNavKey
@@ -85,9 +86,37 @@ import ru.oneklass.products.feature.catalog.impl.di.catalogDomainModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogPresentationModule
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.CatalogBrowseViewModel
 import ru.oneklass.products.feature.catalog.impl.presentation.product.ProductDetailsViewModel
+import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
+import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryPage
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderReader
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderRepository
+import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetCustomerOrderDetailsUseCase
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryPageUseCase
 import ru.oneklass.products.feature.orders.api.navigation.OrdersNavKey
+import ru.oneklass.products.feature.orders.impl.di.ordersDataModule
+import ru.oneklass.products.feature.orders.impl.di.ordersDomainModule
+import ru.oneklass.products.feature.orders.impl.di.ordersPresentationModule
+import ru.oneklass.products.feature.picking.api.domain.model.PickingOrderDetails
+import ru.oneklass.products.feature.picking.api.domain.model.PickingQueuePage
+import ru.oneklass.products.feature.picking.api.domain.repository.PickingRepository
+import ru.oneklass.products.feature.picking.api.domain.usecase.GetPickingQueueUseCase
+import ru.oneklass.products.feature.picking.api.domain.usecase.GetPickingTaskDetailsUseCase
 import ru.oneklass.products.feature.picking.api.navigation.PickingNavKey
+import ru.oneklass.products.feature.picking.impl.di.pickingDataModule
+import ru.oneklass.products.feature.picking.impl.di.pickingDomainModule
+import ru.oneklass.products.feature.picking.impl.di.pickingPresentationModule
+import ru.oneklass.products.feature.picking.impl.presentation.assembly.PickingQueueViewModel
+import ru.oneklass.products.feature.picking.impl.presentation.assembly.PickingTaskViewModel
+import ru.oneklass.products.feature.stock.api.domain.model.StockInventoryPage
+import ru.oneklass.products.feature.stock.api.domain.model.StockPosition
+import ru.oneklass.products.feature.stock.api.domain.repository.StockRepository
+import ru.oneklass.products.feature.stock.api.domain.usecase.GetStockPositionUseCase
+import ru.oneklass.products.feature.stock.api.domain.usecase.GetStoreStockUseCase
 import ru.oneklass.products.feature.stock.api.navigation.StockNavKey
+import ru.oneklass.products.feature.stock.impl.di.stockDataModule
+import ru.oneklass.products.feature.stock.impl.di.stockDomainModule
+import ru.oneklass.products.feature.stock.impl.di.stockPresentationModule
 import ru.oneklass.products.navigation.SessionNavigation
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,7 +137,7 @@ class OneKlassDiAndCleanupTest {
     }
 
     @Test
-    fun `when app Koin modules load then session cart checkout and catalog bindings resolve cleanly`() {
+    fun `when app Koin modules load then all five feature bindings resolve cleanly`() {
         val registeredModules = appKoinModules()
         assertEquals(
             listOf(
@@ -122,7 +151,16 @@ class OneKlassDiAndCleanupTest {
                 checkoutDataModule,
                 catalogDataModule,
                 catalogDomainModule,
-                catalogPresentationModule
+                catalogPresentationModule,
+                ordersDataModule,
+                ordersDomainModule,
+                ordersPresentationModule,
+                pickingDataModule,
+                pickingDomainModule,
+                pickingPresentationModule,
+                stockDataModule,
+                stockDomainModule,
+                stockPresentationModule
             ),
             registeredModules
         )
@@ -138,52 +176,66 @@ class OneKlassDiAndCleanupTest {
         }
         try {
             val koin = app.koin
-            val config = koin.get<SaleorNetworkConfig>()
             val client = koin.get<SaleorGraphQlClient>()
-            val authApi = koin.get<SaleorAuthApi>()
-            val tokenHolder = koin.get<SessionTokenHolder>()
-            val tokenProvider = koin.get<SaleorTokenProvider>()
-            val sessionStore = koin.get<SessionStore>()
-            val sessionReader = koin.get<SessionReader>()
-            val cartRepository = koin.get<CartRepository>()
-            val cartReader = koin.get<CartReader>()
-            val cartActions = koin.get<CartActions>()
-            val setCartQuantity = koin.get<SetCartQuantityUseCase>()
-            val clearCart = koin.get<ClearCartUseCase>()
-            val checkoutRepository = koin.get<CheckoutRepository>()
-            val catalogRepository = koin.get<CatalogRepository>()
-            val productDetailsRepository = koin.get<ProductDetailsRepository>()
-            val getCatalogProducts = koin.get<GetCatalogProductsUseCase>()
-            val getProductDetails = koin.get<GetProductDetailsUseCase>()
-            val analytics = koin.get<AnalyticsTracker>()
-            val cleanups = koin.getAll<SessionCleanup>()
-
-            assertTrue(config.endpointUrl.startsWith("https://"))
-            assertSame(tokenHolder, tokenProvider)
-            assertSame(sessionStore, sessionReader)
-            assertSame(cartRepository, cartReader)
-            assertSame(cartRepository, cartActions)
-            assertNotNull(authApi)
-            assertNotNull(setCartQuantity)
-            assertNotNull(clearCart)
-            assertNotNull(checkoutRepository)
-            assertNotNull(catalogRepository)
-            assertNotNull(productDetailsRepository)
-            assertNotNull(getCatalogProducts)
-            assertNotNull(getProductDetails)
-            assertNotNull(analytics)
-            assertEquals(1, cleanups.size)
+            assertCoreAndCustomerBindings(koin)
+            assertOrdersPickingStockBindings(koin)
             client.close()
         } finally {
             app.close()
         }
     }
 
+    private fun assertCoreAndCustomerBindings(koin: org.koin.core.Koin) {
+        val config = koin.get<SaleorNetworkConfig>()
+        val tokenHolder = koin.get<SessionTokenHolder>()
+        val tokenProvider = koin.get<SaleorTokenProvider>()
+        val sessionStore = koin.get<SessionStore>()
+        val sessionReader = koin.get<SessionReader>()
+        val cartRepository = koin.get<CartRepository>()
+
+        assertTrue(config.endpointUrl.startsWith("https://"))
+        assertSame(tokenHolder, tokenProvider)
+        assertSame(sessionStore, sessionReader)
+        assertSame(cartRepository, koin.get<CartReader>())
+        assertSame(cartRepository, koin.get<CartActions>())
+        assertNotNull(koin.get<SaleorAuthApi>())
+        assertNotNull(koin.get<SetCartQuantityUseCase>())
+        assertNotNull(koin.get<ClearCartUseCase>())
+        assertNotNull(koin.get<CheckoutRepository>())
+        assertNotNull(koin.get<CatalogRepository>())
+        assertNotNull(koin.get<ProductDetailsRepository>())
+        assertNotNull(koin.get<GetCatalogProductsUseCase>())
+        assertNotNull(koin.get<GetCatalogCategoriesUseCase>())
+        assertNotNull(koin.get<GetProductDetailsUseCase>())
+        assertNotNull(koin.get<AnalyticsTracker>())
+    }
+
+    private fun assertOrdersPickingStockBindings(koin: org.koin.core.Koin) {
+        val orderRepository = koin.get<OrderRepository>()
+        assertSame(orderRepository, koin.get<OrderReader>())
+        assertNotNull(koin.get<GetOrderHistoryPageUseCase>())
+        assertNotNull(koin.get<GetCustomerOrderDetailsUseCase>())
+        assertNotNull(koin.get<PickingRepository>())
+        assertNotNull(koin.get<GetPickingQueueUseCase>())
+        assertNotNull(koin.get<GetPickingTaskDetailsUseCase>())
+        assertNotNull(koin.get<StockRepository>())
+        assertNotNull(koin.get<GetStoreStockUseCase>())
+        assertNotNull(koin.get<GetStockPositionUseCase>())
+        assertEquals(2, koin.getAll<SessionCleanup>().size)
+    }
+
     @Test
-    fun `when ViewModels resolve from app Koin graph then session checkout and catalog models instantiate`() = runTest {
+    fun `when ViewModels resolve from app Koin graph then all five features instantiate`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val trackedScreens = mutableListOf<String>()
+        val buyerScope = AccessScope(
+            userId = UserId("buyer-1"),
+            role = UserRole.CUSTOMER,
+            activeStoreId = defaultStore,
+            allowedStoreIds = setOf(defaultStore),
+            generation = SessionGeneration.INITIAL
+        )
         val app = koinApplication {
             modules(
                 appKoinModules() + module {
@@ -196,35 +248,76 @@ class OneKlassDiAndCleanupTest {
             )
         }
         try {
-            val koin = app.koin
-            val sessionVm = registerInStore("session") { koin.get<AppSessionViewModel>() }
-            val cartVm = registerInStore("cart") { koin.get<CartViewModel>() }
-            val checkoutVm = registerInStore("checkout") { koin.get<CheckoutViewModel>() }
-            val catalogVm = registerInStore("catalog") { koin.get<CatalogBrowseViewModel>() }
-            val productVm = registerInStore("product") {
-                koin.get<ProductDetailsViewModel> { parametersOf("UHJvZHVjdDox") }
-            }
-
-            assertNotNull(sessionVm)
-            assertNotNull(cartVm)
-            assertNotNull(checkoutVm)
-            assertNotNull(catalogVm)
-            assertNotNull(productVm)
+            val models = instantiateAllFeatureViewModels(app.koin, buyerScope)
+            assertEquals(11, models.size)
             assertTrue("cart_basket" in trackedScreens)
             assertTrue("cart_checkout" in trackedScreens)
             assertTrue("catalog_browse" in trackedScreens)
             assertTrue("product_details" in trackedScreens)
+            assertTrue("customer_order_history" in trackedScreens)
+            assertTrue("customer_order_details" in trackedScreens)
+            assertTrue("picking_queue" in trackedScreens)
+            assertTrue("picking_task" in trackedScreens)
+            assertTrue("stock_inventory" in trackedScreens)
         } finally {
             viewModelStore.clear()
             app.close()
         }
     }
 
+    private fun instantiateAllFeatureViewModels(koin: org.koin.core.Koin, buyerScope: AccessScope): List<ViewModel> =
+        listOf(
+            registerInStore("session") { koin.get<AppSessionViewModel>() },
+            registerInStore("cart") { koin.get<CartViewModel>() },
+            registerInStore("checkout") { koin.get<CheckoutViewModel>() },
+            registerInStore("catalog") { koin.get<CatalogBrowseViewModel>() },
+            registerInStore("product") { koin.get<ProductDetailsViewModel> { parametersOf("UHJvZHVjdDox") } },
+            registerInStore("order_history") {
+                resolveInternalViewModel(
+                    koin = koin,
+                    className = "ru.oneklass.products.feature.orders.impl.presentation.customerorders." +
+                        "CustomerOrderHistoryViewModel",
+                    params = { parametersOf(buyerScope) }
+                )
+            },
+            registerInStore("order_details") {
+                resolveInternalViewModel(
+                    koin = koin,
+                    className = "ru.oneklass.products.feature.orders.impl.presentation.customerorders." +
+                        "CustomerOrderDetailsViewModel",
+                    params = { parametersOf(buyerScope, "T3JkZXI6MQ==", true) }
+                )
+            },
+            registerInStore("picking_queue") { koin.get<PickingQueueViewModel> { parametersOf(defaultStore) } },
+            registerInStore("picking_task") {
+                koin.get<PickingTaskViewModel> { parametersOf(defaultStore, "T3JkZXI6MQ==") }
+            },
+            registerInStore("stock_inventory") {
+                resolveInternalViewModel(
+                    koin = koin,
+                    className = "ru.oneklass.products.feature.stock.impl.presentation.inventory." +
+                        "StockInventoryViewModel",
+                    params = { parametersOf(defaultStore) }
+                )
+            },
+            registerInStore("stock_details") {
+                resolveInternalViewModel(
+                    koin = koin,
+                    className = "ru.oneklass.products.feature.stock.impl.presentation.inventory." +
+                        "StockInventoryViewModel",
+                    params = { parametersOf(defaultStore, "VmFyaWFudDox") }
+                )
+            }
+        )
+
     @Test
-    fun `when user logs out or switches account then SessionCleanup clears cart and previous cache`() = runTest {
+    fun `when user logs out or switches account then SessionCleanup clears all five feature caches`() = runTest {
         val cacheStore = RecordingCatalogCacheStore()
         val checkoutIdStore = InMemoryCheckoutIdStore()
         val tokenStorage = InMemorySessionTokenStorage()
+        val ordersSpy = RecordingOrderRepository()
+        val pickingSpy = RecordingPickingRepository()
+        val stockSpy = RecordingStockRepository()
         val buyerA = SaleorServerUser(userId = UserId("buyer-a"), isStaff = false, isActive = true)
         val buyerB = SaleorServerUser(userId = UserId("buyer-b"), isStaff = false, isActive = true)
         val authApi = StubSaleorAuthApi(
@@ -241,6 +334,9 @@ class OneKlassDiAndCleanupTest {
                     single<CatalogCacheStore> { cacheStore }
                     single<SessionTokenStorage> { tokenStorage }
                     single<CheckoutIdStore> { checkoutIdStore }
+                    single<OrderRepository> { ordersSpy }
+                    single<PickingRepository> { pickingSpy }
+                    single<StockRepository> { stockSpy }
                 }
             )
         }
@@ -257,6 +353,13 @@ class OneKlassDiAndCleanupTest {
             assertNull(sessionStore.access.value)
             assertNull(checkoutIdStore.read(scopeKeyA))
             assertEquals(listOf(CatalogCacheAccount.Authenticated(buyerA.userId)), cacheStore.clearedAccounts)
+            assertTrue(ordersSpy.clearCalls >= 1)
+            assertTrue(pickingSpy.clearCalls >= 1)
+            assertTrue(stockSpy.clearCalls >= 1)
+
+            val ordersAfterLogout = ordersSpy.clearCalls
+            val pickingAfterLogout = pickingSpy.clearCalls
+            val stockAfterLogout = stockSpy.clearCalls
 
             val reloginA = sessionStore.login("a@example.invalid", "pass-a", preferredStoreId = defaultStore)
             val scopeA = (reloginA as SessionResult.Success).value
@@ -274,6 +377,9 @@ class OneKlassDiAndCleanupTest {
                 ),
                 cacheStore.clearedAccounts
             )
+            assertTrue(ordersSpy.clearCalls > ordersAfterLogout)
+            assertTrue(pickingSpy.clearCalls > pickingAfterLogout)
+            assertTrue(stockSpy.clearCalls > stockAfterLogout)
         } finally {
             app.close()
         }
@@ -428,6 +534,12 @@ class OneKlassDiAndCleanupTest {
         }
         return ViewModelProvider(viewModelStore, factory)[key, T::class.java]
     }
+
+    private fun resolveInternalViewModel(
+        koin: org.koin.core.Koin,
+        className: String,
+        params: () -> org.koin.core.parameter.ParametersHolder
+    ): ViewModel = koin.get(clazz = Class.forName(className).kotlin, parameters = params)
 }
 
 private object OfflineSaleorGraphQlClient : SaleorGraphQlClient {
@@ -482,4 +594,56 @@ private class StubSaleorAuthApi(private val usersByEmail: Map<String, SaleorServ
         SaleorResult.Failure(SaleorNetworkError.Unauthorized())
 
     override suspend fun logoutAllSessions(): SaleorResult<Unit> = SaleorResult.Success(Unit)
+}
+
+private class RecordingOrderRepository : OrderRepository {
+    var clearCalls: Int = 0
+        private set
+
+    override suspend fun history(): Result<List<OrderSummary>> = Result.success(emptyList())
+
+    override suspend fun historyPage(first: Int, afterCursor: String?): Result<OrderHistoryPage> =
+        Result.failure(UnsupportedOperationException())
+
+    override suspend fun order(orderId: String): Result<OrderSummary> = Result.failure(UnsupportedOperationException())
+
+    override suspend fun orderDetails(orderId: String): Result<CustomerOrderDetails> =
+        Result.failure(UnsupportedOperationException())
+
+    override suspend fun clearCache() {
+        clearCalls += 1
+    }
+}
+
+private class RecordingPickingRepository : PickingRepository {
+    var clearCalls: Int = 0
+        private set
+
+    override suspend fun loadQueue(storeId: StoreId, afterCursor: String?): Result<PickingQueuePage> =
+        Result.failure(UnsupportedOperationException())
+
+    override suspend fun loadOrderDetails(storeId: StoreId, orderId: String): Result<PickingOrderDetails> =
+        Result.failure(UnsupportedOperationException())
+
+    override suspend fun clearLocalSession() {
+        clearCalls += 1
+    }
+}
+
+private class RecordingStockRepository : StockRepository {
+    var clearCalls: Int = 0
+        private set
+
+    override suspend fun loadInventory(
+        storeId: StoreId,
+        query: String?,
+        afterCursor: String?
+    ): Result<StockInventoryPage> = Result.failure(UnsupportedOperationException())
+
+    override suspend fun loadPosition(storeId: StoreId, variantId: String): Result<StockPosition> =
+        Result.failure(UnsupportedOperationException())
+
+    override suspend fun clearLocalSession() {
+        clearCalls += 1
+    }
 }

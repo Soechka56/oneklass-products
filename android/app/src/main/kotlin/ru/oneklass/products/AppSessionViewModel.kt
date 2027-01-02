@@ -2,6 +2,7 @@ package ru.oneklass.products
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import ru.oneklass.products.core.model.AccessScope
+import ru.oneklass.products.core.model.SessionGeneration
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.core.network.session.SessionError
 import ru.oneklass.products.core.network.session.SessionResult
@@ -26,6 +28,8 @@ internal class AppSessionViewModel(
     private val restoring = MutableStateFlow(true)
     private val signingOut = MutableStateFlow(false)
     private val mutableError = MutableStateFlow<SessionError?>(null)
+    private var activeStoreKey: Pair<SessionGeneration?, UserRole?>? = null
+    private var activeViewModelStore: ViewModelStore = ViewModelStore()
 
     val isRestoring: StateFlow<Boolean> = restoring.asStateFlow()
     val isSigningOut: StateFlow<Boolean> = signingOut.asStateFlow()
@@ -67,6 +71,25 @@ internal class AppSessionViewModel(
                 signingOut.value = false
             }
         }
+    }
+
+    /**
+     * Изолирует ViewModel экранов по `(generation, role)`: сохраняет их при повороте экрана в рамках
+     * одной сессии, но полностью очищает при входе, выходе или смене аккаунта.
+     */
+    fun viewModelStoreFor(generation: SessionGeneration?, role: UserRole?): ViewModelStore {
+        val targetKey = generation to role
+        if (activeStoreKey != targetKey) {
+            activeViewModelStore.clear()
+            activeViewModelStore = ViewModelStore()
+            activeStoreKey = targetKey
+        }
+        return activeViewModelStore
+    }
+
+    override fun onCleared() {
+        activeViewModelStore.clear()
+        super.onCleared()
     }
 }
 

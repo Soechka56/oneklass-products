@@ -635,5 +635,6 @@ class SaleorCatalogMapperTest {
         assertEquals("15", operation.variables["first"]?.jsonPrimitive?.content)
         assertEquals(rawCursor, operation.variables["after"]?.jsonPrimitive?.content)
         assertEquals("Apple Juice", operation.variables["search"]?.jsonPrimitive?.content)
+        assertNull(operation.variables["filter"])
     }
 }

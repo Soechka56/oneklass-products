@@ -19,6 +19,7 @@ import ru.oneklass.products.core.model.UserId
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.core.network.exception.SaleorGraphQlError
 import ru.oneklass.products.core.network.exception.SaleorNetworkError
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogCategoryInfo
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataErrorReason
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataException
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogNetworkErrorKind
@@ -341,6 +342,77 @@ class CatalogRepositoryImplTest {
         }
 
         assertTrue(caughtCancellation)
+    }
+
+    @Test
+    fun `when getCategories runs then non-empty categories are mapped and network failure propagates cleanly`() =
+        runTest {
+            var fail = false
+            val client = FakeSaleorGraphQlClient {
+                if (fail) {
+                    FakeSaleorReply.Failure(SaleorNetworkError.NetworkUnavailable)
+                } else {
+                    FakeSaleorReply.JsonData(
+                        """
+                        {
+                          "categories": {
+                            "edges": [
+                              { "node": { "id": "cat-drinks", "name": "Drinks", "products": { "totalCount": 4 } } },
+                              { "node": { "id": "cat-empty", "name": "Empty", "products": { "totalCount": 0 } } }
+                            ]
+                          }
+                        }
+                        """.trimIndent()
+                    )
+                }
+            }
+            val repository = CatalogRepositoryImpl(client = client, cacheStore = InMemoryCatalogCacheStore())
+
+            val categories = repository.getCategories("default-channel").getOrThrow()
+            assertEquals(listOf(CatalogCategoryInfo("cat-drinks", "Drinks")), categories)
+
+            fail = true
+            val failure = repository.getCategories("default-channel")
+            assertTrue(failure.isFailure)
+            assertEquals(
+                CatalogNetworkErrorKind.NETWORK_UNAVAILABLE,
+                (failure.exceptionOrNull() as CatalogNetworkException).kind
+            )
+        }
+
+    @Test
+    fun `when category filter is active then Room cache scope is isolated from unfiltered catalog`() = runTest {
+        val cacheStore = InMemoryCatalogCacheStore()
+        var online = true
+        val client = FakeSaleorGraphQlClient { operation ->
+            if (!online) {
+                FakeSaleorReply.Failure(SaleorNetworkError.NetworkUnavailable)
+            } else if (operation.variables["filter"] != null) {
+                FakeSaleorReply.JsonData(singleProductJson("P:cat", "V:cat", "Category Drink", "2.50", "USD"))
+            } else {
+                FakeSaleorReply.JsonData(singleProductJson("P:all", "V:all", "All Products Item", "1.99", "USD"))
+            }
+        }
+        val repository = CatalogRepositoryImpl(client = client, cacheStore = cacheStore, clock = { 2000L })
+        val allRequest = CatalogPageRequest(channelSlug = "default-channel")
+        val catRequest = CatalogPageRequest(channelSlug = "default-channel", categoryId = "cat-drinks")
+
+        repository.getPage(customerOne, allRequest).getOrThrow()
+        repository.getPage(customerOne, catRequest).getOrThrow()
+
+        online = false
+        val staleAll = repository.getPage(customerOne, allRequest).getOrThrow()
+        val staleCat = repository.getPage(customerOne, catRequest).getOrThrow()
+        val otherCat = repository.getPage(
+            customerOne,
+            CatalogPageRequest(channelSlug = "default-channel", categoryId = "cat-bakery")
+        )
+
+        assertEquals(listOf("P:all"), staleAll.products.map { it.productId })
+        assertEquals(listOf("P:cat"), staleCat.products.map { it.productId })
+        assertTrue(staleAll.isStale)
+        assertTrue(staleCat.isStale)
+        assertTrue(otherCat.isFailure)
     }
 
     private fun singleProductJson(

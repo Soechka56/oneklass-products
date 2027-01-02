@@ -27,14 +27,23 @@ import org.junit.Rule
 import org.junit.Test
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
+import org.koin.core.context.unloadKoinModules
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import ru.oneklass.products.core.database.store.CatalogCacheStore
 import ru.oneklass.products.core.designsystem.R as DesignR
 import ru.oneklass.products.core.network.client.SaleorGraphQlClient
 import ru.oneklass.products.core.network.di.networkModule
+import ru.oneklass.products.core.network.di.sessionModule
 import ru.oneklass.products.core.network.session.SessionStore
 import ru.oneklass.products.feature.cart.api.domain.repository.CartRepository
 import ru.oneklass.products.feature.cart.impl.R as CartR
+import ru.oneklass.products.feature.cart.impl.di.cartDataModule
+import ru.oneklass.products.feature.cart.impl.di.checkoutDataModule
+import ru.oneklass.products.feature.catalog.impl.di.catalogDataModule
+import ru.oneklass.products.feature.orders.impl.di.ordersDataModule
+import ru.oneklass.products.feature.picking.impl.di.pickingDataModule
+import ru.oneklass.products.feature.stock.impl.di.stockDataModule
 
 @OptIn(ExperimentalTestApi::class)
 class BuyerCartCheckoutFlowTest {
@@ -42,6 +51,7 @@ class BuyerCartCheckoutFlowTest {
     val compose = createEmptyComposeRule()
 
     private lateinit var server: FakeSaleorBuyerServer
+    private lateinit var overrideModule: Module
     private var scenario: ActivityScenario<MainActivity>? = null
 
     private val context
@@ -50,11 +60,11 @@ class BuyerCartCheckoutFlowTest {
     @Before
     fun setUp() {
         server = FakeSaleorBuyerServer()
-        loadKoinModules(
-            module {
-                single<SaleorGraphQlClient> { server }
-            }
-        )
+        overrideModule = module {
+            single<SaleorGraphQlClient> { server }
+        }
+        unloadKoinModules(NETWORK_DEPENDENT_MODULES)
+        loadKoinModules(NETWORK_DEPENDENT_MODULES + overrideModule)
         runBlocking {
             val koin = GlobalContext.get()
             koin.get<SessionStore>().logout()
@@ -73,8 +83,9 @@ class BuyerCartCheckoutFlowTest {
             koin.get<CartRepository>().clearLocalSession()
             koin.get<CatalogCacheStore>().clearAll()
         }
-        // Восстанавливаем боевой SaleorGraphQlClient для остальных инструментальных тестов (CatalogLaunchTest).
-        loadKoinModules(listOf(networkModule, applicationModule))
+        // Восстанавливаем боевой SaleorGraphQlClient и сбрасываем кэш singleton-репозиториев для остальных тестов.
+        unloadKoinModules(NETWORK_DEPENDENT_MODULES + overrideModule)
+        loadKoinModules(NETWORK_DEPENDENT_MODULES)
     }
 
     @Test
@@ -185,5 +196,16 @@ class BuyerCartCheckoutFlowTest {
         private const val TOTAL_ONE_PACK: String = "1,99\u00A0USD"
         private const val TOTAL_TWO_PACKS: String = "3,98\u00A0USD"
         private const val TOTAL_WITH_DELIVERY: String = "8,98\u00A0USD"
+        private val NETWORK_DEPENDENT_MODULES = listOf(
+            applicationModule,
+            networkModule,
+            sessionModule,
+            cartDataModule,
+            checkoutDataModule,
+            catalogDataModule,
+            ordersDataModule,
+            pickingDataModule,
+            stockDataModule
+        )
     }
 }

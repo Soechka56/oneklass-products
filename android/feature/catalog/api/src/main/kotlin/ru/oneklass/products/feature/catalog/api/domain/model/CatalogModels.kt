@@ -171,13 +171,21 @@ data class CatalogProduct(
     }
 }
 
+data class CatalogCategoryInfo(val id: String, val name: String) {
+    init {
+        require(id.isNotBlank()) { "CatalogCategoryInfo.id must not be blank" }
+        require(name.isNotBlank()) { "CatalogCategoryInfo.name must not be blank" }
+    }
+}
+
 data class CatalogPageRequest(
     val channelSlug: String,
     val query: String = "",
     val sortKey: String = DEFAULT_SORT_KEY,
     val pageIndex: Int = 0,
     val pageSize: Int = DEFAULT_PAGE_SIZE,
-    val afterCursor: String? = null
+    val afterCursor: String? = null,
+    val categoryId: String? = null
 ) {
     init {
         require(channelSlug.isNotBlank()) { "CatalogPageRequest.channelSlug must not be blank" }
@@ -191,6 +199,9 @@ data class CatalogPageRequest(
         }
         require(pageIndex > 0 || afterCursor == null) {
             "CatalogPageRequest.afterCursor must be null for pageIndex == 0"
+        }
+        require(categoryId == null || categoryId.isNotBlank()) {
+            "CatalogPageRequest.categoryId must not be blank when provided"
         }
     }
 

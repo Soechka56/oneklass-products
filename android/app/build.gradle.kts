@@ -35,8 +35,11 @@ dependencies {
     implementation(projects.feature.cart.api)
     implementation(projects.feature.cart.impl)
     implementation(projects.feature.orders.api)
+    implementation(projects.feature.orders.impl)
     implementation(projects.feature.picking.api)
+    implementation(projects.feature.picking.impl)
     implementation(projects.feature.stock.api)
+    implementation(projects.feature.stock.impl)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -45,10 +48,6 @@ dependencies {
     implementation(libs.bundles.navigation3)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.json)
-
-    testImplementation(projects.feature.orders.impl)
-    testImplementation(projects.feature.picking.impl)
-    testImplementation(projects.feature.stock.impl)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

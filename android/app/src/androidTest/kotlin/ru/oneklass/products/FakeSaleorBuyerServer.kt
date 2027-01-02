@@ -47,6 +47,7 @@ internal class FakeSaleorBuyerServer : SaleorGraphQlClient {
             "SaleorCurrentUser" -> handleCurrentUser()
             "SaleorTokenVerify" -> handleTokenVerify()
             "SaleorTokensDeactivateAll" -> handleLogout()
+            "GetCatalogCategories" -> """{"categories":{"edges":[]}}"""
             "GetCatalogProducts" -> handleCatalog(operation.variables)
             "GetCurrentUserCheckouts" -> handleUserCheckouts()
             "GetCheckout" -> handleGetCheckout()
