@@ -8,6 +8,10 @@
   <string name="catalog_pickup_location">Пункт выдачи можно выбрать при оформлении</string>
   <string name="catalog_delivery_address">Адрес можно указать при оформлении</string>
   <string name="sign_in_invalid">Проверьте почту и пароль</string>
+  <string name="sign_in_inactive">Учётная запись неактивна. Обратитесь к администратору магазина.</string>
   <string name="sign_in_network">Нет связи с магазином. Попробуйте ещё раз.</string>
   <string name="sign_in_unavailable">Вход в этот аккаунт недоступен</string>
+  <string name="sign_in_session_changed">Состояние сессии изменилось. Повторите вход.</string>
+  <string name="account_session_expired">Сессия завершена. Войдите в аккаунт снова.</string>
+  <string name="account_session_error">Не удалось обновить состояние сессии. Попробуйте ещё раз.</string>
 </resources>

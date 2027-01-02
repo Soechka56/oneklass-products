@@ -1,26 +1,49 @@
 package ru.oneklass.products
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.UserRole
+import ru.oneklass.products.core.network.session.SessionError
+import ru.oneklass.products.core.network.session.SessionResult
 import ru.oneklass.products.core.network.session.SessionStore
 import ru.oneklass.products.feature.cart.api.domain.repository.CartRepository
 
-internal class AppSessionViewModel(private val session: SessionStore, private val cart: CartRepository) : ViewModel() {
+internal class AppSessionViewModel(
+    private val session: SessionStore,
+    private val cart: CartRepository,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : ViewModel() {
     private val restoring = MutableStateFlow(true)
-    val isRestoring = restoring.asStateFlow()
-    val access = session.access
+    private val signingOut = MutableStateFlow(false)
+    private val mutableError = MutableStateFlow<SessionError?>(null)
+
+    val isRestoring: StateFlow<Boolean> = restoring.asStateFlow()
+    val isSigningOut: StateFlow<Boolean> = signingOut.asStateFlow()
+    val sessionError: StateFlow<SessionError?> = mutableError.asStateFlow()
+    val access: StateFlow<AccessScope?> = session.access
 
     init {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (access.value == null) session.restoreSession()
+        viewModelScope.launch(ioDispatcher) {
+            if (access.value == null) {
+                when (val result = session.restoreSession()) {
+                    is SessionResult.Success -> mutableError.value = null
+                    is SessionResult.Failure -> mutableError.value = result.error
+                }
+            }
             restoring.value = false
             access.collectLatest { scope ->
+                if (scope != null) {
+                    mutableError.value = null
+                }
                 if (scope?.role == UserRole.CUSTOMER && scope.activeStoreId != null) {
                     cart.sync()
                 }
@@ -29,6 +52,31 @@ internal class AppSessionViewModel(private val session: SessionStore, private va
     }
 
     fun logout() {
-        viewModelScope.launch(Dispatchers.IO) { session.logout() }
+        if (!signingOut.compareAndSet(expect = false, update = true)) return
+        mutableError.value = null
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                // Ошибка серверного отзыва не блокирует локальную очистку, уже выполненную в SessionStore.
+                when (val result = session.logout()) {
+                    is SessionResult.Success -> mutableError.value = null
+                    is SessionResult.Failure -> mutableError.value = result.error
+                }
+            } finally {
+                signingOut.value = false
+            }
+        }
     }
+}
+
+@StringRes
+internal fun mapSessionErrorMessageRes(error: SessionError): Int = when (error) {
+    SessionError.InactiveAccount -> R.string.sign_in_inactive
+    is SessionError.Unauthorized,
+    SessionError.NoRefreshToken -> R.string.account_session_expired
+    is SessionError.Network -> R.string.sign_in_network
+    is SessionError.Forbidden,
+    is SessionError.StoreNotAllowed -> R.string.sign_in_unavailable
+    is SessionError.InvalidCredentials,
+    SessionError.NoActiveSession,
+    SessionError.SessionChanged -> R.string.account_session_error
 }

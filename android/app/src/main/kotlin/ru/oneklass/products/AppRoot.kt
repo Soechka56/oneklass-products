@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -40,6 +41,8 @@ internal data object SignIn : NavKey
 internal fun AppRoot(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     val session = koinViewModel<AppSessionViewModel>()
     val restoring by session.isRestoring.collectAsStateWithLifecycle()
+    val signingOut by session.isSigningOut.collectAsStateWithLifecycle()
+    val sessionError by session.sessionError.collectAsStateWithLifecycle()
     val access by session.access.collectAsStateWithLifecycle()
     if (restoring) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -48,13 +51,27 @@ internal fun AppRoot(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     } else {
         // При смене пользователя старые экраны и их ViewModel не должны оставаться в истории.
         key(access?.generation, access?.role) {
-            StoreNavigation(access?.role, mode, onSelect, session::logout)
+            StoreNavigation(
+                role = access?.role,
+                mode = mode,
+                isSigningOut = signingOut,
+                errorMessage = sessionError?.let { stringResource(mapSessionErrorMessageRes(it)) },
+                onSelect = onSelect,
+                onLogout = session::logout
+            )
         }
     }
 }
 
 @Composable
-private fun StoreNavigation(role: UserRole?, mode: ThemeMode, onSelect: (ThemeMode) -> Unit, onLogout: () -> Unit) {
+private fun StoreNavigation(
+    role: UserRole?,
+    mode: ThemeMode,
+    isSigningOut: Boolean,
+    errorMessage: String?,
+    onSelect: (ThemeMode) -> Unit,
+    onLogout: () -> Unit
+) {
     val customerArea = role != UserRole.EMPLOYEE
     val stack = rememberNavBackStack(if (customerArea) CatalogNavKey.Root else Profile)
     val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
@@ -85,25 +102,54 @@ private fun StoreNavigation(role: UserRole?, mode: ThemeMode, onSelect: (ThemeMo
                 ).register(this)
             }
             entry<Profile> {
-                AccountScreen(
-                    state = AccountUiState(
-                        themeMode = mode,
-                        session = role?.let { AccountProfile(displayName = "", role = it) },
-                        capabilities = AccountCapabilities(canOpenSignIn = role == null, canSignOut = role != null),
-                        showBack = customerArea
-                    ),
-                    onIntent = { intent ->
-                        when (intent) {
-                            is AccountIntent.ThemeSelected -> onSelect(intent.mode)
-                            AccountIntent.Back -> back()
-                            AccountIntent.OpenSignIn -> openSignIn()
-                            AccountIntent.SignOut -> onLogout()
-                            AccountIntent.OpenStoreChoice -> Unit
-                        }
-                    }
+                ProfileEntry(
+                    role = role,
+                    mode = mode,
+                    isSigningOut = isSigningOut,
+                    showBack = customerArea,
+                    errorMessage = errorMessage,
+                    onSelect = onSelect,
+                    onBack = back,
+                    onOpenSignIn = openSignIn,
+                    onLogout = onLogout
                 )
             }
-            entry<SignIn> { SignInRoute(onBack = back) }
+            if (role == null) {
+                entry<SignIn> { SignInRoute(onBack = back) }
+            }
+        }
+    )
+}
+
+@Composable
+private fun ProfileEntry(
+    role: UserRole?,
+    mode: ThemeMode,
+    isSigningOut: Boolean,
+    showBack: Boolean,
+    errorMessage: String?,
+    onSelect: (ThemeMode) -> Unit,
+    onBack: () -> Unit,
+    onOpenSignIn: () -> Unit,
+    onLogout: () -> Unit
+) {
+    AccountScreen(
+        state = AccountUiState(
+            themeMode = mode,
+            session = role?.let { AccountProfile(displayName = "", role = it) },
+            capabilities = AccountCapabilities(canOpenSignIn = role == null, canSignOut = role != null),
+            isSigningOut = isSigningOut,
+            showBack = showBack,
+            errorMessage = errorMessage
+        ),
+        onIntent = { intent ->
+            when (intent) {
+                is AccountIntent.ThemeSelected -> onSelect(intent.mode)
+                AccountIntent.Back -> onBack()
+                AccountIntent.OpenSignIn -> onOpenSignIn()
+                AccountIntent.SignOut -> onLogout()
+                AccountIntent.OpenStoreChoice -> Unit
+            }
         }
     )
 }
