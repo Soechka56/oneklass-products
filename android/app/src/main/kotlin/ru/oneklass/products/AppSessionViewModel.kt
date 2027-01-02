@@ -15,6 +15,7 @@ import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.core.network.session.SessionError
 import ru.oneklass.products.core.network.session.SessionResult
 import ru.oneklass.products.core.network.session.SessionStore
+import ru.oneklass.products.feature.cart.api.domain.model.CartSnapshot
 import ru.oneklass.products.feature.cart.api.domain.repository.CartRepository
 
 internal class AppSessionViewModel(
@@ -30,6 +31,7 @@ internal class AppSessionViewModel(
     val isSigningOut: StateFlow<Boolean> = signingOut.asStateFlow()
     val sessionError: StateFlow<SessionError?> = mutableError.asStateFlow()
     val access: StateFlow<AccessScope?> = session.access
+    val cartSnapshot: StateFlow<CartSnapshot> = cart.cart
 
     init {
         viewModelScope.launch(ioDispatcher) {

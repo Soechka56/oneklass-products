@@ -65,12 +65,15 @@ class CheckoutViewModel(
     private var isSubmitting: Boolean = false
     private var confirmedOrderId: String? = null
     private var latestFlowState: CheckoutFlowState? = null
+    private var appliedScope: AccessScope? = null
     private var userSelectedFulfillment: FulfillmentType? = null
     private var serverDefaultCountryCode: String? = null
 
     init {
         viewModelScope.launch {
             session.access.collect { scope ->
+                val scopeChanged = appliedScope != null && appliedScope != scope
+                appliedScope = scope
                 flowJob?.cancel()
                 addressJob?.cancel()
                 commentJob?.cancel()
@@ -78,9 +81,12 @@ class CheckoutViewModel(
                 isSubmitting = false
                 confirmedOrderId = null
                 latestFlowState = null
-                userSelectedFulfillment = null
+                if (scopeChanged || scope == null) {
+                    userSelectedFulfillment = null
+                }
                 serverDefaultCountryCode = null
-                reduce { CheckoutUiState() }
+                val initialFulfillment = userSelectedFulfillment ?: FulfillmentType.PICKUP
+                reduce { CheckoutUiState(fulfillment = initialFulfillment) }
                 if (scope != null && scope.role == UserRole.CUSTOMER && scope.activeStoreId != null) {
                     loadFlow(scope)
                 }

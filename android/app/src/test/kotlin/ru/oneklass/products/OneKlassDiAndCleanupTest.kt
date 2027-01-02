@@ -64,13 +64,16 @@ import ru.oneklass.products.feature.cart.api.domain.repository.CartActions
 import ru.oneklass.products.feature.cart.api.domain.repository.CartReader
 import ru.oneklass.products.feature.cart.api.domain.repository.CartRepository
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutRepository
+import ru.oneklass.products.feature.cart.api.domain.usecase.ClearCartUseCase
 import ru.oneklass.products.feature.cart.api.domain.usecase.SetCartQuantityUseCase
 import ru.oneklass.products.feature.cart.api.navigation.CartNavKey
 import ru.oneklass.products.feature.cart.impl.data.repository.CheckoutIdStore
 import ru.oneklass.products.feature.cart.impl.data.repository.InMemoryCheckoutIdStore
 import ru.oneklass.products.feature.cart.impl.di.cartDataModule
 import ru.oneklass.products.feature.cart.impl.di.cartDomainModule
+import ru.oneklass.products.feature.cart.impl.di.cartPresentationModule
 import ru.oneklass.products.feature.cart.impl.di.checkoutDataModule
+import ru.oneklass.products.feature.cart.impl.presentation.basket.CartViewModel
 import ru.oneklass.products.feature.cart.impl.presentation.checkout.CheckoutViewModel
 import ru.oneklass.products.feature.catalog.api.domain.repository.CatalogRepository
 import ru.oneklass.products.feature.catalog.api.domain.repository.ProductDetailsRepository
@@ -115,6 +118,7 @@ class OneKlassDiAndCleanupTest {
                 sessionModule,
                 cartDataModule,
                 cartDomainModule,
+                cartPresentationModule,
                 checkoutDataModule,
                 catalogDataModule,
                 catalogDomainModule,
@@ -145,6 +149,7 @@ class OneKlassDiAndCleanupTest {
             val cartReader = koin.get<CartReader>()
             val cartActions = koin.get<CartActions>()
             val setCartQuantity = koin.get<SetCartQuantityUseCase>()
+            val clearCart = koin.get<ClearCartUseCase>()
             val checkoutRepository = koin.get<CheckoutRepository>()
             val catalogRepository = koin.get<CatalogRepository>()
             val productDetailsRepository = koin.get<ProductDetailsRepository>()
@@ -160,6 +165,7 @@ class OneKlassDiAndCleanupTest {
             assertSame(cartRepository, cartActions)
             assertNotNull(authApi)
             assertNotNull(setCartQuantity)
+            assertNotNull(clearCart)
             assertNotNull(checkoutRepository)
             assertNotNull(catalogRepository)
             assertNotNull(productDetailsRepository)
@@ -192,6 +198,7 @@ class OneKlassDiAndCleanupTest {
         try {
             val koin = app.koin
             val sessionVm = registerInStore("session") { koin.get<AppSessionViewModel>() }
+            val cartVm = registerInStore("cart") { koin.get<CartViewModel>() }
             val checkoutVm = registerInStore("checkout") { koin.get<CheckoutViewModel>() }
             val catalogVm = registerInStore("catalog") { koin.get<CatalogBrowseViewModel>() }
             val productVm = registerInStore("product") {
@@ -199,9 +206,11 @@ class OneKlassDiAndCleanupTest {
             }
 
             assertNotNull(sessionVm)
+            assertNotNull(cartVm)
             assertNotNull(checkoutVm)
             assertNotNull(catalogVm)
             assertNotNull(productVm)
+            assertTrue("cart_basket" in trackedScreens)
             assertTrue("cart_checkout" in trackedScreens)
             assertTrue("catalog_browse" in trackedScreens)
             assertTrue("product_details" in trackedScreens)

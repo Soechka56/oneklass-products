@@ -1,8 +1,6 @@
 package ru.oneklass.products
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,7 +14,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import ru.oneklass.products.account.BrandHeader
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.CatalogBrowseEffect
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.CatalogBrowseViewModel
 import ru.oneklass.products.feature.catalog.impl.presentation.browse.CatalogScreen
@@ -25,7 +22,13 @@ import ru.oneklass.products.feature.catalog.impl.presentation.product.ProductDet
 import ru.oneklass.products.feature.catalog.impl.presentation.product.ProductDetailsViewModel
 
 @Composable
-internal fun CatalogRoute(onProduct: (String) -> Unit, onProfile: () -> Unit, onSignIn: () -> Unit) {
+internal fun CatalogRoute(
+    cartCount: Int,
+    onProduct: (String) -> Unit,
+    onCart: () -> Unit,
+    onProfile: () -> Unit,
+    onSignIn: () -> Unit
+) {
     val model = koinViewModel<CatalogBrowseViewModel>()
     val state by model.state.collectAsStateWithLifecycle()
     CollectEffects(model.effects) { effect ->
@@ -36,8 +39,14 @@ internal fun CatalogRoute(onProduct: (String) -> Unit, onProfile: () -> Unit, on
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
-        BrandHeader(onProfileClick = onProfile)
+    CustomerNavigationShell(
+        selectedTab = CustomerTab.CATALOG,
+        cartCount = cartCount,
+        onSelectTab = { tab ->
+            if (tab == CustomerTab.CART) onCart()
+        },
+        onProfile = onProfile
+    ) {
         // Для единственного канала стенда точка выдачи и адрес выбираются при оформлении.
         CatalogScreen(
             state = state.copy(
@@ -46,7 +55,7 @@ internal fun CatalogRoute(onProduct: (String) -> Unit, onProfile: () -> Unit, on
                 canSelectStore = false
             ),
             onIntent = model::onIntent,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxSize()
         )
     }
 }
