@@ -2,6 +2,7 @@ package ru.oneklass.products.feature.orders.impl.data.mapper
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.oneklass.products.core.model.CurrencyCode
@@ -13,6 +14,7 @@ import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPickupReadiness
 import ru.oneklass.products.feature.orders.impl.data.dto.SaleorOrderDto
+import ru.oneklass.products.feature.orders.impl.data.dto.SaleorOrdersHistoryResponseDto
 import ru.oneklass.products.feature.orders.impl.data.ordersTestJson
 import ru.oneklass.products.feature.orders.impl.data.sampleOrderJson
 
@@ -107,5 +109,53 @@ class SaleorOrderMapperTest {
         assertEquals(OrderPickupReadiness.NOT_APPLICABLE, delivery.pickupReadiness)
         assertEquals(listOf("TRK-99"), delivery.delivery.trackingNumbers)
         assertEquals("Kazan, Lenina 10, Apt 4", delivery.delivery.shippingAddressSummary)
+    }
+
+    @Test
+    fun `when history page is mapped then metadataByOrderId includes number date lineCount and storeName`() {
+        val ord1 = sampleOrderJson(id = "T3JkZXI6MQ==", ownerId = buyerId.value, number = "1042", isPickup = true)
+        val ord2WithoutLines = """
+            {
+              "id": "T3JkZXI6Mg==",
+              "number": "1043",
+              "created": "2027-01-02T14:30:00+00:00",
+              "status": "UNFULFILLED",
+              "user": { "id": "${buyerId.value}" },
+              "shippingMethodName": "Courier",
+              "deliveryMethod": { "__typename": "ShippingMethod", "id": "sm-1", "name": "Courier" },
+              "total": { "gross": { "amount": 5.00, "currency": "USD" } }
+            }
+        """.trimIndent()
+        val responseJson = """
+            {
+              "me": {
+                "id": "${buyerId.value}",
+                "orders": {
+                  "totalCount": 2,
+                  "pageInfo": { "hasNextPage": false, "endCursor": "c2" },
+                  "edges": [
+                    { "cursor": "c1", "node": $ord1 },
+                    { "cursor": "c2", "node": $ord2WithoutLines }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+
+        val dto = ordersTestJson.decodeFromString(SaleorOrdersHistoryResponseDto.serializer(), responseJson)
+        val page = SaleorOrderMapper.mapHistoryPage(dto, expectedOwnerId = buyerId, afterCursor = null)
+
+        assertEquals(listOf("T3JkZXI6MQ==", "T3JkZXI6Mg=="), page.items.map { it.orderId })
+        val meta1 = page.metadataByOrderId["T3JkZXI6MQ=="]!!
+        assertEquals("1042", meta1.displayNumber)
+        assertEquals("2027-01-01T10:00:00+00:00", meta1.createdAtIso)
+        assertEquals(1, meta1.lineCount)
+        assertEquals("1K Central", meta1.storeName)
+
+        val meta2 = page.metadataByOrderId["T3JkZXI6Mg=="]!!
+        assertEquals("1043", meta2.displayNumber)
+        assertEquals("2027-01-02T14:30:00+00:00", meta2.createdAtIso)
+        assertNull(meta2.lineCount)
+        assertNull(meta2.storeName)
     }
 }

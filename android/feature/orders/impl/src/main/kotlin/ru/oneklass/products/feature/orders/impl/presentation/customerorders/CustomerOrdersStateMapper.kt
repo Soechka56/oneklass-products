@@ -51,6 +51,7 @@ internal data class OrderHistoryRowDisplay(
     val totalFormatted: String,
     val createdAtLabel: String?,
     val lineCount: Int?,
+    val storeName: String? = null,
     val isUrgent: Boolean,
     val isSelected: Boolean
 )
@@ -59,6 +60,8 @@ internal data class OrderHistoryDisplayState(
     val rows: List<OrderHistoryRowDisplay>,
     val isInitialLoading: Boolean,
     val isRefreshing: Boolean,
+    val isLoadingMore: Boolean = false,
+    val canLoadMore: Boolean = false,
     val isEmpty: Boolean,
     val bannerError: OrderLoadError?,
     val blockingError: OrderLoadError?
@@ -94,8 +97,13 @@ internal data class OrderDetailsDisplayContent(
     val leaveAtDoor: Boolean,
     val comment: String?,
     val paymentStatusLabel: String?,
+    val assemblyStatusLabel: String? = null,
     val partnerLabel: String?,
     val partnerIsDemo: Boolean,
+    val trackingNumbers: List<String> = emptyList(),
+    val subtotalFormatted: String? = null,
+    val shippingPriceFormatted: String? = null,
+    val discountFormatted: String? = null,
     val lines: List<OrderLineUi>,
     val showPickedProgress: Boolean,
     val promo: OrderPromoSummaryUi?,
@@ -177,35 +185,49 @@ private fun resolveStageIndex(status: OrderStatus, fulfillment: FulfillmentType)
 
 internal fun buildOrderHistoryDisplay(state: OrderHistoryUiState): OrderHistoryDisplayState {
     val error = state.loadState.error
+    val loading = state.loadState.loading
     val clearList = error == OrderLoadError.ACCESS_DENIED || error == OrderLoadError.UNAVAILABLE
-    val rawOrders = if (clearList) null else state.loadState.data
-    // Заказы с недобором поднимаем вверх с сохранением исходного порядка внутри групп.
-    val rows = rawOrders
-        .orEmpty()
-        .sortedByDescending { it.status.requiresCustomerReview }
-        .map { summary ->
-            mapOrderHistoryRow(
-                summary = summary,
-                metadata = state.metadataByOrderId[summary.orderId],
-                selectedOrderId = state.selectedOrderId
-            )
-        }
+    val rawOrders = state.loadState.data.takeUnless { clearList }
+    val rows = mapSortedHistoryRows(rawOrders, state.metadataByOrderId, state.selectedOrderId)
     val hasRows = rows.isNotEmpty()
     val blockingError = resolveHistoryBlockingError(
         error = error,
         hasRows = hasRows,
-        loading = state.loadState.loading,
+        loading = loading,
         hasData = rawOrders != null
     )
+    val noBlockingError = blockingError == null
+    val paginationReady = hasRows && noBlockingError
     return OrderHistoryDisplayState(
         rows = rows,
-        isInitialLoading = state.loadState.loading && !hasRows && blockingError == null,
-        isRefreshing = state.loadState.loading && hasRows,
-        isEmpty = !state.loadState.loading && blockingError == null && rawOrders != null && rawOrders.isEmpty(),
-        bannerError = if (error == OrderLoadError.NETWORK && hasRows) OrderLoadError.NETWORK else null,
+        isInitialLoading = loading && !hasRows && noBlockingError,
+        isRefreshing = loading && hasRows && !state.isLoadingMore,
+        isLoadingMore = state.isLoadingMore && paginationReady,
+        canLoadMore = state.hasNextPage && paginationReady && !loading && !state.isLoadingMore,
+        isEmpty = isEmptyHistory(loading, noBlockingError, rawOrders),
+        bannerError = OrderLoadError.NETWORK.takeIf { error == it && hasRows },
         blockingError = blockingError
     )
 }
+
+private fun isEmptyHistory(loading: Boolean, noBlockingError: Boolean, rawOrders: List<OrderSummary>?): Boolean =
+    !loading && noBlockingError && rawOrders != null && rawOrders.isEmpty()
+
+private fun mapSortedHistoryRows(
+    rawOrders: List<OrderSummary>?,
+    metadataByOrderId: Map<String, OrderListMetadata>,
+    selectedOrderId: String?
+): List<OrderHistoryRowDisplay> = rawOrders
+    .orEmpty()
+    // Заказы с недобором поднимаем вверх с сохранением исходного порядка внутри групп.
+    .sortedByDescending { it.status.requiresCustomerReview }
+    .map { summary ->
+        mapOrderHistoryRow(
+            summary = summary,
+            metadata = metadataByOrderId[summary.orderId],
+            selectedOrderId = selectedOrderId
+        )
+    }
 
 private fun mapOrderHistoryRow(
     summary: OrderSummary,
@@ -222,6 +244,7 @@ private fun mapOrderHistoryRow(
         totalFormatted = formatOrderMoney(summary.total),
         createdAtLabel = metadata?.createdAtLabel.trimmedOrNull(),
         lineCount = metadata?.lineCount?.takeIf { it >= 0 },
+        storeName = metadata?.storeName.trimmedOrNull(),
         isUrgent = summary.status.requiresCustomerReview,
         isSelected = selectedOrderId == summary.orderId
     )
@@ -286,6 +309,35 @@ internal fun buildOrderDetailsDisplay(state: OrderDetailsUiState): OrderDetailsD
     }
 }
 
+private data class FormattedOrderBreakdown(
+    val subtotalFormatted: String?,
+    val shippingPriceFormatted: String?,
+    val discountFormatted: String?,
+    val trackingNumbers: List<String>
+)
+
+private fun formatOrderBreakdown(state: OrderDetailsUiState, fulfillment: FulfillmentType): FormattedOrderBreakdown {
+    val shippingFormatted = state.shippingPrice
+        ?.takeIf { fulfillment == FulfillmentType.DELIVERY || it.minorUnits > 0L }
+        ?.let { formatOrderMoney(it) }
+    val discountFormatted = if (state.promo == null) {
+        state.discount?.takeIf { it.minorUnits > 0L }?.let { formatOrderMoney(-it) }
+    } else {
+        null
+    }
+    val trackingNumbers = if (fulfillment == FulfillmentType.DELIVERY) {
+        state.trackingNumbers.mapNotNull { it.trimmedOrNull() }.distinct()
+    } else {
+        emptyList()
+    }
+    return FormattedOrderBreakdown(
+        subtotalFormatted = state.subtotal?.let { formatOrderMoney(it) },
+        shippingPriceFormatted = shippingFormatted,
+        discountFormatted = discountFormatted,
+        trackingNumbers = trackingNumbers
+    )
+}
+
 private fun mapOrderDetailsContent(state: OrderDetailsUiState, summary: OrderSummary): OrderDetailsDisplayContent {
     val (statusKey, tone) = resolveStatusPresentation(summary.status, summary.fulfillment)
     val pickupHandoff = resolvePickupHandoff(state.pickupHandoff, summary)
@@ -299,10 +351,13 @@ private fun mapOrderDetailsContent(state: OrderDetailsUiState, summary: OrderSum
     } else {
         null
     }
-    val placeLabel = when (summary.fulfillment) {
-        FulfillmentType.DELIVERY -> state.deliveryAddress.trimmedOrNull() ?: state.storeLabel.trimmedOrNull()
-        FulfillmentType.PICKUP -> state.storeLabel.trimmedOrNull()
+    val isDelivery = summary.fulfillment == FulfillmentType.DELIVERY
+    val placeLabel = if (isDelivery) {
+        state.deliveryAddress.trimmedOrNull() ?: state.storeLabel.trimmedOrNull()
+    } else {
+        state.storeLabel.trimmedOrNull()
     }
+    val breakdown = formatOrderBreakdown(state, summary.fulfillment)
     return OrderDetailsDisplayContent(
         orderId = summary.orderId,
         displayNumber = state.displayNumber.trimmedOrNull() ?: summary.orderId,
@@ -316,15 +371,16 @@ private fun mapOrderDetailsContent(state: OrderDetailsUiState, summary: OrderSum
         placeLabel = placeLabel,
         slotLabel = state.slotLabel.trimmedOrNull(),
         recipientLabel = state.recipientLabel.trimmedOrNull(),
-        leaveAtDoor = state.leaveAtDoor && summary.fulfillment == FulfillmentType.DELIVERY,
+        leaveAtDoor = state.leaveAtDoor && isDelivery,
         comment = state.comment.trimmedOrNull(),
         paymentStatusLabel = state.paymentStatusLabel.trimmedOrNull(),
-        partnerLabel = if (summary.fulfillment == FulfillmentType.DELIVERY) {
-            state.partnerLabel.trimmedOrNull()
-        } else {
-            null
-        },
-        partnerIsDemo = state.partnerIsDemo && summary.fulfillment == FulfillmentType.DELIVERY,
+        assemblyStatusLabel = state.assemblyStatusLabel.trimmedOrNull(),
+        partnerLabel = if (isDelivery) state.partnerLabel.trimmedOrNull() else null,
+        partnerIsDemo = state.partnerIsDemo && isDelivery,
+        trackingNumbers = breakdown.trackingNumbers,
+        subtotalFormatted = breakdown.subtotalFormatted,
+        shippingPriceFormatted = breakdown.shippingPriceFormatted,
+        discountFormatted = breakdown.discountFormatted,
         lines = state.lines,
         showPickedProgress = summary.status != OrderStatus.Placed && summary.status.isKnown,
         promo = state.promo,

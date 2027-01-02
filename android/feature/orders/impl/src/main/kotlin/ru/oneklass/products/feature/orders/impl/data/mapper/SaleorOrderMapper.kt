@@ -9,6 +9,7 @@ import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAccessDeniedException
 import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderFulfillmentInfo
+import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryPage
 import ru.oneklass.products.feature.orders.api.domain.model.OrderLineItem
 import ru.oneklass.products.feature.orders.api.domain.model.OrderNetworkException
@@ -42,17 +43,21 @@ internal object SaleorOrderMapper {
         val edges = connection.edges ?: failUnavailable("Saleor orders edges must not be null")
 
         val uniqueById = LinkedHashMap<String, OrderSummary>(edges.size)
+        val metadataById = LinkedHashMap<String, OrderHistoryItemMeta>(edges.size)
         for (edge in edges) {
             val node = edge?.node ?: failUnavailable("Saleor order edge node is null")
             val summary = mapSummary(node, expectedOwnerId)
             // Сохраняем порядок сервера и не допускаем дубликатов по orderId на странице.
-            uniqueById.putIfAbsent(summary.orderId, summary)
+            if (uniqueById.putIfAbsent(summary.orderId, summary) == null) {
+                metadataById[summary.orderId] = buildHistoryItemMeta(node)
+            }
         }
         return OrderHistoryPage(
             items = uniqueById.values.toList(),
             nextCursor = endCursor,
             hasNextPage = hasNextPage,
-            totalCount = totalCount
+            totalCount = totalCount,
+            metadataByOrderId = metadataById
         )
     }
 
@@ -263,6 +268,23 @@ internal object SaleorOrderMapper {
             )
         }
 
+    private fun buildHistoryItemMeta(dto: SaleorOrderDto): OrderHistoryItemMeta {
+        val fulfillments = mapFulfillments(dto.fulfillments.orEmpty())
+        val lineCount = dto.lines?.count { !it?.id.isNullOrBlank() }
+        return OrderHistoryItemMeta(
+            displayNumber = dto.number?.trim()?.takeIf { it.isNotEmpty() },
+            createdAtIso = dto.created?.trim()?.takeIf { it.isNotEmpty() },
+            lineCount = lineCount,
+            storeName = resolveStoreName(dto, fulfillments)
+        )
+    }
+
+    private fun resolveStoreName(dto: SaleorOrderDto, fulfillments: List<OrderFulfillmentInfo>): String? =
+        dto.collectionPointName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: dto.deliveryMethod?.takeIf { it.typeName.equals("Warehouse", ignoreCase = true) }
+                ?.name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: fulfillments.firstNotNullOfOrNull { it.warehouseName }
+
     private fun buildDeliveryInfo(
         dto: SaleorOrderDto,
         fulfillmentType: FulfillmentType,
@@ -270,10 +292,7 @@ internal object SaleorOrderMapper {
         shippingPrice: Money?,
         fulfillments: List<OrderFulfillmentInfo>
     ): OrderDeliveryInfo {
-        val storeName = dto.collectionPointName?.trim()?.takeIf { it.isNotEmpty() }
-            ?: dto.deliveryMethod?.takeIf { it.typeName.equals("Warehouse", ignoreCase = true) }
-                ?.name?.trim()?.takeIf { it.isNotEmpty() }
-            ?: fulfillments.firstNotNullOfOrNull { it.warehouseName }
+        val storeName = resolveStoreName(dto, fulfillments)
         val shippingMethod = dto.shippingMethodName?.trim()?.takeIf { it.isNotEmpty() }
             ?: dto.deliveryMethod?.takeIf { it.typeName.equals("ShippingMethod", ignoreCase = true) }
                 ?.name?.trim()?.takeIf { it.isNotEmpty() }

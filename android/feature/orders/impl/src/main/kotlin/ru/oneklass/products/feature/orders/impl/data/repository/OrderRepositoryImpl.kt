@@ -21,6 +21,8 @@ import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
 import ru.oneklass.products.feature.orders.impl.data.api.SaleorOrdersQuery
 import ru.oneklass.products.feature.orders.impl.data.mapper.SaleorOrderMapper
 
+internal data class OrderCacheSnapshot(val detailOrderIds: Set<String>, val historyOrderIds: List<String>)
+
 /**
  * Реализация чтения заказов текущего покупателя через Saleor GraphQL API.
  *
@@ -52,6 +54,7 @@ class OrderRepositoryImpl(
         currentCoroutineContext().ensureActive()
         val origin = requireCustomerScope()
         return if (origin == null) {
+            clearCache()
             Result.failure(OrderAccessDeniedException("Customer session required"))
         } else {
             evictIfSessionOwnerChanged(origin)
@@ -99,7 +102,10 @@ class OrderRepositoryImpl(
         val origin = requireCustomerScope()
         return when {
             first <= 0 -> Result.failure(IllegalArgumentException("Page size must be positive"))
-            origin == null -> Result.failure(OrderAccessDeniedException("Customer session required"))
+            origin == null -> {
+                clearCache()
+                Result.failure(OrderAccessDeniedException("Customer session required"))
+            }
             else -> {
                 evictIfSessionOwnerChanged(origin)
                 fetchSinglePage(origin, first, afterCursor)
@@ -115,7 +121,10 @@ class OrderRepositoryImpl(
         val origin = requireCustomerScope()
         return when {
             orderId.isBlank() -> Result.failure(IllegalArgumentException("Order ID required"))
-            origin == null -> Result.failure(OrderAccessDeniedException("Customer session required"))
+            origin == null -> {
+                clearCache()
+                Result.failure(OrderAccessDeniedException("Customer session required"))
+            }
             else -> {
                 evictIfSessionOwnerChanged(origin)
                 fetchOrderDetails(origin, orderId)
@@ -129,6 +138,13 @@ class OrderRepositoryImpl(
             cachedHistory = null
             cachedDetailsById.clear()
         }
+    }
+
+    internal suspend fun cacheSnapshot(): OrderCacheSnapshot = cacheMutex.withLock {
+        OrderCacheSnapshot(
+            detailOrderIds = cachedDetailsById.keys.toSet(),
+            historyOrderIds = cachedHistory.orEmpty().map(OrderSummary::orderId)
+        )
     }
 
     private suspend fun fetchSinglePage(
@@ -152,7 +168,11 @@ class OrderRepositoryImpl(
                         expectedOwnerId = origin.userId,
                         afterCursor = afterCursor
                     )
-                    ensureSessionCurrent(origin)
+                    if (afterCursor == null) {
+                        cacheHistoryForOrigin(origin, page.items)
+                    } else {
+                        ensureSessionCurrent(origin)
+                    }
                     Result.success(page)
                 } catch (denied: OrderAccessDeniedException) {
                     clearCache()

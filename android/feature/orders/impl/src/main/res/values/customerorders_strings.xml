@@ -6,6 +6,8 @@
     <string name="customerorders_back">Назад</string>
     <string name="customerorders_open">Открыть</string>
     <string name="customerorders_go_to_catalog">В каталог</string>
+    <string name="customerorders_load_more">Показать ещё</string>
+    <string name="customerorders_loading_more">Загружаем ещё…</string>
     <string name="customerorders_order_number">Заказ № %1$s</string>
     <string name="customerorders_fulfillment_pickup">Самовывоз</string>
     <string name="customerorders_fulfillment_delivery">Доставка</string>
@@ -71,8 +73,10 @@
     <string name="customerorders_facts_leave_at_door">Оставить у двери</string>
     <string name="customerorders_facts_comment">Комментарий</string>
     <string name="customerorders_facts_payment">Оплата</string>
+    <string name="customerorders_facts_assembly">Сборка</string>
     <string name="customerorders_facts_partner">Партнёр</string>
     <string name="customerorders_facts_partner_demo">%1$s · демо</string>
+    <string name="customerorders_facts_tracking">Трек-номер</string>
     <string name="customerorders_contents_title">Состав заказа</string>
     <string name="customerorders_contents_empty">Подробный состав появится после обновления данных заказа.</string>
     <string name="customerorders_line_ordered">Заказано %1$d × %2$s</string>
@@ -82,6 +86,9 @@
     <string name="customerorders_final_price_badge">Финальная цена</string>
     <string name="customerorders_promo_label">Промокод %1$s</string>
     <string name="customerorders_promo_label_detail">Промокод %1$s · %2$s</string>
+    <string name="customerorders_subtotal_label">Товары</string>
+    <string name="customerorders_shipping_price_label">Доставка</string>
+    <string name="customerorders_discount_label">Скидка</string>
     <string name="customerorders_total_label">Итого</string>
     <string name="customerorders_wide_empty_title">Выберите заказ</string>
     <string name="customerorders_wide_empty_body">Нажмите на заказ в списке слева, чтобы посмотреть статус, состав и детали получения.</string>
@@ -95,6 +102,14 @@
     <string name="customerorders_payment_refused">Оплата отклонена</string>
     <string name="customerorders_payment_cancelled">Оплата отменена</string>
     <string name="customerorders_payment_unknown">Уточняется</string>
+    <string name="customerorders_assembly_not_started">Не начата</string>
+    <string name="customerorders_assembly_in_progress">В процессе</string>
+    <string name="customerorders_assembly_in_progress_count">В процессе (%1$d из %2$d)</string>
+    <string name="customerorders_assembly_awaiting_review">Ожидает подтверждения</string>
+    <string name="customerorders_assembly_completed">Завершена</string>
+    <string name="customerorders_assembly_completed_count">Завершена (%1$d из %2$d)</string>
+    <string name="customerorders_assembly_cancelled">Отменена</string>
+    <string name="customerorders_assembly_unknown">Уточняется</string>
     <plurals name="customerorders_line_count_short">
         <item quantity="one">%1$d поз.</item>
         <item quantity="few">%1$d поз.</item>

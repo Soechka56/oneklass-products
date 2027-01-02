@@ -11,18 +11,23 @@ import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadState
 internal data class OrderListMetadata(
     val displayNumber: String? = null,
     val createdAtLabel: String? = null,
-    val lineCount: Int? = null
+    val lineCount: Int? = null,
+    val storeName: String? = null
 )
 
 @Immutable
 internal data class OrderHistoryUiState(
     val loadState: OrderLoadState<List<OrderSummary>> = OrderLoadState(),
     val metadataByOrderId: Map<String, OrderListMetadata> = emptyMap(),
-    val selectedOrderId: String? = null
+    val selectedOrderId: String? = null,
+    val hasNextPage: Boolean = false,
+    val isLoadingMore: Boolean = false
 ) : UiState
 
 internal sealed interface OrderHistoryIntent : UiIntent {
     data object Refresh : OrderHistoryIntent
+
+    data object LoadNextPage : OrderHistoryIntent
 
     data class OpenOrder(val orderId: String) : OrderHistoryIntent
 
@@ -90,8 +95,13 @@ internal data class OrderDetailsUiState(
     val leaveAtDoor: Boolean = false,
     val comment: String? = null,
     val paymentStatusLabel: String? = null,
+    val assemblyStatusLabel: String? = null,
     val partnerLabel: String? = null,
     val partnerIsDemo: Boolean = false,
+    val trackingNumbers: List<String> = emptyList(),
+    val subtotal: Money? = null,
+    val shippingPrice: Money? = null,
+    val discount: Money? = null,
     val lines: List<OrderLineUi> = emptyList(),
     val promo: OrderPromoSummaryUi? = null,
     val statusHistory: List<OrderStatusHistoryEntryUi> = emptyList(),

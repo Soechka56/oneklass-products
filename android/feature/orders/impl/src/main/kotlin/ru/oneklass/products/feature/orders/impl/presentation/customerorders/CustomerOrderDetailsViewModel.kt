@@ -1,6 +1,7 @@
 package ru.oneklass.products.feature.orders.impl.presentation.customerorders
 
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -12,22 +13,25 @@ import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderRepository
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetCustomerOrderDetailsUseCase
+import ru.oneklass.products.feature.orders.impl.domain.usecase.GetCustomerOrderDetailsUseCaseImpl
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadState
 
 /**
- * MVI ViewModel карточки заказа покупателя (D3) для [OrderDetailsScreen].
- * Загружает реальные детали заказа из [OrderRepository], разделяя оплату, сборку и готовность к выдаче,
- * и скрывает данные при выходе, смене аккаунта или отказе доступа.
+ * MVI ViewModel карточки заказа покупателя для [OrderDetailsScreen].
+ * Загружает реальные детали заказа через [GetCustomerOrderDetailsUseCase], разделяя оплату, сборку и готовность
+ * к выдаче, и скрывает данные при выходе, смене аккаунта или отказе доступа.
  */
 internal class CustomerOrderDetailsViewModel(
     private val origin: AccessScope,
     private val orderId: String,
     private val session: SessionReader,
-    private val repository: OrderRepository,
+    private val getCustomerOrderDetails: GetCustomerOrderDetailsUseCase,
     private val paymentLabelProvider: OrderPaymentLabelProvider,
     analytics: AnalyticsTracker,
-    private val showBackButton: Boolean = true
+    private val showBackButton: Boolean = true,
+    private val assemblyLabelProvider: OrderAssemblyLabelProvider = DefaultOrderAssemblyLabelProvider
 ) : MviViewModel<OrderDetailsUiState, OrderDetailsIntent, CustomerOrdersEffect>(
     initialState = OrderDetailsUiState(
         expectedOrderId = orderId,
@@ -36,6 +40,26 @@ internal class CustomerOrderDetailsViewModel(
     screen = AnalyticsScreen("customer_order_details"),
     analyticsTracker = analytics
 ) {
+    constructor(
+        origin: AccessScope,
+        orderId: String,
+        session: SessionReader,
+        repository: OrderRepository,
+        paymentLabelProvider: OrderPaymentLabelProvider,
+        analytics: AnalyticsTracker,
+        showBackButton: Boolean = true,
+        assemblyLabelProvider: OrderAssemblyLabelProvider = DefaultOrderAssemblyLabelProvider
+    ) : this(
+        origin = origin,
+        orderId = orderId,
+        session = session,
+        getCustomerOrderDetails = GetCustomerOrderDetailsUseCaseImpl(session = session, orders = repository),
+        paymentLabelProvider = paymentLabelProvider,
+        analytics = analytics,
+        showBackButton = showBackButton,
+        assemblyLabelProvider = assemblyLabelProvider
+    )
+
     private var loadJob: Job? = null
     private var expired: Boolean = false
 
@@ -83,25 +107,40 @@ internal class CustomerOrderDetailsViewModel(
             )
         }
         loadJob = viewModelScope.launch {
-            val result = repository.orderDetails(orderId)
-            if (isAllowed()) {
-                result.fold(
-                    onSuccess = ::applyDetailsSuccess,
-                    onFailure = { error ->
-                        val mapped = CustomerOrderUiMapper.mapError(error)
-                        reduce {
-                            OrderDetailsUiState(
-                                loadState = OrderLoadState(error = mapped),
-                                expectedOrderId = orderId,
-                                showBackButton = showBackButton
-                            )
+            try {
+                val result = fetchDetails()
+                if (isAllowed()) {
+                    result.fold(
+                        onSuccess = ::applyDetailsSuccess,
+                        onFailure = { error ->
+                            reduce { errorState(CustomerOrderUiMapper.mapError(error)) }
+                        }
+                    )
+                } else {
+                    reduce { accessDeniedState() }
+                }
+            } finally {
+                if (!isAllowed()) {
+                    reduce { accessDeniedState() }
+                } else {
+                    reduce { current ->
+                        if (current.loadState.loading) {
+                            current.copy(loadState = current.loadState.copy(loading = false))
+                        } else {
+                            current
                         }
                     }
-                )
-            } else {
-                reduce { accessDeniedState() }
+                }
             }
         }
+    }
+
+    private suspend fun fetchDetails(): Result<CustomerOrderDetails> = try {
+        getCustomerOrderDetails(origin = origin, orderId = orderId)
+    } catch (error: IOException) {
+        Result.failure(error)
+    } catch (error: SecurityException) {
+        Result.failure(error)
     }
 
     private fun applyDetailsSuccess(details: CustomerOrderDetails) {
@@ -114,21 +153,20 @@ internal class CustomerOrderDetailsViewModel(
                     details = details,
                     origin = origin,
                     showBackButton = showBackButton,
-                    paymentLabelProvider = paymentLabelProvider
+                    paymentLabelProvider = paymentLabelProvider,
+                    assemblyLabelProvider = assemblyLabelProvider
                 )
             }
         }
     }
 
-    private fun accessDeniedState(): OrderDetailsUiState = OrderDetailsUiState(
-        loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED),
+    private fun errorState(error: OrderLoadError): OrderDetailsUiState = OrderDetailsUiState(
+        loadState = OrderLoadState(error = error),
         expectedOrderId = orderId,
         showBackButton = showBackButton
     )
 
-    private fun unavailableState(): OrderDetailsUiState = OrderDetailsUiState(
-        loadState = OrderLoadState(error = OrderLoadError.UNAVAILABLE),
-        expectedOrderId = orderId,
-        showBackButton = showBackButton
-    )
+    private fun accessDeniedState(): OrderDetailsUiState = errorState(OrderLoadError.ACCESS_DENIED)
+
+    private fun unavailableState(): OrderDetailsUiState = errorState(OrderLoadError.UNAVAILABLE)
 }

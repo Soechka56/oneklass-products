@@ -47,6 +47,7 @@ import ru.oneklass.products.core.designsystem.components.GroupTitle
 import ru.oneklass.products.core.designsystem.components.Hint
 import ru.oneklass.products.core.designsystem.components.Panel
 import ru.oneklass.products.core.designsystem.theme.palette
+import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.feature.orders.impl.R
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 
@@ -77,7 +78,7 @@ internal fun OrderHistoryScreen(
             item(key = "history_header", contentType = "header") {
                 OrderHistoryHeader(
                     showRefresh = display.blockingError != OrderLoadError.ACCESS_DENIED && !display.isInitialLoading,
-                    isRefreshing = display.isRefreshing,
+                    isRefreshing = display.isRefreshing || display.isLoadingMore,
                     onRefresh = { onIntent(OrderHistoryIntent.Refresh) }
                 )
             }
@@ -115,7 +116,9 @@ internal fun OrderHistoryScreen(
                             title = stringResource(R.string.customerorders_empty_title),
                             body = stringResource(R.string.customerorders_empty_subtitle),
                             actionTitle = stringResource(R.string.customerorders_go_to_catalog),
-                            onAction = { onIntent(OrderHistoryIntent.GoToCatalog) }
+                            onAction = { onIntent(OrderHistoryIntent.GoToCatalog) },
+                            secondaryActionTitle = stringResource(R.string.customerorders_refresh),
+                            onSecondaryAction = { onIntent(OrderHistoryIntent.Refresh) }
                         )
                     }
                 }
@@ -129,6 +132,14 @@ internal fun OrderHistoryScreen(
                             row = row,
                             onOpen = { onIntent(OrderHistoryIntent.OpenOrder(row.orderId)) }
                         )
+                    }
+                    if (display.canLoadMore || display.isLoadingMore) {
+                        item(key = "history_load_more", contentType = "load_more") {
+                            OrderHistoryLoadMoreFooter(
+                                isLoadingMore = display.isLoadingMore,
+                                onLoadMore = { onIntent(OrderHistoryIntent.LoadNextPage) }
+                            )
+                        }
                     }
                 }
             }
@@ -340,9 +351,51 @@ private fun OrderHistoryCard(row: OrderHistoryRowDisplay, onOpen: () -> Unit) {
 }
 
 @Composable
+private fun OrderHistoryLoadMoreFooter(isLoadingMore: Boolean, onLoadMore: () -> Unit) {
+    val touchTarget = dimensionResource(DsR.dimen.ds_touch)
+    if (isLoadingMore) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = touchTarget),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(
+                dimensionResource(DsR.dimen.ds_item_gap),
+                Alignment.CenterHorizontally
+            )
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(dimensionResource(DsR.dimen.ds_progress_small)),
+                color = palette.primary,
+                strokeWidth = dimensionResource(DsR.dimen.ds_progress_stroke)
+            )
+            Hint(text = stringResource(R.string.customerorders_loading_more))
+        }
+    } else {
+        OutlinedButton(
+            onClick = onLoadMore,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = touchTarget),
+            shape = MaterialTheme.shapes.small,
+            border = BorderStroke(dimensionResource(DsR.dimen.ds_line), palette.lineStrong)
+        ) {
+            Text(
+                text = stringResource(R.string.customerorders_load_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.ink
+            )
+        }
+    }
+}
+
+@Composable
 private fun buildOrderMetaLine(row: OrderHistoryRowDisplay): String {
     val parts = buildList {
         add(fulfillmentLabel(row.fulfillment))
+        if (row.fulfillment == FulfillmentType.PICKUP) {
+            row.storeName?.let { add(it) }
+        }
         row.lineCount?.let { count ->
             add(pluralStringResource(R.plurals.customerorders_line_count_short, count, count))
         }

@@ -74,9 +74,12 @@ internal fun OrderMetadataPanel(content: OrderDetailsDisplayContent) {
 
 @Composable
 private fun buildOrderFactRows(content: OrderDetailsDisplayContent): List<Pair<String, String>> = buildList {
-    // Оплата выводится отдельным фактом и не подменяет готовность заказа к выдаче или передаче.
+    // Оплата и сборка выводятся отдельными фактами и не подменяют готовность заказа к выдаче или передаче.
     content.paymentStatusLabel?.let {
         add(stringResource(R.string.customerorders_facts_payment) to it)
+    }
+    content.assemblyStatusLabel?.let {
+        add(stringResource(R.string.customerorders_facts_assembly) to it)
     }
     content.slotLabel?.let {
         add(stringResource(R.string.customerorders_facts_slot) to it)
@@ -100,6 +103,9 @@ private fun buildOrderFactRows(content: OrderDetailsDisplayContent): List<Pair<S
             partner
         }
         add(stringResource(R.string.customerorders_facts_partner) to partnerValue)
+    }
+    if (content.trackingNumbers.isNotEmpty()) {
+        add(stringResource(R.string.customerorders_facts_tracking) to content.trackingNumbers.joinToString(", "))
     }
 }
 
@@ -139,29 +145,57 @@ internal fun OrderContentsPanel(content: OrderDetailsDisplayContent) {
                 OrderLineItemRow(line = line, showPickedProgress = content.showPickedProgress)
             }
         }
-        content.promo?.let { promo ->
-            val label = promo.description?.trim()?.takeIf { it.isNotEmpty() }?.let { desc ->
-                stringResource(R.string.customerorders_promo_label_detail, promo.code, desc)
-            } ?: stringResource(R.string.customerorders_promo_label, promo.code)
-            HorizontalDivider(
-                thickness = dimensionResource(DsR.dimen.ds_line),
-                color = palette.line
-            )
-            val discountAmount = if (promo.discount.minorUnits > 0L) -promo.discount else promo.discount
-            PairRow(
-                label = label,
-                value = formatOrderMoney(discountAmount)
-            )
-        }
+        OrderTotalsBreakdown(content = content)
+    }
+}
+
+@Composable
+private fun OrderTotalsBreakdown(content: OrderDetailsDisplayContent) {
+    val hasBreakdown = content.subtotalFormatted != null ||
+        content.shippingPriceFormatted != null ||
+        content.promo != null ||
+        content.discountFormatted != null
+    if (hasBreakdown) {
         HorizontalDivider(
             thickness = dimensionResource(DsR.dimen.ds_line),
-            color = palette.lineStrong
-        )
-        PairRow(
-            label = stringResource(R.string.customerorders_total_label),
-            value = content.totalFormatted
+            color = palette.line
         )
     }
+    content.subtotalFormatted?.let { subtotal ->
+        PairRow(
+            label = stringResource(R.string.customerorders_subtotal_label),
+            value = subtotal
+        )
+    }
+    content.shippingPriceFormatted?.let { shipping ->
+        PairRow(
+            label = stringResource(R.string.customerorders_shipping_price_label),
+            value = shipping
+        )
+    }
+    content.promo?.let { promo ->
+        val label = promo.description?.trim()?.takeIf { it.isNotEmpty() }?.let { desc ->
+            stringResource(R.string.customerorders_promo_label_detail, promo.code, desc)
+        } ?: stringResource(R.string.customerorders_promo_label, promo.code)
+        val discountAmount = if (promo.discount.minorUnits > 0L) -promo.discount else promo.discount
+        PairRow(
+            label = label,
+            value = formatOrderMoney(discountAmount)
+        )
+    } ?: content.discountFormatted?.let { discount ->
+        PairRow(
+            label = stringResource(R.string.customerorders_discount_label),
+            value = discount
+        )
+    }
+    HorizontalDivider(
+        thickness = dimensionResource(DsR.dimen.ds_line),
+        color = palette.lineStrong
+    )
+    PairRow(
+        label = stringResource(R.string.customerorders_total_label),
+        value = content.totalFormatted
+    )
 }
 
 @Composable
