@@ -217,6 +217,33 @@ private fun CheckoutConfirmedPreview() {
     }
 }
 
+@Preview(name = "Checkout Confirmation Required", widthDp = 390, heightDp = 760)
+@Composable
+private fun CheckoutConfirmationRequiredPreview() {
+    OneKlassTheme(dark = false) {
+        CheckoutScreen(
+            state = previewPickupState.copy(
+                submissionState = CheckoutSubmissionState.ConfirmationRequired()
+            ),
+            onIntent = {}
+        )
+    }
+}
+
+@Preview(name = "Checkout Unpaid Allowed Dark", widthDp = 390, heightDp = 760, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CheckoutUnpaidAllowedDarkPreview() {
+    OneKlassTheme(dark = true) {
+        CheckoutScreen(
+            state = previewPickupState.copy(
+                paymentStatus = CheckoutPaymentStatus.Available(isUnpaidAllowed = true),
+                submissionState = CheckoutSubmissionState.Failed()
+            ),
+            onIntent = {}
+        )
+    }
+}
+
 @Preview(name = "DeliveryAddressForm Light")
 @Composable
 private fun DeliveryAddressFormLightPreview() {

@@ -53,6 +53,8 @@
     <string name="checkout_payment_title">Оплата</string>
     <string name="checkout_payment_unavailable_title">Способ оплаты недоступен</string>
     <string name="checkout_payment_unavailable_body">На стенде нет доступного способа оплаты. Оформление недоступно.</string>
+    <string name="checkout_payment_unpaid_allowed_title">Без онлайн-оплаты (разрешено магазином)</string>
+    <string name="checkout_payment_unpaid_allowed_body">Завершение заказа без предварительного списания подтверждено настройками магазина.</string>
     <string name="checkout_payment_pending_title">Способ уточняется</string>
     <string name="checkout_payment_pending_body">Без онлайн-списания на этом экране.</string>
 
@@ -82,6 +84,8 @@
 
     <string name="checkout_status_submitting_title">Оформляем заказ…</string>
     <string name="checkout_status_submitting_body">Не закрывайте экран, пока мы ждём подтверждения.</string>
+    <string name="checkout_status_confirmation_required_title">Требуется дополнительное подтверждение оплаты</string>
+    <string name="checkout_status_confirmation_required_body">Завершите подтверждение оплаты, затем нажмите «Проверить результат», чтобы обновить статус заказа.</string>
     <string name="checkout_status_verifying_title">Проверяем результат</string>
     <string name="checkout_status_verifying_body">Ответ не получен. Повторное создание заказа заблокировано, чтобы избежать дубля.</string>
     <string name="checkout_status_verifying_checking">Сверяем статус заказа…</string>
@@ -90,6 +94,17 @@
     <string name="checkout_status_confirmed_body">Заказ передан в магазин. Откройте карточку заказа для отслеживания.</string>
     <string name="checkout_status_deferred_title">Отправка заказа не подключена</string>
     <string name="checkout_status_deferred_body">Проверка заказа пройдена, но финализация будет подключена на следующем этапе. Заказ не создан.</string>
+    <string name="checkout_status_failed_title">Не удалось оформить заказ</string>
+    <string name="checkout_error_payment_not_completed">Оплата заказа не завершена. Проверьте способ оплаты или попробуйте снова.</string>
+    <string name="checkout_error_insufficient_stock">Недостаточно товара на складе. Состав и остатки обновлены — проверьте корзину.</string>
+    <string name="checkout_error_product_unavailable">Часть товаров недоступна для покупки. Вернитесь в корзину, чтобы обновить состав.</string>
+    <string name="checkout_error_delivery_method_required">Выберите способ получения заказа и попробуйте снова.</string>
+    <string name="checkout_error_delivery_method_not_applicable">Выбранный способ получения больше недоступен. Обновите выбор.</string>
+    <string name="checkout_error_address_required">Проверьте адрес доставки перед оформлением заказа.</string>
+    <string name="checkout_error_empty_checkout">Корзина пуста. Добавьте товары перед оформлением.</string>
+    <string name="checkout_error_checkout_not_found">Черновик заказа устарел. Вернитесь в корзину для обновления.</string>
+    <string name="checkout_error_unauthorized">Сессия истекла. Войдите в аккаунт покупателя снова.</string>
+    <string name="checkout_error_generic">Не удалось оформить заказ. Попробуйте снова или вернитесь в корзину.</string>
 
     <string name="checkout_dock_total_label">Итого</string>
     <string name="checkout_dock_review_label">Нужен пересмотр</string>

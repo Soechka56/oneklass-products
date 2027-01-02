@@ -210,6 +210,27 @@ class PrepareCheckoutConfirmationUseCaseTest {
     }
 
     @Test
+    fun `when shop confirms fulfillmentAllowUnpaid without gateways then preparation succeeds with allowUnpaid`() =
+        runTest {
+            val useCase = PrepareCheckoutConfirmationUseCaseImpl(sessionOf(buyer))
+            val flow = validPickupFlow().copy(paymentReadiness = CheckoutPaymentReadiness.UnpaidAllowed())
+
+            val result = useCase(
+                origin = buyer,
+                request = CheckoutConfirmationRequest(
+                    flowState = flow,
+                    fulfillment = FulfillmentType.PICKUP,
+                    recipientName = "Алексей",
+                    selectedPickupPointId = "wh-1"
+                )
+            )
+
+            val ready = result as CheckoutConfirmationPreparation.Ready
+            assertNull(ready.confirmation.paymentGatewayId)
+            assertTrue(ready.confirmation.allowUnpaid)
+        }
+
+    @Test
     fun `when deferred handler runs in wave 2 then no order is created automatically`() = runTest {
         val handler = DeferredCheckoutConfirmationHandler()
         val useCase = PrepareCheckoutConfirmationUseCaseImpl(sessionOf(buyer))

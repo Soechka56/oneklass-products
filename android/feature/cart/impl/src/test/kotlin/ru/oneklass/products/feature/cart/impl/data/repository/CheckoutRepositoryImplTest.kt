@@ -297,6 +297,7 @@ class CheckoutRepositoryImplTest {
             assertTrue(query.contains("... on Warehouse"))
             assertTrue(query.contains("... on ShippingMethod"))
             assertTrue(query.contains("defaultCountry"))
+            assertTrue(query.contains("fulfillmentAllowUnpaid"))
         }
     }
 

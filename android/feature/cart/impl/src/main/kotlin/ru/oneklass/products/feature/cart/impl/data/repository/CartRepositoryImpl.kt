@@ -1,7 +1,6 @@
 package ru.oneklass.products.feature.cart.impl.data.repository
 
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,7 +80,7 @@ class CartRepositoryImpl(
             ensureScopeContext(origin, scopeKey)
             val variantLock = variantMutexes.computeIfAbsent(VariantLockKey(scopeKey, target.variantId)) { Mutex() }
             variantLock.withLock {
-                ensureSessionCurrent(origin)
+                session.ensureActiveCustomerSession(origin)
                 ensureScopeContext(origin, scopeKey)
                 val pendingReconcile = stateMutex.withLock { scopeKey in reconciliationPendingScopes }
                 val preReconcileError = if (pendingReconcile) {
@@ -105,7 +104,7 @@ class CartRepositoryImpl(
             ?: return Result.failure(SecurityException("Customer session with active store required"))
         ensureScopeContext(origin, scopeKey)
         return checkoutCreationMutexes.computeIfAbsent(scopeKey) { Mutex() }.withLock {
-            ensureSessionCurrent(origin)
+            session.ensureActiveCustomerSession(origin)
             ensureScopeContext(origin, scopeKey)
             val cached = stateMutex.withLock {
                 snapshotsByScope[scopeKey].takeIf { scopeKey !in reconciliationPendingScopes }
@@ -124,11 +123,11 @@ class CartRepositoryImpl(
                 // поэтому очищаем корзину через checkoutLinesDelete.
                 when (val result = remoteSource.deleteLines(activeCheckoutId, lineIds)) {
                     is SaleorResult.Success -> {
-                        ensureSessionCurrent(origin)
+                        session.ensureActiveCustomerSession(origin)
                         Result.success(commitCheckout(origin, scopeKey, result.data, requestedTarget = null))
                     }
                     is SaleorResult.Failure -> {
-                        ensureSessionCurrent(origin)
+                        session.ensureActiveCustomerSession(origin)
                         val mappedError = SaleorCheckoutMapper.mapNetworkError(result.error)
                         when (mappedError.reason) {
                             CartErrorReason.CHECKOUT_NOT_FOUND -> {
@@ -150,6 +149,17 @@ class CartRepositoryImpl(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override suspend fun clearConfirmedCheckout(scope: CartScopeKey) {
+        checkoutIdStore.remove(scope)
+        stateMutex.withLock {
+            reconciliationPendingScopes.remove(scope)
+            snapshotsByScope.remove(scope)
+            if (mutableCart.value.scope == scope || mutableCart.value.scope == null) {
+                mutableCart.value = CartSnapshot.EMPTY.copy(scope = scope, updatedAtEpochMs = clock())
             }
         }
     }
@@ -206,7 +216,7 @@ class CartRepositoryImpl(
     ): Result<CartQuantity> {
         val creationLock = checkoutCreationMutexes.computeIfAbsent(scopeKey) { Mutex() }
         return creationLock.withLock {
-            ensureSessionCurrent(origin)
+            session.ensureActiveCustomerSession(origin)
             val alreadyCreatedId = checkoutIdStore.read(scopeKey)
             when {
                 alreadyCreatedId != null -> mutateExistingCheckout(origin, scopeKey, target, alreadyCreatedId)
@@ -231,7 +241,7 @@ class CartRepositoryImpl(
         result: SaleorResult<SaleorCheckoutDto>
     ): Result<CartQuantity> = when (result) {
         is SaleorResult.Success -> {
-            ensureSessionCurrent(origin)
+            session.ensureActiveCustomerSession(origin)
             val snapshot = commitCheckout(origin, scopeKey, result.data, target)
             Result.success(CartQuantity(target.variantId, snapshot.quantityOf(target.variantId)))
         }
@@ -244,7 +254,7 @@ class CartRepositoryImpl(
         target: CartQuantity,
         error: SaleorNetworkError
     ): Result<CartQuantity> {
-        ensureSessionCurrent(origin)
+        session.ensureActiveCustomerSession(origin)
         val mappedError = SaleorCheckoutMapper.mapNetworkError(error)
         return when (mappedError.reason) {
             CartErrorReason.CHECKOUT_NOT_FOUND -> {
@@ -282,19 +292,19 @@ class CartRepositoryImpl(
     }
 
     private suspend fun reconcileFromServer(origin: AccessScope, scopeKey: CartScopeKey): Result<CartSnapshot> {
-        ensureSessionCurrent(origin)
+        session.ensureActiveCustomerSession(origin)
         return when (val fetched = remoteSource.fetchOrRecoverCheckout(scopeKey)) {
             is CheckoutFetchOutcome.Found -> {
-                ensureSessionCurrent(origin)
+                session.ensureActiveCustomerSession(origin)
                 Result.success(commitCheckout(origin, scopeKey, fetched.dto, requestedTarget = null))
             }
             CheckoutFetchOutcome.Empty -> {
-                ensureSessionCurrent(origin)
+                session.ensureActiveCustomerSession(origin)
                 commitEmpty(origin, scopeKey)
                 Result.success(CartSnapshot.EMPTY.copy(scope = scopeKey))
             }
             is CheckoutFetchOutcome.Failed -> {
-                ensureSessionCurrent(origin)
+                session.ensureActiveCustomerSession(origin)
                 Result.failure(fetched.error)
             }
         }
@@ -306,7 +316,7 @@ class CartRepositoryImpl(
         dto: SaleorCheckoutDto,
         requestedTarget: CartQuantity?
     ): CartSnapshot {
-        ensureSessionCurrent(origin)
+        session.ensureActiveCustomerSession(origin)
         val previous = stateMutex.withLock { snapshotsByScope[scopeKey] }
         val mapped: MappedCheckout = SaleorCheckoutMapper.mapCheckout(
             dto = dto,
@@ -319,10 +329,10 @@ class CartRepositoryImpl(
             requestedVariantId = requestedTarget?.variantId,
             requestedQty = requestedTarget?.quantity
         )
-        ensureSessionCurrent(origin)
+        session.ensureActiveCustomerSession(origin)
         checkoutIdStore.write(scopeKey, mapped.checkoutId)
         stateMutex.withLock {
-            ensureSessionCurrent(origin)
+            session.ensureActiveCustomerSession(origin)
             reconciliationPendingScopes.remove(scopeKey)
             snapshotsByScope[scopeKey] = enrichedSnapshot
             activeUserId = origin.userId
@@ -332,10 +342,10 @@ class CartRepositoryImpl(
     }
 
     private suspend fun commitEmpty(origin: AccessScope, scopeKey: CartScopeKey): CartSnapshot {
-        ensureSessionCurrent(origin)
+        session.ensureActiveCustomerSession(origin)
         val empty = CartSnapshot.EMPTY.copy(scope = scopeKey, updatedAtEpochMs = clock())
         stateMutex.withLock {
-            ensureSessionCurrent(origin)
+            session.ensureActiveCustomerSession(origin)
             reconciliationPendingScopes.remove(scopeKey)
             snapshotsByScope[scopeKey] = empty
             activeUserId = origin.userId
@@ -371,12 +381,6 @@ class CartRepositoryImpl(
                 channelSlug = channelResolver.resolveChannelSlug(storeId)
             )
             current to scopeKey
-        }
-    }
-
-    private fun ensureSessionCurrent(origin: AccessScope) {
-        if (!session.isCurrent(origin)) {
-            throw CancellationException("Customer session changed")
         }
     }
 

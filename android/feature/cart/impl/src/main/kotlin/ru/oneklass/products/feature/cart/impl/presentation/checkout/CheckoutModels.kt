@@ -5,6 +5,8 @@ import ru.oneklass.products.core.common.mvi.UiIntent
 import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFailureReason
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutPaymentReadiness
 
 @Immutable
 data class CheckoutPickupPoint(
@@ -91,7 +93,7 @@ sealed interface CheckoutPaymentStatus {
 
     data object PendingConfirmation : CheckoutPaymentStatus
 
-    data class Available(val methodLabel: String) : CheckoutPaymentStatus
+    data class Available(val methodLabel: String = "", val isUnpaidAllowed: Boolean = false) : CheckoutPaymentStatus
 }
 
 @Immutable
@@ -107,11 +109,17 @@ sealed interface CheckoutSubmissionState {
 
     data object Submitting : CheckoutSubmissionState
 
+    data class ConfirmationRequired(val message: String? = null, val orderNumber: String? = null) :
+        CheckoutSubmissionState
+
     data class VerifyingResult(val isChecking: Boolean = false, val message: String? = null) : CheckoutSubmissionState
 
     data class PaymentUnavailable(val reason: String? = null) : CheckoutSubmissionState
 
     data class Deferred(val reason: String? = null) : CheckoutSubmissionState
+
+    data class Failed(val message: String? = null, val reason: CheckoutFailureReason = CheckoutFailureReason.GENERIC) :
+        CheckoutSubmissionState
 
     data class Confirmed(val orderNumber: String? = null) : CheckoutSubmissionState
 }
@@ -191,3 +199,15 @@ internal data class CheckoutDockState(
     val showProgress: Boolean,
     val totalText: String?
 )
+
+internal fun mapPaymentStatus(readiness: CheckoutPaymentReadiness): CheckoutPaymentStatus = when (readiness) {
+    CheckoutPaymentReadiness.Unavailable -> CheckoutPaymentStatus.Unavailable()
+    is CheckoutPaymentReadiness.Available -> CheckoutPaymentStatus.Available(
+        methodLabel = readiness.gateways.first().name,
+        isUnpaidAllowed = false
+    )
+    is CheckoutPaymentReadiness.UnpaidAllowed -> CheckoutPaymentStatus.Available(
+        methodLabel = readiness.label.orEmpty(),
+        isUnpaidAllowed = true
+    )
+}

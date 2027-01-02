@@ -133,7 +133,11 @@ internal object SaleorCheckoutFlowMapper {
                 val id = item?.id?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 CheckoutPaymentGateway(id = id, name = item.name?.trim()?.ifEmpty { id } ?: id)
             }
-        if (gateways.isEmpty()) CheckoutPaymentReadiness.Unavailable else CheckoutPaymentReadiness.Available(gateways)
+        when {
+            gateways.isNotEmpty() -> CheckoutPaymentReadiness.Available(gateways)
+            shopDto.fulfillmentAllowUnpaid == true -> CheckoutPaymentReadiness.UnpaidAllowed()
+            else -> CheckoutPaymentReadiness.Unavailable
+        }
     }
 
     private fun resolveDefaultCountryCode(shopDto: SaleorCheckoutShopDto?, previous: String?): String? {

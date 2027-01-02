@@ -187,6 +187,53 @@ class SaleorCheckoutFlowMapperTest {
     }
 
     @Test
+    fun `when fulfillmentAllowUnpaid is true with empty gateways then readiness is UnpaidAllowed`() {
+        val dto = baseDto()
+        val unpaidShop = SaleorCheckoutShopDto(
+            name = "Saleor",
+            defaultCountry = SaleorCountryDisplayDto(code = "US"),
+            fulfillmentAllowUnpaid = true,
+            availablePaymentGateways = emptyList()
+        )
+        val blockedShop = unpaidShop.copy(fulfillmentAllowUnpaid = false)
+        val gatewayAndUnpaidShop = unpaidShop.copy(
+            availablePaymentGateways = listOf(SaleorPaymentGatewayDto("gw-1", "Test Pay"))
+        )
+
+        val (_, unpaidState) = SaleorCheckoutFlowMapper.mapFlowState(
+            dto = dto,
+            shopDto = unpaidShop,
+            scope = scope,
+            previousSnapshot = null,
+            previousPaymentReadiness = null,
+            updatedAtEpochMs = 7_000L
+        )
+        val (_, blockedState) = SaleorCheckoutFlowMapper.mapFlowState(
+            dto = dto,
+            shopDto = blockedShop,
+            scope = scope,
+            previousSnapshot = null,
+            previousPaymentReadiness = null,
+            updatedAtEpochMs = 7_001L
+        )
+        val (_, gatewayState) = SaleorCheckoutFlowMapper.mapFlowState(
+            dto = dto,
+            shopDto = gatewayAndUnpaidShop,
+            scope = scope,
+            previousSnapshot = null,
+            previousPaymentReadiness = null,
+            updatedAtEpochMs = 7_002L
+        )
+
+        assertTrue(unpaidState.paymentReadiness is CheckoutPaymentReadiness.UnpaidAllowed)
+        assertEquals(CheckoutPaymentReadiness.Unavailable, blockedState.paymentReadiness)
+        assertEquals(
+            CheckoutPaymentReadiness.Available(listOf(CheckoutPaymentGateway("gw-1", "Test Pay"))),
+            gatewayState.paymentReadiness
+        )
+    }
+
+    @Test
     fun `when discount is negative then mapper rejects invalid response`() {
         val dto = baseDto(discount = SaleorMoneyDto(JsonPrimitive(-1.00), "USD"))
 
