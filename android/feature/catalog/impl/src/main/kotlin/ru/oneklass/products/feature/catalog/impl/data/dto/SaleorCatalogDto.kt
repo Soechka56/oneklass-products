@@ -47,3 +47,22 @@ internal data class SaleorTaxedMoneyDto(val gross: SaleorMoneyDto? = null)
 
 @Serializable
 internal data class SaleorMoneyDto(val amount: JsonElement? = null, val currency: String? = null)
+
+@Serializable
+internal data class SaleorCatalogCategoriesDataDto(val categories: SaleorCategoriesConnectionDto? = null)
+
+@Serializable
+internal data class SaleorCategoriesConnectionDto(val edges: List<SaleorCategoryEdgeDto?>? = null)
+
+@Serializable
+internal data class SaleorCategoryEdgeDto(val node: SaleorCategoryNodeDto? = null)
+
+@Serializable
+internal data class SaleorCategoryNodeDto(
+    val id: String? = null,
+    val name: String? = null,
+    val products: SaleorCategoryProductsCountDto? = null
+)
+
+@Serializable
+internal data class SaleorCategoryProductsCountDto(val totalCount: Int? = null)

@@ -11,6 +11,7 @@ import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.network.client.SaleorGraphQlClient
 import ru.oneklass.products.core.network.exception.SaleorNetworkError
 import ru.oneklass.products.core.network.exception.SaleorResult
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogCategoryInfo
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataErrorReason
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataException
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogNetworkErrorKind
@@ -18,6 +19,7 @@ import ru.oneklass.products.feature.catalog.api.domain.model.CatalogNetworkExcep
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageRequest
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageResult
 import ru.oneklass.products.feature.catalog.api.domain.repository.CatalogRepository
+import ru.oneklass.products.feature.catalog.impl.data.api.SaleorCatalogCategoriesQuery
 import ru.oneklass.products.feature.catalog.impl.data.api.SaleorCatalogQuery
 import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorCatalogDataDto
 import ru.oneklass.products.feature.catalog.impl.data.mapper.SaleorCatalogCacheMapper
@@ -43,6 +45,18 @@ class CatalogRepositoryImpl(
         return when (val response = client.execute(operation)) {
             is SaleorResult.Success -> handleNetworkSuccess(cacheScope, request, response.data, shouldPersist)
             is SaleorResult.Failure -> handleNetworkFailure(cacheScope, request, response.error)
+        }
+    }
+
+    override suspend fun getCategories(channelSlug: String): Result<List<CatalogCategoryInfo>> {
+        currentCoroutineContext().ensureActive()
+        if (channelSlug.isBlank()) {
+            return Result.failure(IllegalArgumentException("Catalog channelSlug must not be blank"))
+        }
+        val operation = SaleorCatalogCategoriesQuery.createOperation(channelSlug = channelSlug)
+        return when (val response = client.execute(operation)) {
+            is SaleorResult.Success -> Result.success(SaleorCatalogMapper.mapCategories(response.data))
+            is SaleorResult.Failure -> Result.failure(toNetworkException(response.error))
         }
     }
 
@@ -140,14 +154,18 @@ class CatalogRepositoryImpl(
         }
     }
 
-    private fun toCacheScope(accessScope: AccessScope?, request: CatalogPageRequest): CatalogCacheScope =
-        CatalogCacheScope(
+    private fun toCacheScope(accessScope: AccessScope?, request: CatalogPageRequest): CatalogCacheScope {
+        val scopedSortKey = request.categoryId?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { "${request.sortKey}|cat:$it" }
+            ?: request.sortKey
+        return CatalogCacheScope(
             account = accessScope?.let { CatalogCacheAccount.Authenticated(it.userId) } ?: CatalogCacheAccount.Guest,
             storeId = accessScope?.activeStoreId,
             channelSlug = request.channelSlug,
             query = request.query.trim(),
-            sortKey = request.sortKey
+            sortKey = scopedSortKey
         )
+    }
 
     private fun SaleorNetworkError.isTransientFailure(): Boolean = when (this) {
         SaleorNetworkError.Timeout,

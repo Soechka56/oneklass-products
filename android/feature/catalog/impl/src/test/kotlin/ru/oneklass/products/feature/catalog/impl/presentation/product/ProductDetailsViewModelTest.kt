@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.catalog.impl.presentation.product
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -153,4 +154,85 @@ class ProductDetailsViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `when variant is selected then SavedStateHandle restores selectedVariantId after process recreation`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+            val sessionFlow = MutableStateFlow<AccessScope?>(buyer)
+            val usd = CurrencyCode("USD")
+            val multiVariant = CatalogProduct(
+                productId = "prod-tee",
+                name = "Monospace Tee",
+                availability = CatalogAvailability.AVAILABLE,
+                thumbnailUrl = null,
+                variants = listOf(
+                    CatalogVariant("var-s", "S", Money.ofMinor(1600L, usd), CatalogStockState.InStock(10)),
+                    CatalogVariant("var-m", "M", Money.ofMinor(1600L, usd), CatalogStockState.InStock(5))
+                )
+            )
+            val details = CatalogProductDetails(
+                product = multiVariant,
+                description = "Cotton tee",
+                categoryName = "Apparel",
+                sku = "TEE-01"
+            )
+            val handle = SavedStateHandle()
+            val detailsUseCase = object : GetProductDetailsUseCase {
+                override suspend fun invoke(
+                    origin: AccessScope?,
+                    productId: String,
+                    channelSlug: String
+                ): Result<CatalogProductDetails> = Result.success(details)
+            }
+            val cartReader = object : CartReader {
+                override val cart = MutableStateFlow(CartSnapshot.EMPTY).asStateFlow()
+            }
+            val setCart = object : SetCartQuantityUseCase {
+                override suspend fun invoke(origin: AccessScope, target: CartQuantity): Result<CartQuantity> =
+                    Result.success(target)
+            }
+
+            val firstVm = ProductDetailsViewModel(
+                productId = "prod-tee",
+                session = object : SessionReader {
+                    override val access = sessionFlow.asStateFlow()
+                },
+                getProductDetails = detailsUseCase,
+                cartReader = cartReader,
+                setCartQuantity = setCart,
+                analytics = AnalyticsTracker { },
+                savedStateHandle = handle
+            )
+            try {
+                runCurrent()
+                firstVm.onIntent(ProductDetailsIntent.VariantSelected("var-m"))
+                runCurrent()
+                assertEquals("var-m", (firstVm.state.value as ProductDetailsUiState.Content).selectedVariantId)
+            } finally {
+                firstVm.viewModelScope.cancel()
+                runCurrent()
+            }
+
+            val restoredVm = ProductDetailsViewModel(
+                productId = "prod-tee",
+                session = object : SessionReader {
+                    override val access = sessionFlow.asStateFlow()
+                },
+                getProductDetails = detailsUseCase,
+                cartReader = cartReader,
+                setCartQuantity = setCart,
+                analytics = AnalyticsTracker { },
+                savedStateHandle = handle
+            )
+            try {
+                runCurrent()
+                assertEquals("var-m", (restoredVm.state.value as ProductDetailsUiState.Content).selectedVariantId)
+            } finally {
+                restoredVm.viewModelScope.cancel()
+                runCurrent()
+                Dispatchers.resetMain()
+            }
+        }
 }

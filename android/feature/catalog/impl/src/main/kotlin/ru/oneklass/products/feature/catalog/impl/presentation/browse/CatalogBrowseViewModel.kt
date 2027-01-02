@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.catalog.impl.presentation.browse
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -9,6 +10,7 @@ import ru.oneklass.products.core.common.mvi.MviViewModel
 import ru.oneklass.products.core.common.mvi.UiEffect
 import ru.oneklass.products.core.common.session.SessionReader
 import ru.oneklass.products.core.model.AccessScope
+import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.feature.cart.api.domain.repository.CartQuantity
@@ -18,6 +20,7 @@ import ru.oneklass.products.feature.catalog.api.domain.model.CatalogNetworkError
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogNetworkException
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageRequest
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageResult
+import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogCategoriesUseCase
 import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogProductsUseCase
 
 /** Одноразовые эффекты экрана каталога. */
@@ -35,8 +38,8 @@ fun interface CatalogChannelResolver {
 }
 
 /**
- * MVI ViewModel каталога (B3), связывающий реальный [GetCatalogProductsUseCase],
- * наблюдаемую корзину [CartReader] и запись количества [SetCartQuantityUseCase].
+ * MVI ViewModel каталога (B3), связывающий [GetCatalogProductsUseCase], категории
+ * [GetCatalogCategoriesUseCase], наблюдаемую корзину [CartReader] и [SetCartQuantityUseCase].
  */
 class CatalogBrowseViewModel(
     private val session: SessionReader,
@@ -45,9 +48,16 @@ class CatalogBrowseViewModel(
     private val setCartQuantity: SetCartQuantityUseCase,
     analytics: AnalyticsTracker,
     private val channelResolver: CatalogChannelResolver = CatalogChannelResolver { DEFAULT_CHANNEL_SLUG },
-    private val storeLabelResolver: (StoreId?) -> String? = { it?.value }
+    private val storeLabelResolver: (StoreId?) -> String? = { it?.value },
+    private val getCatalogCategories: GetCatalogCategoriesUseCase? = null,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : MviViewModel<CatalogBrowseUiState, CatalogBrowseIntent, CatalogBrowseEffect>(
     initialState = CatalogBrowseUiState(
+        fulfillmentType = savedStateHandle.get<String>(KEY_FULFILLMENT)
+            ?.let { raw -> FulfillmentType.entries.firstOrNull { it.name == raw } }
+            ?: FulfillmentType.PICKUP,
+        query = savedStateHandle.get<String>(KEY_QUERY).orEmpty(),
+        selectedCategoryId = savedStateHandle.get<String>(KEY_SELECTED_CATEGORY_ID)?.takeIf { it.isNotBlank() },
         canChangeFulfillment = true,
         canSelectStore = true
     ),
@@ -55,6 +65,7 @@ class CatalogBrowseViewModel(
     analyticsTracker = analytics
 ) {
     private var pageLoadJob: Job? = null
+    private var categoriesLoadJob: Job? = null
     private var nextCursor: String? = null
     private var nextPageIndex: Int = 0
     private var loadedScope: AccessScope? = null
@@ -76,6 +87,7 @@ class CatalogBrowseViewModel(
                         pendingVariantIds = emptySet()
                     )
                 }
+                loadCategories(scope)
                 loadFirstPage(isRefresh = false)
             }
         }
@@ -83,21 +95,30 @@ class CatalogBrowseViewModel(
 
     override fun onIntent(intent: CatalogBrowseIntent) {
         when (intent) {
-            is CatalogBrowseIntent.SelectFulfillment ->
+            is CatalogBrowseIntent.SelectFulfillment -> {
+                savedStateHandle[KEY_FULFILLMENT] = intent.fulfillmentType.name
                 reduce { it.copy(fulfillmentType = intent.fulfillmentType) }
-            CatalogBrowseIntent.OpenLocationPicker -> sendEffect(CatalogBrowseEffect.OpenLocationPicker)
+            }
+            CatalogBrowseIntent.OpenLocationPicker ->
+                viewModelScope.launch { emitEffect(CatalogBrowseEffect.OpenLocationPicker) }
             is CatalogBrowseIntent.ChangeQuery -> updateQuery(intent.query)
             CatalogBrowseIntent.ClearQuery -> updateQuery("")
-            is CatalogBrowseIntent.SelectCategory -> reduce { it.copy(selectedCategoryId = intent.categoryId) }
+            is CatalogBrowseIntent.SelectCategory -> selectCategory(intent.categoryId)
             CatalogBrowseIntent.ResetFilters -> resetFilters()
-            is CatalogBrowseIntent.OpenProduct -> sendEffect(CatalogBrowseEffect.OpenProduct(intent.productId))
-            is CatalogBrowseIntent.SelectProductVariants -> sendEffect(
-                CatalogBrowseEffect.OpenProduct(intent.productId)
-            )
+            is CatalogBrowseIntent.OpenProduct ->
+                viewModelScope.launch { emitEffect(CatalogBrowseEffect.OpenProduct(intent.productId)) }
+            is CatalogBrowseIntent.SelectProductVariants ->
+                viewModelScope.launch { emitEffect(CatalogBrowseEffect.OpenProduct(intent.productId)) }
             is CatalogBrowseIntent.ChangeVariantQuantity ->
                 submitQuantityChange(intent.variantId, intent.quantity)
-            CatalogBrowseIntent.Retry -> loadFirstPage(isRefresh = false)
-            CatalogBrowseIntent.Refresh -> loadFirstPage(isRefresh = state.value.items.isNotEmpty())
+            CatalogBrowseIntent.Retry -> {
+                loadCategories(session.access.value)
+                loadFirstPage(isRefresh = false)
+            }
+            CatalogBrowseIntent.Refresh -> {
+                loadCategories(session.access.value)
+                loadFirstPage(isRefresh = state.value.items.isNotEmpty())
+            }
             CatalogBrowseIntent.LoadNextPage,
             CatalogBrowseIntent.RetryNextPage -> loadNextPage()
         }
@@ -105,15 +126,45 @@ class CatalogBrowseViewModel(
 
     private fun updateQuery(rawQuery: String) {
         if (state.value.query == rawQuery) return
+        savedStateHandle[KEY_QUERY] = rawQuery
         reduce { it.copy(query = rawQuery, nextPageError = null, refreshError = null) }
         loadFirstPage(isRefresh = false)
     }
 
+    private fun selectCategory(categoryId: String?) {
+        val normalized = categoryId?.trim()?.takeIf { it.isNotEmpty() }
+        if (state.value.selectedCategoryId == normalized) return
+        savedStateHandle[KEY_SELECTED_CATEGORY_ID] = normalized
+        reduce { it.copy(selectedCategoryId = normalized, nextPageError = null, refreshError = null) }
+        loadFirstPage(isRefresh = false)
+    }
+
     private fun resetFilters() {
-        val changedQuery = state.value.query.isNotEmpty()
-        reduce { it.copy(query = "", selectedCategoryId = null) }
-        if (changedQuery) {
+        val hadActiveFilters = state.value.query.isNotEmpty() || state.value.selectedCategoryId != null
+        savedStateHandle[KEY_QUERY] = ""
+        savedStateHandle[KEY_SELECTED_CATEGORY_ID] = null
+        reduce { it.copy(query = "", selectedCategoryId = null, nextPageError = null, refreshError = null) }
+        if (hadActiveFilters) {
             loadFirstPage(isRefresh = false)
+        }
+    }
+
+    private fun loadCategories(origin: AccessScope?) {
+        categoriesLoadJob?.cancel()
+        if (origin?.role == UserRole.EMPLOYEE) {
+            reduce { it.copy(categories = emptyList()) }
+            return
+        }
+        val useCase = getCatalogCategories ?: return
+        val channel = channelResolver.resolveChannelSlug(origin?.activeStoreId)
+        categoriesLoadJob = viewModelScope.launch {
+            val result = useCase(origin = origin, channelSlug = channel)
+            val loaded = result.getOrNull()
+            if (loaded != null && isOriginCurrent(origin)) {
+                reduce { current ->
+                    current.copy(categories = loaded.map { CatalogCategory(id = it.id, name = it.name) })
+                }
+            }
         }
     }
 
@@ -138,6 +189,7 @@ class CatalogBrowseViewModel(
         nextCursor = null
         nextPageIndex = 0
         val query = state.value.query
+        val selectedCategoryId = state.value.selectedCategoryId
         val channel = channelResolver.resolveChannelSlug(origin?.activeStoreId)
         reduce { current ->
             current.copy(
@@ -151,9 +203,15 @@ class CatalogBrowseViewModel(
         }
 
         pageLoadJob = viewModelScope.launch {
-            val request = CatalogPageRequest(channelSlug = channel, query = query, pageIndex = 0)
+            val request = CatalogPageRequest(
+                channelSlug = channel,
+                query = query,
+                pageIndex = 0,
+                categoryId = selectedCategoryId
+            )
             val result = getCatalogProducts(origin = origin, request = request)
-            if (isOriginCurrent(origin) && state.value.query == query) {
+            val matchesFilters = state.value.query == query && state.value.selectedCategoryId == selectedCategoryId
+            if (isOriginCurrent(origin) && matchesFilters) {
                 result.fold(
                     onSuccess = ::applyFirstPageSuccess,
                     onFailure = { error -> applyFirstPageFailure(error, isRefresh) }
@@ -175,6 +233,7 @@ class CatalogBrowseViewModel(
 
         val origin = session.access.value
         val query = current.query
+        val selectedCategoryId = current.selectedCategoryId
         val pageIndex = nextPageIndex
         val channel = channelResolver.resolveChannelSlug(origin?.activeStoreId)
         reduce { it.copy(isLoadingNextPage = true, nextPageError = null) }
@@ -184,10 +243,12 @@ class CatalogBrowseViewModel(
                 channelSlug = channel,
                 query = query,
                 pageIndex = pageIndex,
-                afterCursor = cursor
+                afterCursor = cursor,
+                categoryId = selectedCategoryId
             )
             val result = getCatalogProducts(origin = origin, request = request)
-            if (isOriginCurrent(origin) && state.value.query == query) {
+            val matchesFilters = state.value.query == query && state.value.selectedCategoryId == selectedCategoryId
+            if (isOriginCurrent(origin) && matchesFilters) {
                 result.fold(
                     onSuccess = ::applyNextPageSuccess,
                     onFailure = { error ->
@@ -201,15 +262,13 @@ class CatalogBrowseViewModel(
     private fun submitQuantityChange(variantId: String, targetQuantity: Int) {
         val origin = session.access.value
         when {
-            origin == null || origin.role != UserRole.CUSTOMER -> sendEffect(CatalogBrowseEffect.RequireCustomerSignIn)
-            origin.activeStoreId == null -> sendEffect(CatalogBrowseEffect.OpenLocationPicker)
+            origin == null || origin.role != UserRole.CUSTOMER ->
+                viewModelScope.launch { emitEffect(CatalogBrowseEffect.RequireCustomerSignIn) }
+            origin.activeStoreId == null ->
+                viewModelScope.launch { emitEffect(CatalogBrowseEffect.OpenLocationPicker) }
             variantId in state.value.pendingVariantIds -> Unit
             else -> launchCartQuantityUpdate(origin, variantId, targetQuantity)
         }
-    }
-
-    private fun sendEffect(effect: CatalogBrowseEffect) {
-        viewModelScope.launch { emitEffect(effect) }
     }
 
     private fun launchCartQuantityUpdate(origin: AccessScope, variantId: String, targetQuantity: Int) {
@@ -306,5 +365,8 @@ class CatalogBrowseViewModel(
 
     companion object {
         const val DEFAULT_CHANNEL_SLUG: String = "default-channel"
+        internal const val KEY_QUERY: String = "catalog_browse_query"
+        internal const val KEY_SELECTED_CATEGORY_ID: String = "catalog_browse_selected_category_id"
+        internal const val KEY_FULFILLMENT: String = "catalog_browse_fulfillment"
     }
 }

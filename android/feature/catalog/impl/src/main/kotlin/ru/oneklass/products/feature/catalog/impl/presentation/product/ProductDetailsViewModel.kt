@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.catalog.impl.presentation.product
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -39,7 +40,8 @@ class ProductDetailsViewModel(
     private val cartReader: CartReader,
     private val setCartQuantity: SetCartQuantityUseCase,
     analytics: AnalyticsTracker,
-    private val channelResolver: CatalogChannelResolver = CatalogChannelResolver { DEFAULT_CHANNEL_SLUG }
+    private val channelResolver: CatalogChannelResolver = CatalogChannelResolver { DEFAULT_CHANNEL_SLUG },
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : MviViewModel<ProductDetailsUiState, ProductDetailsIntent, ProductDetailsEffect>(
     initialState = ProductDetailsUiState.Loading,
     screen = AnalyticsScreen("product_details"),
@@ -82,6 +84,7 @@ class ProductDetailsViewModel(
             if (current is ProductDetailsUiState.Content &&
                 current.product.variants.any { it.variantId == variantId }
             ) {
+                savedStateHandle[KEY_SELECTED_VARIANT_ID] = variantId
                 current.copy(selectedVariantId = variantId, quantityError = null)
             } else {
                 current
@@ -100,6 +103,7 @@ class ProductDetailsViewModel(
         loadJob?.cancel()
         val channel = channelResolver.resolveChannelSlug(origin?.activeStoreId)
         val previousSelected = (state.value as? ProductDetailsUiState.Content)?.selectedVariantId
+            ?: savedStateHandle.get<String>(KEY_SELECTED_VARIANT_ID)?.takeIf { it.isNotBlank() }
         reduce { ProductDetailsUiState.Loading }
 
         loadJob = viewModelScope.launch {
@@ -117,6 +121,7 @@ class ProductDetailsViewModel(
         val preservedSelection = previousSelectedVariantId?.takeIf { id ->
             details.product.variants.any { it.variantId == id }
         }
+        savedStateHandle[KEY_SELECTED_VARIANT_ID] = preservedSelection
         reduce {
             ProductDetailsUiState.Content(
                 product = details.product,
@@ -230,5 +235,6 @@ class ProductDetailsViewModel(
 
     companion object {
         const val DEFAULT_CHANNEL_SLUG: String = "default-channel"
+        internal const val KEY_SELECTED_VARIANT_ID: String = "product_details_selected_variant_id"
     }
 }

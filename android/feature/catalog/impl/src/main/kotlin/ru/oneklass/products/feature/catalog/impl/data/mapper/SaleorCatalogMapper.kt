@@ -9,6 +9,7 @@ import kotlinx.serialization.json.booleanOrNull
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogCategoryInfo
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataErrorReason
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogDataException
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageRequest
@@ -16,6 +17,7 @@ import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageResult
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
+import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorCatalogCategoriesDataDto
 import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorCatalogDataDto
 import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorProductNodeDto
 import ru.oneklass.products.feature.catalog.impl.data.dto.SaleorProductVariantDto
@@ -82,6 +84,23 @@ internal object SaleorCatalogMapper {
             ),
             currency = pageCurrency
         )
+    }
+
+    fun mapCategories(data: SaleorCatalogCategoriesDataDto): List<CatalogCategoryInfo> {
+        val unique = LinkedHashMap<String, CatalogCategoryInfo>()
+        data.categories?.edges
+            .orEmpty()
+            .asSequence()
+            .mapNotNull { it?.node }
+            .filter { (it.products?.totalCount ?: 0) > 0 }
+            .forEach { node ->
+                val id = node.id?.trim().orEmpty()
+                val name = node.name?.trim().orEmpty()
+                if (id.isNotEmpty() && name.isNotEmpty()) {
+                    unique.putIfAbsent(id, CatalogCategoryInfo(id = id, name = name))
+                }
+            }
+        return unique.values.toList()
     }
 
     internal fun ensureSingleCurrency(

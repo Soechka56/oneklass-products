@@ -23,6 +23,17 @@ import ru.oneklass.products.feature.cart.impl.di.checkoutDataModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogDataModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogDomainModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogPresentationModule
+import ru.oneklass.products.feature.orders.impl.di.ordersDataModule
+import ru.oneklass.products.feature.orders.impl.di.ordersDomainModule
+import ru.oneklass.products.feature.orders.impl.di.ordersPresentationModule
+import ru.oneklass.products.feature.picking.api.domain.repository.PickingRepository
+import ru.oneklass.products.feature.picking.impl.di.pickingDataModule
+import ru.oneklass.products.feature.picking.impl.di.pickingDomainModule
+import ru.oneklass.products.feature.picking.impl.di.pickingPresentationModule
+import ru.oneklass.products.feature.stock.api.domain.repository.StockRepository
+import ru.oneklass.products.feature.stock.impl.di.stockDataModule
+import ru.oneklass.products.feature.stock.impl.di.stockDomainModule
+import ru.oneklass.products.feature.stock.impl.di.stockPresentationModule
 
 class OneKlassApplication : Application() {
     override fun onCreate() {
@@ -45,7 +56,16 @@ internal fun appKoinModules(): List<Module> = listOf(
     checkoutDataModule,
     catalogDataModule,
     catalogDomainModule,
-    catalogPresentationModule
+    catalogPresentationModule,
+    ordersDataModule,
+    ordersDomainModule,
+    ordersPresentationModule,
+    pickingDataModule,
+    pickingDomainModule,
+    pickingPresentationModule,
+    stockDataModule,
+    stockDomainModule,
+    stockPresentationModule
 )
 
 internal val applicationModule = module {
@@ -56,10 +76,12 @@ internal val applicationModule = module {
         }
     }
     single<SessionCleanup> {
-        // Корзина сама зависит от SessionReader. Получаем её только после создания сессии.
+        // Репозитории зависят от SessionReader; получаем их лениво после создания сессии.
         SessionCleanup { previous ->
             get<CartRepository>().clearLocalSession()
             previous?.let { get<CatalogCacheStore>().clearAccount(CatalogCacheAccount.Authenticated(it.userId)) }
+            get<PickingRepository>().clearLocalSession()
+            get<StockRepository>().clearLocalSession()
         }
     }
     viewModel { AppSessionViewModel(get(), get()) }

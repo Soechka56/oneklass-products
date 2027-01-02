@@ -26,6 +26,7 @@ internal fun CatalogRoute(
     cartCount: Int,
     onProduct: (String) -> Unit,
     onCart: () -> Unit,
+    onOrders: () -> Unit,
     onProfile: () -> Unit,
     onSignIn: () -> Unit
 ) {
@@ -43,7 +44,11 @@ internal fun CatalogRoute(
         selectedTab = CustomerTab.CATALOG,
         cartCount = cartCount,
         onSelectTab = { tab ->
-            if (tab == CustomerTab.CART) onCart()
+            when (tab) {
+                CustomerTab.CATALOG -> Unit
+                CustomerTab.CART -> onCart()
+                CustomerTab.ORDERS -> onOrders()
+            }
         },
         onProfile = onProfile
     ) {

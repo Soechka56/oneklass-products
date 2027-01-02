@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.catalog.impl.presentation.browse
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,12 +15,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.oneklass.products.core.common.analytics.AnalyticsTracker
 import ru.oneklass.products.core.common.session.SessionReader
 import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.CurrencyCode
+import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.core.model.SessionGeneration
 import ru.oneklass.products.core.model.StoreId
@@ -31,11 +34,13 @@ import ru.oneklass.products.feature.cart.api.domain.repository.CartQuantity
 import ru.oneklass.products.feature.cart.api.domain.repository.CartReader
 import ru.oneklass.products.feature.cart.api.domain.usecase.SetCartQuantityUseCase
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogAvailability
+import ru.oneklass.products.feature.catalog.api.domain.model.CatalogCategoryInfo
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageRequest
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogPageResult
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogProduct
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogStockState
 import ru.oneklass.products.feature.catalog.api.domain.model.CatalogVariant
+import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogCategoriesUseCase
 import ru.oneklass.products.feature.catalog.api.domain.usecase.GetCatalogProductsUseCase
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -154,6 +159,159 @@ class CatalogBrowseViewModelTest {
             assertEquals(listOf(CatalogBrowseEffect.RequireCustomerSignIn), effects)
         } finally {
             collector.cancel()
+            vm.viewModelScope.cancel()
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `when categories load and filter changes then products reload and SavedStateHandle persists`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val sessionFlow = MutableStateFlow<AccessScope?>(null)
+        val recordedRequests = mutableListOf<CatalogPageRequest>()
+        val handle = SavedStateHandle()
+        val catalogUseCase = object : GetCatalogProductsUseCase {
+            override suspend fun invoke(origin: AccessScope?, request: CatalogPageRequest): Result<CatalogPageResult> {
+                recordedRequests += request
+                val id = when {
+                    request.categoryId == "cat-drinks" && request.query == "apple" -> "p-cat-query"
+                    request.categoryId == "cat-drinks" -> "p-cat"
+                    else -> "p-all"
+                }
+                return Result.success(
+                    CatalogPageResult(listOf(sampleProduct(id, "v-$id")), null, false, 1, false, 100L)
+                )
+            }
+
+            override suspend fun invoke(request: CatalogPageRequest): Result<CatalogPageResult> = invoke(null, request)
+        }
+        val categoriesUseCase = object : GetCatalogCategoriesUseCase {
+            override suspend fun invoke(origin: AccessScope?, channelSlug: String): Result<List<CatalogCategoryInfo>> =
+                Result.success(
+                    listOf(
+                        CatalogCategoryInfo("cat-drinks", "Drinks"),
+                        CatalogCategoryInfo("cat-bakery", "Bakery")
+                    )
+                )
+
+            override suspend fun invoke(channelSlug: String): Result<List<CatalogCategoryInfo>> =
+                invoke(null, channelSlug)
+        }
+
+        val vm = CatalogBrowseViewModel(
+            session = object : SessionReader {
+                override val access = sessionFlow.asStateFlow()
+            },
+            getCatalogProducts = catalogUseCase,
+            cartReader = object : CartReader {
+                override val cart = MutableStateFlow(CartSnapshot.EMPTY).asStateFlow()
+            },
+            setCartQuantity = object : SetCartQuantityUseCase {
+                override suspend fun invoke(origin: AccessScope, target: CartQuantity): Result<CartQuantity> =
+                    Result.success(target)
+            },
+            analytics = AnalyticsTracker { },
+            getCatalogCategories = categoriesUseCase,
+            savedStateHandle = handle
+        )
+        try {
+            runCurrent()
+            assertEquals(
+                listOf(CatalogCategory("cat-drinks", "Drinks"), CatalogCategory("cat-bakery", "Bakery")),
+                vm.state.value.categories
+            )
+            assertEquals(listOf("p-all"), vm.state.value.items.map { it.product.productId })
+
+            vm.onIntent(CatalogBrowseIntent.SelectCategory("cat-drinks"))
+            runCurrent()
+            assertEquals("cat-drinks", vm.state.value.selectedCategoryId)
+            assertEquals(listOf("p-cat"), vm.state.value.items.map { it.product.productId })
+
+            // ResetFilters при активной категории без query сбрасывает категорию и перезагружает товары.
+            vm.onIntent(CatalogBrowseIntent.ResetFilters)
+            runCurrent()
+            assertNull(vm.state.value.selectedCategoryId)
+            assertEquals(listOf("p-all"), vm.state.value.items.map { it.product.productId })
+
+            // Изменяем query + category + fulfillment и проверяем восстановление через SavedStateHandle.
+            vm.onIntent(CatalogBrowseIntent.SelectCategory("cat-drinks"))
+            vm.onIntent(CatalogBrowseIntent.ChangeQuery("apple"))
+            vm.onIntent(CatalogBrowseIntent.SelectFulfillment(FulfillmentType.DELIVERY))
+            runCurrent()
+            assertEquals(listOf("p-cat-query"), vm.state.value.items.map { it.product.productId })
+        } finally {
+            vm.viewModelScope.cancel()
+            runCurrent()
+        }
+
+        // Симулируем пересоздание ViewModel после смерти процесса с тем же SavedStateHandle.
+        val restoredVm = CatalogBrowseViewModel(
+            session = object : SessionReader {
+                override val access = sessionFlow.asStateFlow()
+            },
+            getCatalogProducts = catalogUseCase,
+            cartReader = object : CartReader {
+                override val cart = MutableStateFlow(CartSnapshot.EMPTY).asStateFlow()
+            },
+            setCartQuantity = object : SetCartQuantityUseCase {
+                override suspend fun invoke(origin: AccessScope, target: CartQuantity): Result<CartQuantity> =
+                    Result.success(target)
+            },
+            analytics = AnalyticsTracker { },
+            getCatalogCategories = categoriesUseCase,
+            savedStateHandle = handle
+        )
+        try {
+            runCurrent()
+            assertEquals("apple", restoredVm.state.value.query)
+            assertEquals("cat-drinks", restoredVm.state.value.selectedCategoryId)
+            assertEquals(FulfillmentType.DELIVERY, restoredVm.state.value.fulfillmentType)
+            assertEquals(listOf("p-cat-query"), restoredVm.state.value.items.map { it.product.productId })
+            assertEquals("cat-drinks", recordedRequests.last().categoryId)
+            assertEquals("apple", recordedRequests.last().query)
+        } finally {
+            restoredVm.viewModelScope.cancel()
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `when categories fail to load then catalog products still render without error`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val sessionFlow = MutableStateFlow<AccessScope?>(null)
+        val vm = CatalogBrowseViewModel(
+            session = object : SessionReader {
+                override val access = sessionFlow.asStateFlow()
+            },
+            getCatalogProducts = createStubCatalogUseCase(),
+            cartReader = object : CartReader {
+                override val cart = MutableStateFlow(CartSnapshot.EMPTY).asStateFlow()
+            },
+            setCartQuantity = object : SetCartQuantityUseCase {
+                override suspend fun invoke(origin: AccessScope, target: CartQuantity): Result<CartQuantity> =
+                    Result.success(target)
+            },
+            analytics = AnalyticsTracker { },
+            getCatalogCategories = object : GetCatalogCategoriesUseCase {
+                override suspend fun invoke(
+                    origin: AccessScope?,
+                    channelSlug: String
+                ): Result<List<CatalogCategoryInfo>> = Result.failure(IllegalStateException("categories offline"))
+
+                override suspend fun invoke(channelSlug: String): Result<List<CatalogCategoryInfo>> =
+                    invoke(null, channelSlug)
+            }
+        )
+        try {
+            runCurrent()
+            assertTrue(vm.state.value.categories.isEmpty())
+            assertEquals(listOf("p1"), vm.state.value.items.map { it.product.productId })
+            assertNull(vm.state.value.initialError)
+        } finally {
             vm.viewModelScope.cancel()
             runCurrent()
             Dispatchers.resetMain()
