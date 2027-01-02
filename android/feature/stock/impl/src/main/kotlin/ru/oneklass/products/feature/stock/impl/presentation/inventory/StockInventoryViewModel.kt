@@ -103,7 +103,11 @@ internal class StockInventoryViewModel(
             }
             is StockIntent.OpenPosition -> openPosition(intent.variantId)
             is StockIntent.SelectBatch -> Unit
-            StockIntent.Refresh -> reloadInventory(afterCursor = null)
+            StockIntent.Refresh -> if (initialVariantId != null) {
+                loadSelectedPosition(initialVariantId)
+            } else {
+                reloadInventory(afterCursor = null)
+            }
             StockIntent.RetryDetails -> state.value.selectedVariantId?.let(::loadSelectedPosition)
             StockIntent.CloseDetails -> {
                 detailsJob?.cancel()

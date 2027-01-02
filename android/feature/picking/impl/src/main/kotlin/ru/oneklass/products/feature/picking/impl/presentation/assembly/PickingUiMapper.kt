@@ -26,7 +26,10 @@ internal object PickingUiMapper {
     fun mapTaskUiState(
         details: PickingOrderDetails,
         storeLabel: String?,
-        messages: PickingMessageProvider
+        messages: PickingMessageProvider,
+        actionErrorMessage: String? = null,
+        actionSuccessMessage: String? = null,
+        blockedActionMessage: String? = null
     ): PickingTaskUiState {
         val caps = details.capabilities
         val canClaim = caps.canClaimTaskAtomically && details.status == OrderStatus.Placed
@@ -69,7 +72,57 @@ internal object PickingUiMapper {
                 partnerBlockedReason = if (canDispatchPartner) null else messages.partnerHandoverUnsupportedReason()
             ),
             shortageSheet = null,
+            serverFulfillment = mapServerFulfillment(
+                details = details,
+                messages = messages,
+                actionErrorMessage = actionErrorMessage,
+                actionSuccessMessage = actionSuccessMessage
+            ),
+            blockedActionMessage = blockedActionMessage,
             isSubmitting = false
+        )
+    }
+
+    private fun mapServerFulfillment(
+        details: PickingOrderDetails,
+        messages: PickingMessageProvider,
+        actionErrorMessage: String?,
+        actionSuccessMessage: String?
+    ): ServerFulfillmentUiState {
+        val caps = details.capabilities
+        val fallbackWarehouse = details.summary.warehouse
+        val mappedFulfillments = details.fulfillments.map { record ->
+            val warehouseId = record.warehouse?.warehouseId ?: fallbackWarehouse?.warehouseId
+            val warehouseName = record.warehouse?.name ?: fallbackWarehouse?.name
+            val active = isFulfillmentActiveForMutation(record.status)
+            ServerFulfillmentItemUi(
+                fulfillmentId = record.fulfillmentId,
+                status = record.status,
+                warehouseId = warehouseId,
+                warehouseName = warehouseName,
+                trackingNumber = record.trackingNumber,
+                createdAtIso = record.createdAtIso,
+                canApprove = caps.canApproveFulfillment && isFulfillmentWaitingApproval(record.status),
+                canCancel = caps.canCancelFulfillment && active && !warehouseId.isNullOrBlank(),
+                canUpdateTracking = caps.canUpdateTracking && active
+            )
+        }
+        val fulfillRequest = buildFulfillRequest(details)
+        val hasRemaining = details.lines.any { it.quantityToFulfill > 0 }
+        val fulfillDisabledReason = when {
+            fulfillRequest != null -> null
+            !hasRemaining -> messages.fulfillNothingLeftReason()
+            else -> messages.fulfillNoAllocationReason()
+        }
+        val initialTracking = mappedFulfillments.lastOrNull { it.canUpdateTracking }?.trackingNumber.orEmpty()
+        return ServerFulfillmentUiState(
+            fulfillments = mappedFulfillments,
+            canFulfillOrder = fulfillRequest != null,
+            fulfillDisabledReason = fulfillDisabledReason,
+            trackingNumberDraft = initialTracking,
+            actionErrorMessage = actionErrorMessage,
+            actionSuccessMessage = actionSuccessMessage,
+            capabilities = caps
         )
     }
 

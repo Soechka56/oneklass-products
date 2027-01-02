@@ -66,6 +66,36 @@ data class PickingFulfillmentRecord(
     }
 }
 
+/** Распределение количества отгружаемой строки по конкретному складу для `orderFulfill`. */
+data class PickingFulfillLineStock(val warehouseId: String, val quantity: Int) {
+    init {
+        require(warehouseId.isNotBlank()) { "warehouseId must not be blank" }
+        require(quantity > 0) { "Fulfill quantity must be positive: $quantity" }
+    }
+}
+
+/** Позиция запроса серверной отгрузки Saleor (`OrderFulfillLineInput`). */
+data class PickingFulfillLineRequest(val orderLineId: String, val stocks: List<PickingFulfillLineStock>) {
+    init {
+        require(orderLineId.isNotBlank()) { "orderLineId must not be blank" }
+        require(stocks.isNotEmpty()) { "Fulfill line stocks must not be empty" }
+    }
+}
+
+/** Запрос подтверждения отгрузки заказа в Saleor (`orderFulfill`). */
+data class PickingFulfillRequest(
+    val orderId: String,
+    val lines: List<PickingFulfillLineRequest>,
+    val notifyCustomer: Boolean = true,
+    val allowStockToBeExceeded: Boolean = false,
+    val trackingNumber: String? = null
+) {
+    init {
+        require(orderId.isNotBlank()) { "orderId must not be blank" }
+        require(lines.isNotEmpty()) { "Fulfill lines must not be empty" }
+    }
+}
+
 /** Сводка заказа в очереди сборки сотрудника (использует тот же серверный `Order.id`, что и покупатель). */
 data class PickingOrderSummary(
     val orderId: String,

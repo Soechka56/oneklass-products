@@ -37,7 +37,11 @@ val pickingPresentationModule = module {
             getPickingTaskDetails = get(),
             repository = get(),
             analytics = get(),
-            messageProvider = get()
+            messageProvider = get(),
+            fulfillPickingOrder = get(),
+            approvePickingFulfillment = get(),
+            cancelPickingFulfillment = get(),
+            updatePickingTracking = get()
         )
     }
 }

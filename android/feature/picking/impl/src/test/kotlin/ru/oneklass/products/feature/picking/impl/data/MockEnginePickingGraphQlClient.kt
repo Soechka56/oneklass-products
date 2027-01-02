@@ -140,7 +140,12 @@ internal class MockEnginePickingGraphQlClient(
         return if (decoded == null) {
             SaleorResult.Failure(SaleorNetworkError.InvalidJson)
         } else {
-            SaleorResult.Success(decoded)
+            val mutationErrors = operation.extractMutationErrors(decoded)
+            if (mutationErrors.isNotEmpty()) {
+                SaleorResult.Failure(SaleorNetworkError.MutationErrors(mutationErrors))
+            } else {
+                SaleorResult.Success(decoded)
+            }
         }
     }
 

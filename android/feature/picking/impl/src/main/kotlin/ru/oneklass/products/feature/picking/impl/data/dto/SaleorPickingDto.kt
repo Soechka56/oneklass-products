@@ -96,3 +96,42 @@ internal data class SaleorPickingQueueResponseDto(val orders: SaleorPickingOrder
 
 @Serializable
 internal data class SaleorPickingOrderDetailsResponseDto(val order: SaleorPickingOrderDto? = null)
+
+@Serializable
+internal data class SaleorPickingOrderErrorDto(
+    val field: String? = null,
+    val code: String? = null,
+    val message: String? = null
+)
+
+@Serializable
+internal data class SaleorPickingOrderFulfillPayloadDto(
+    val fulfillments: List<SaleorPickingFulfillmentDto?>? = null,
+    val order: SaleorPickingOrderDto? = null,
+    val errors: List<SaleorPickingOrderErrorDto?>? = null
+)
+
+@Serializable
+internal data class SaleorPickingOrderFulfillResponseDto(val orderFulfill: SaleorPickingOrderFulfillPayloadDto? = null)
+
+@Serializable
+internal data class SaleorPickingFulfillmentMutationPayloadDto(
+    val fulfillment: SaleorPickingFulfillmentDto? = null,
+    val order: SaleorPickingOrderDto? = null,
+    val errors: List<SaleorPickingOrderErrorDto?>? = null
+)
+
+@Serializable
+internal data class SaleorPickingFulfillmentApproveResponseDto(
+    val orderFulfillmentApprove: SaleorPickingFulfillmentMutationPayloadDto? = null
+)
+
+@Serializable
+internal data class SaleorPickingFulfillmentCancelResponseDto(
+    val orderFulfillmentCancel: SaleorPickingFulfillmentMutationPayloadDto? = null
+)
+
+@Serializable
+internal data class SaleorPickingFulfillmentUpdateTrackingResponseDto(
+    val orderFulfillmentUpdateTracking: SaleorPickingFulfillmentMutationPayloadDto? = null
+)

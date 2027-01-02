@@ -29,8 +29,12 @@ import ru.oneklass.products.core.model.UserId
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.core.network.client.SaleorGraphQlClient
 import ru.oneklass.products.feature.picking.api.domain.repository.PickingRepository
+import ru.oneklass.products.feature.picking.api.domain.usecase.ApprovePickingFulfillmentUseCase
+import ru.oneklass.products.feature.picking.api.domain.usecase.CancelPickingFulfillmentUseCase
+import ru.oneklass.products.feature.picking.api.domain.usecase.FulfillPickingOrderUseCase
 import ru.oneklass.products.feature.picking.api.domain.usecase.GetPickingQueueUseCase
 import ru.oneklass.products.feature.picking.api.domain.usecase.GetPickingTaskDetailsUseCase
+import ru.oneklass.products.feature.picking.api.domain.usecase.UpdatePickingTrackingUseCase
 import ru.oneklass.products.feature.picking.impl.data.MockEnginePickingGraphQlClient
 import ru.oneklass.products.feature.picking.impl.data.readGraphQlRequest
 import ru.oneklass.products.feature.picking.impl.data.respondJson
@@ -95,6 +99,10 @@ class PickingModulesTest {
             assertNotNull(app.koin.get<PickingRepository>())
             assertNotNull(app.koin.get<GetPickingQueueUseCase>())
             assertNotNull(app.koin.get<GetPickingTaskDetailsUseCase>())
+            assertNotNull(app.koin.get<FulfillPickingOrderUseCase>())
+            assertNotNull(app.koin.get<ApprovePickingFulfillmentUseCase>())
+            assertNotNull(app.koin.get<CancelPickingFulfillmentUseCase>())
+            assertNotNull(app.koin.get<UpdatePickingTrackingUseCase>())
 
             val queueVm = app.koin.get<PickingQueueViewModel> { parametersOf(storeA) }
             val taskVm = app.koin.get<PickingTaskViewModel> { parametersOf(storeA, "T3JkZXI6NzE=") }

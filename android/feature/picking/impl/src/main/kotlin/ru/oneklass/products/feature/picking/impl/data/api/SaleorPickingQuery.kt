@@ -11,7 +11,25 @@ internal object SaleorPickingQuery {
     const val OP_PICKING_QUEUE: String = "GetStaffPickingQueue"
     const val OP_PICKING_ORDER_DETAILS: String = "GetStaffPickingOrderDetails"
 
-    private const val ORDER_BASE_FIELDS: String = """
+    internal const val FULFILLMENT_FIELDS: String = """
+        id
+        status
+        trackingNumber
+        created
+        warehouse {
+          id
+          name
+          slug
+        }
+    """
+
+    internal const val ORDER_ERROR_FIELDS: String = """
+        field
+        code
+        message
+    """
+
+    internal const val ORDER_BASE_FIELDS: String = """
         id
         number
         status
@@ -46,19 +64,11 @@ internal object SaleorPickingQuery {
           }
         }
         fulfillments {
-          id
-          status
-          trackingNumber
-          created
-          warehouse {
-            id
-            name
-            slug
-          }
+          $FULFILLMENT_FIELDS
         }
     """
 
-    private const val ORDER_DETAIL_LINES_FIELDS: String = """
+    internal const val ORDER_DETAIL_LINES_FIELDS: String = """
         lines {
           id
           productName

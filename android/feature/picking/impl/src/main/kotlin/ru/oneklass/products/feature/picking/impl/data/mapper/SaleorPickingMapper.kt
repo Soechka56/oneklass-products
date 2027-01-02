@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.picking.impl.data.mapper
 
+import java.util.Locale
 import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.network.exception.SaleorNetworkError
 import ru.oneklass.products.feature.picking.api.domain.model.PickingAccessDeniedException
@@ -18,11 +19,24 @@ import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingAllocatio
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingFulfillmentDto
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingOrderConnectionDto
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingOrderDto
+import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingOrderErrorDto
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingOrderLineDto
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingQueueResponseDto
 import ru.oneklass.products.feature.picking.impl.data.dto.SaleorPickingWarehouseDto
 
 internal object SaleorPickingMapper {
+    private val PERMISSION_ERROR_CODES = setOf(
+        "PERMISSION_DENIED",
+        "PERMISSIONDENIED",
+        "FORBIDDEN",
+        "UNAUTHORIZED",
+        "UNAUTHENTICATED",
+        "INVALID_TOKEN",
+        "INVALIDTOKENERROR",
+        "EXPIRED_SIGNATURE",
+        "EXPIREDSIGNATUREERROR"
+    )
+
     fun mapQueuePage(
         response: SaleorPickingQueueResponseDto,
         expectedStoreId: StoreId,
@@ -53,10 +67,10 @@ internal object SaleorPickingMapper {
     fun mapOrderDetails(
         dto: SaleorPickingOrderDto,
         expectedStoreId: StoreId,
-        expectedOrderId: String
+        expectedOrderId: String? = null
     ): PickingOrderDetails {
         val summary = mapSummary(dto, expectedStoreId)
-        if (summary.orderId != expectedOrderId) {
+        if (expectedOrderId != null && summary.orderId != expectedOrderId) {
             failDenied("Returned order ID does not match requested order")
         }
         val lines = dto.lines.orEmpty().map { lineDto ->
@@ -69,6 +83,20 @@ internal object SaleorPickingMapper {
             trackingNumbers = summary.fulfillments.mapNotNull { it.trackingNumber }.distinct(),
             capabilities = PickingServerCapabilities.SALEOR_DEFAULT
         )
+    }
+
+    fun mapMutationErrors(errors: List<SaleorPickingOrderErrorDto?>?): Throwable? {
+        val valid = errors.orEmpty().filterNotNull()
+        if (valid.isEmpty()) return null
+        val permissionError = valid.firstOrNull { isPermissionCode(it.code) }
+        val target = permissionError ?: valid.first()
+        val message = target.message?.trim()?.takeIf { it.isNotEmpty() } ?: "Saleor mutation error"
+        val code = target.code?.trim()?.takeIf { it.isNotEmpty() }
+        return if (permissionError != null) {
+            PickingAccessDeniedException(message = message, errorCode = code)
+        } else {
+            PickingUnavailableException(message = message, errorCode = code)
+        }
     }
 
     fun mapNetworkError(error: SaleorNetworkError): Throwable = when (error) {
@@ -90,16 +118,29 @@ internal object SaleorPickingMapper {
             PickingUnavailableException("Saleor HTTP error ${error.statusCode}")
         SaleorNetworkError.InvalidJson,
         SaleorNetworkError.EmptyData -> PickingUnavailableException("Invalid Saleor picking response")
-        is SaleorNetworkError.GraphQlErrors -> PickingUnavailableException(
-            message = error.errors.firstOrNull()?.safeMessage?.ifBlank { "Saleor GraphQL error" }
-                ?: "Saleor GraphQL error",
-            errorCode = error.errors.firstOrNull()?.code
+        is SaleorNetworkError.GraphQlErrors -> mapCodedError(
+            codesAndMessages = error.errors.map { it.code to it.safeMessage },
+            fallbackMessage = "Saleor GraphQL error"
         )
-        is SaleorNetworkError.MutationErrors -> PickingUnavailableException(
-            message = error.errors.firstOrNull()?.safeMessage?.ifBlank { "Saleor error" } ?: "Saleor error",
-            errorCode = error.errors.firstOrNull()?.code
+        is SaleorNetworkError.MutationErrors -> mapCodedError(
+            codesAndMessages = error.errors.map { it.code to it.safeMessage },
+            fallbackMessage = "Saleor mutation error"
         )
     }
+
+    private fun mapCodedError(codesAndMessages: List<Pair<String?, String>>, fallbackMessage: String): Throwable {
+        val permission = codesAndMessages.firstOrNull { (code, _) -> isPermissionCode(code) }
+        val target = permission ?: codesAndMessages.firstOrNull()
+        val message = target?.second?.ifBlank { fallbackMessage } ?: fallbackMessage
+        return if (permission != null) {
+            PickingAccessDeniedException(message = message, errorCode = permission.first)
+        } else {
+            PickingUnavailableException(message = message, errorCode = target?.first)
+        }
+    }
+
+    private fun isPermissionCode(code: String?): Boolean =
+        code?.trim()?.uppercase(Locale.ROOT) in PERMISSION_ERROR_CODES
 
     private fun validateConnectionMeta(
         connection: SaleorPickingOrderConnectionDto,

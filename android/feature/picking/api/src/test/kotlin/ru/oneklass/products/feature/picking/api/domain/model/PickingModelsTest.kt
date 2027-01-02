@@ -74,4 +74,40 @@ class PickingModelsTest {
             hasNextPage = true
         )
     }
+
+    @Test
+    fun `when constructing fulfill request with valid inputs then fields are preserved`() {
+        val request = PickingFulfillRequest(
+            orderId = "T3JkZXI6MQ==",
+            lines = listOf(
+                PickingFulfillLineRequest(
+                    orderLineId = "line-1",
+                    stocks = listOf(PickingFulfillLineStock(warehouseId = "wh-1", quantity = 2))
+                )
+            ),
+            notifyCustomer = true,
+            allowStockToBeExceeded = false,
+            trackingNumber = "TRK-100"
+        )
+
+        assertEquals("T3JkZXI6MQ==", request.orderId)
+        assertEquals(1, request.lines.size)
+        assertEquals(2, request.lines.first().stocks.first().quantity)
+        assertEquals("TRK-100", request.trackingNumber)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `when fulfill stock quantity is zero then construction fails`() {
+        PickingFulfillLineStock(warehouseId = "wh-1", quantity = 0)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `when fulfill stock warehouseId is blank then construction fails`() {
+        PickingFulfillLineStock(warehouseId = " ", quantity = 1)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `when fulfill request has empty lines then construction fails`() {
+        PickingFulfillRequest(orderId = "T3JkZXI6MQ==", lines = emptyList())
+    }
 }
