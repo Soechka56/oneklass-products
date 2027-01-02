@@ -169,4 +169,46 @@
     <string name="assembly_blocked_finish_unsupported">Завершение сборки заблокировано: сервер не поддерживает захват задания и поштучную сверку.</string>
     <string name="assembly_blocked_pickup_code_unsupported">Проверка одноразового шестизначного кода самовывоза не поддерживается сервером Saleor.</string>
     <string name="assembly_blocked_partner_handover_unsupported">Серверная интеграция с B2B-партнёром доставки не подключена; доступен только трек-номер отгрузки.</string>
+
+    <string name="assembly_server_ops_title">Операции сервера Saleor</string>
+    <string name="assembly_server_ops_subtitle">Подтверждённые серверные мутации отгрузки и трекинга.</string>
+    <string name="assembly_server_fulfill_action">Подтвердить отгрузку Saleor</string>
+    <string name="assembly_server_fulfill_submitting">Выполняем операцию…</string>
+    <string name="assembly_server_fulfill_no_allocation">Нет подтверждённой складской аллокации для серверной отгрузки.</string>
+    <string name="assembly_server_fulfill_nothing_left">Все позиции заказа уже отгружены на сервере.</string>
+    <string name="assembly_server_fulfillments_empty">Отгрузки на сервере Saleor ещё не созданы.</string>
+    <string name="assembly_server_fulfillment_id_label">Отгрузка</string>
+    <string name="assembly_server_fulfillment_status_label">Статус отгрузки</string>
+    <string name="assembly_server_fulfillment_warehouse_label">Склад</string>
+    <string name="assembly_server_fulfillment_tracking_label">Трек-номер</string>
+    <string name="assembly_server_approve_action">Одобрить отгрузку</string>
+    <string name="assembly_server_cancel_action">Отменить отгрузку</string>
+    <string name="assembly_server_tracking_input_label">Трек-номер отгрузки</string>
+    <string name="assembly_server_tracking_input_placeholder">Введите трек-номер</string>
+    <string name="assembly_server_tracking_save_action">Сохранить трек-номер</string>
+    <string name="assembly_server_tracking_blank_error">Укажите непустой трек-номер перед сохранением.</string>
+    <string name="assembly_server_action_error_title">Ошибка операции Saleor</string>
+    <string name="assembly_server_action_success_title">Операция выполнена</string>
+    <string name="assembly_server_action_blocked_title">Операция заблокирована (BLOCKED)</string>
+    <string name="assembly_server_fulfill_success">Отгрузка подтверждена сервером Saleor.</string>
+    <string name="assembly_server_approve_success">Отгрузка одобрена сервером Saleor.</string>
+    <string name="assembly_server_cancel_success">Отгрузка отменена сервером Saleor.</string>
+    <string name="assembly_server_tracking_success">Трек-номер сохранён на сервере Saleor.</string>
+    <string name="assembly_server_mutation_failed">Сервер Saleor отклонил операцию. Повторите попытку позже.</string>
+
+    <string name="assembly_capabilities_title">Возможности сервера Saleor</string>
+    <string name="assembly_capabilities_supported_section">Поддерживается Saleor</string>
+    <string name="assembly_capabilities_blocked_section">Заблокировано на сервере (BLOCKED)</string>
+    <string name="assembly_capabilities_badge_supported">Поддерживается</string>
+    <string name="assembly_capabilities_badge_blocked">BLOCKED</string>
+    <string name="assembly_capability_fulfill">Отгрузка заказа (orderFulfill)</string>
+    <string name="assembly_capability_approve">Одобрение отгрузки (orderFulfillmentApprove)</string>
+    <string name="assembly_capability_cancel">Отмена отгрузки (orderFulfillmentCancel)</string>
+    <string name="assembly_capability_tracking">Обновление трек-номера (orderFulfillmentUpdateTracking)</string>
+    <string name="assembly_capability_claim">Атомарный захват задания сборщиком</string>
+    <string name="assembly_capability_scan">Поштучное сканирование упаковок</string>
+    <string name="assembly_capability_batches">Партии и сроки годности</string>
+    <string name="assembly_capability_shortage">Недобор и согласование с покупателем</string>
+    <string name="assembly_capability_pickup_code">Одноразовый 6-значный код самовывоза</string>
+    <string name="assembly_capability_partner_dispatch">Заявка и статусы B2B-курьера</string>
 </resources>

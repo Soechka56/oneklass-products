@@ -15,6 +15,22 @@ interface PickingMessageProvider {
     fun pickupCodeUnsupportedReason(): String
 
     fun partnerHandoverUnsupportedReason(): String
+
+    fun fulfillNoAllocationReason(): String = DefaultPickingMessageProvider.fulfillNoAllocationReason()
+
+    fun fulfillNothingLeftReason(): String = DefaultPickingMessageProvider.fulfillNothingLeftReason()
+
+    fun fulfillSuccessMessage(): String = DefaultPickingMessageProvider.fulfillSuccessMessage()
+
+    fun approveSuccessMessage(): String = DefaultPickingMessageProvider.approveSuccessMessage()
+
+    fun cancelSuccessMessage(): String = DefaultPickingMessageProvider.cancelSuccessMessage()
+
+    fun trackingUpdatedSuccessMessage(): String = DefaultPickingMessageProvider.trackingUpdatedSuccessMessage()
+
+    fun trackingBlankErrorReason(): String = DefaultPickingMessageProvider.trackingBlankErrorReason()
+
+    fun mutationFailedReason(): String = DefaultPickingMessageProvider.mutationFailedReason()
 }
 
 object DefaultPickingMessageProvider : PickingMessageProvider {
@@ -35,6 +51,22 @@ object DefaultPickingMessageProvider : PickingMessageProvider {
 
     override fun partnerHandoverUnsupportedReason(): String =
         "Серверная интеграция с B2B-партнёром доставки не подключена; доступен только трек-номер отгрузки."
+
+    override fun fulfillNoAllocationReason(): String = "Нет подтверждённой складской аллокации для серверной отгрузки."
+
+    override fun fulfillNothingLeftReason(): String = "Все позиции заказа уже отгружены на сервере."
+
+    override fun fulfillSuccessMessage(): String = "Отгрузка подтверждена сервером Saleor."
+
+    override fun approveSuccessMessage(): String = "Отгрузка одобрена сервером Saleor."
+
+    override fun cancelSuccessMessage(): String = "Отгрузка отменена сервером Saleor."
+
+    override fun trackingUpdatedSuccessMessage(): String = "Трек-номер сохранён на сервере Saleor."
+
+    override fun trackingBlankErrorReason(): String = "Укажите непустой трек-номер перед сохранением."
+
+    override fun mutationFailedReason(): String = "Сервер Saleor отклонил операцию. Повторите попытку позже."
 }
 
 internal fun createAndroidPickingMessageProvider(context: Context): PickingMessageProvider {
@@ -56,5 +88,25 @@ internal fun createAndroidPickingMessageProvider(context: Context): PickingMessa
 
         override fun partnerHandoverUnsupportedReason(): String =
             appContext.getString(R.string.assembly_blocked_partner_handover_unsupported)
+
+        override fun fulfillNoAllocationReason(): String =
+            appContext.getString(R.string.assembly_server_fulfill_no_allocation)
+
+        override fun fulfillNothingLeftReason(): String =
+            appContext.getString(R.string.assembly_server_fulfill_nothing_left)
+
+        override fun fulfillSuccessMessage(): String = appContext.getString(R.string.assembly_server_fulfill_success)
+
+        override fun approveSuccessMessage(): String = appContext.getString(R.string.assembly_server_approve_success)
+
+        override fun cancelSuccessMessage(): String = appContext.getString(R.string.assembly_server_cancel_success)
+
+        override fun trackingUpdatedSuccessMessage(): String =
+            appContext.getString(R.string.assembly_server_tracking_success)
+
+        override fun trackingBlankErrorReason(): String =
+            appContext.getString(R.string.assembly_server_tracking_blank_error)
+
+        override fun mutationFailedReason(): String = appContext.getString(R.string.assembly_server_mutation_failed)
     }
 }

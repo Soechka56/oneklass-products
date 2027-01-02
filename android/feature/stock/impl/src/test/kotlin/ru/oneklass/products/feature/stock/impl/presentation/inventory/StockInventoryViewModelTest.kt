@@ -145,11 +145,97 @@ class StockInventoryViewModelTest {
         }
     }
 
+    @Test
+    fun `when switching employee session or store then caches clear and store scopes stay strictly isolated`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+            val session = MutableStateFlow<AccessScope?>(employee)
+            var clearedCount = 0
+            val vm = createViewModel(
+                session = session,
+                failRefresh = { false },
+                onClear = { clearedCount++ },
+                tracked = mutableListOf()
+            )
+            try {
+                runCurrent()
+                assertEquals(storeA, vm.state.value.activeStoreId)
+                assertEquals(storeA, vm.state.value.contentStoreId)
+                val scopeA = vm.state.value.scopeId
+
+                // Select store B -> items re-scoped strictly to store B.
+                vm.onIntent(StockIntent.SelectStore(storeB))
+                runCurrent()
+                assertEquals(storeB, vm.state.value.activeStoreId)
+                assertEquals(storeB, vm.state.value.contentStoreId)
+                assertTrue(vm.state.value.scopeId != scopeA)
+
+                // Switch to another employee who only has access to storeA -> cache clears and storeB is revoked.
+                session.value = employee.switchAccount(
+                    userId = UserId("picker-2"),
+                    role = UserRole.EMPLOYEE,
+                    activeStoreId = storeA,
+                    allowedStoreIds = setOf(storeA)
+                )
+                runCurrent()
+                assertTrue(clearedCount > 0)
+                assertTrue(vm.state.value.items.isEmpty())
+                assertTrue(vm.state.value.storeStatus is StockStoreStatus.Unavailable)
+            } finally {
+                vm.viewModelScope.cancel()
+                runCurrent()
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
+    fun `when inspecting zero stock vs unsupported batches and refreshing details then states stay exact`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        var positionReads = 0
+        val vm = createViewModel(
+            session = MutableStateFlow(employee),
+            failRefresh = { false },
+            onClear = {},
+            tracked = mutableListOf(),
+            initialVariantId = "v-zero",
+            positionOverride = {
+                positionReads++
+                if (positionReads == 1) {
+                    posZero
+                } else {
+                    posZero.copy(available = StockAmount.Exact(4), onHand = StockAmount.Exact(4))
+                }
+            }
+        )
+        try {
+            runCurrent()
+            val details = vm.state.value.selectedDetails!!
+            assertEquals(StockQuantity.Exact(0), details.position?.warehouseAvailable)
+            assertTrue(details.batchTracking is BatchTrackingState.Unsupported)
+            assertNull(details.selectedBatchId)
+
+            // Refresh in details mode reloads the position cleanly from server.
+            vm.onIntent(StockIntent.Refresh)
+            runCurrent()
+            assertEquals(2, positionReads)
+            assertEquals(StockQuantity.Exact(4), vm.state.value.selectedDetails?.position?.warehouseAvailable)
+            assertTrue(vm.state.value.selectedDetails?.batchTracking is BatchTrackingState.Unsupported)
+        } finally {
+            vm.viewModelScope.cancel()
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun createViewModel(
         session: MutableStateFlow<AccessScope?>,
         failRefresh: () -> Boolean,
         onClear: () -> Unit,
-        tracked: MutableList<AnalyticsScreen>
+        tracked: MutableList<AnalyticsScreen>,
+        initialVariantId: String? = null,
+        positionOverride: (() -> StockPosition)? = null
     ): StockInventoryViewModel {
         val repository = object : StockRepository {
             override suspend fun loadInventory(
@@ -187,11 +273,11 @@ class StockInventoryViewModelTest {
                 origin: AccessScope,
                 storeId: StoreId,
                 variantId: String
-            ): Result<StockPosition> = Result.success(posInStock)
+            ): Result<StockPosition> = Result.success(positionOverride?.invoke() ?: posInStock)
         }
         return StockInventoryViewModel(
             requestedStoreId = storeA,
-            initialVariantId = null,
+            initialVariantId = initialVariantId,
             session = object : SessionReader {
                 override val access = session
             },

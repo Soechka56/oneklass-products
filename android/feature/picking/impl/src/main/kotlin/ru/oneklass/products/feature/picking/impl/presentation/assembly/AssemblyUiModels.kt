@@ -7,6 +7,7 @@ import ru.oneklass.products.core.common.mvi.UiIntent
 import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.OrderStatus
+import ru.oneklass.products.feature.picking.api.domain.model.PickingServerCapabilities
 
 @Immutable
 internal data class StatusBadgeStyle(
@@ -214,6 +215,30 @@ sealed interface ShortageSheetIntent : UiIntent {
 }
 
 @Immutable
+data class ServerFulfillmentItemUi(
+    val fulfillmentId: String,
+    val status: String,
+    val warehouseId: String? = null,
+    val warehouseName: String? = null,
+    val trackingNumber: String? = null,
+    val createdAtIso: String? = null,
+    val canApprove: Boolean = false,
+    val canCancel: Boolean = false,
+    val canUpdateTracking: Boolean = false
+)
+
+@Immutable
+data class ServerFulfillmentUiState(
+    val fulfillments: List<ServerFulfillmentItemUi> = emptyList(),
+    val canFulfillOrder: Boolean = false,
+    val fulfillDisabledReason: String? = null,
+    val trackingNumberDraft: String = "",
+    val actionErrorMessage: String? = null,
+    val actionSuccessMessage: String? = null,
+    val capabilities: PickingServerCapabilities = PickingServerCapabilities.SALEOR_DEFAULT
+)
+
+@Immutable
 data class PickingTaskUiState(
     val taskId: String,
     val orderNumber: String,
@@ -230,6 +255,8 @@ data class PickingTaskUiState(
     val finishAction: FinishActionUiState = FinishActionUiState(),
     val handover: PickingHandoverUiState = PickingHandoverUiState(),
     val shortageSheet: ShortageSheetUiState? = null,
+    val serverFulfillment: ServerFulfillmentUiState = ServerFulfillmentUiState(),
+    val blockedActionMessage: String? = null,
     val isSubmitting: Boolean = false
 ) : UiState
 
@@ -253,4 +280,14 @@ sealed interface PickingTaskIntent : UiIntent {
     data class SubmitPickupCode(val taskId: String, val code: String) : PickingTaskIntent
 
     data class RequestPartnerHandover(val taskId: String) : PickingTaskIntent
+
+    data class FulfillOrder(val orderId: String) : PickingTaskIntent
+
+    data class ApproveFulfillment(val fulfillmentId: String) : PickingTaskIntent
+
+    data class CancelFulfillment(val fulfillmentId: String, val warehouseId: String) : PickingTaskIntent
+
+    data class TrackingNumberDraftChanged(val value: String) : PickingTaskIntent
+
+    data class SubmitTrackingNumber(val fulfillmentId: String, val trackingNumber: String) : PickingTaskIntent
 }

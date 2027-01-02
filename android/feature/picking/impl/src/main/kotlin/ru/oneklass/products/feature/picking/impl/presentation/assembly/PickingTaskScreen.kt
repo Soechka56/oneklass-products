@@ -311,6 +311,10 @@ private fun TaskSummarySection(
             state = state,
             onClaim = { onIntent(PickingTaskIntent.ClaimTask(state.taskId)) }
         )
+        ServerFulfillmentPanel(
+            state = state,
+            onIntent = onIntent
+        )
         if (canShowHandoverCard(state)) {
             HandoverPanel(
                 state = state,
@@ -333,6 +337,7 @@ private fun TaskSummarySection(
             )
         }
         TaskProgressCard(progress = progress)
+        ServerCapabilitiesSummaryPanel(capabilities = state.serverFulfillment.capabilities)
     }
 }
 
