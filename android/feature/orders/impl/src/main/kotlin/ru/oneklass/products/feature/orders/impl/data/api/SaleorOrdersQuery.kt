@@ -159,6 +159,9 @@ internal object SaleorOrdersQuery {
                 cursor
                 node {
                   $ORDER_SUMMARY_FIELDS
+                  lines {
+                    id
+                  }
                 }
               }
             }

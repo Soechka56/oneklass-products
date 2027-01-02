@@ -1,6 +1,7 @@
 package ru.oneklass.products.feature.orders.impl.presentation.customerorders
 
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -14,6 +15,8 @@ import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryPage
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderRepository
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryPageUseCase
+import ru.oneklass.products.feature.orders.impl.domain.usecase.GetOrderHistoryPageUseCaseImpl
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadState
 
@@ -27,14 +30,14 @@ internal sealed interface CustomerOrdersEffect : UiEffect {
 }
 
 /**
- * MVI ViewModel истории заказов покупателя (D3) для [OrderHistoryScreen].
- * Читает реальные страницы заказов из [OrderRepository] с курсорной пагинацией,
- * сохранением списка при временном сетевом сбое и мгновенной очисткой при смене аккаунта.
+ * MVI ViewModel истории заказов покупателя для [OrderHistoryScreen].
+ * Читает страницы заказов через [GetOrderHistoryPageUseCase] с курсорной пагинацией,
+ * полными метаданными списка, сохранением при сетевом сбое и очисткой при смене аккаунта.
  */
 internal class CustomerOrderHistoryViewModel(
     private val origin: AccessScope,
     private val session: SessionReader,
-    private val repository: OrderRepository,
+    private val getOrderHistoryPage: GetOrderHistoryPageUseCase,
     analytics: AnalyticsTracker,
     private val pageSize: Int = OrderRepository.DEFAULT_PAGE_SIZE
 ) : MviViewModel<OrderHistoryUiState, OrderHistoryIntent, CustomerOrdersEffect>(
@@ -42,13 +45,32 @@ internal class CustomerOrderHistoryViewModel(
     screen = AnalyticsScreen("customer_order_history"),
     analyticsTracker = analytics
 ) {
+    constructor(
+        origin: AccessScope,
+        session: SessionReader,
+        repository: OrderRepository,
+        analytics: AnalyticsTracker,
+        pageSize: Int = OrderRepository.DEFAULT_PAGE_SIZE
+    ) : this(
+        origin = origin,
+        session = session,
+        getOrderHistoryPage = GetOrderHistoryPageUseCaseImpl(session = session, orders = repository),
+        analytics = analytics,
+        pageSize = pageSize
+    )
+
     private var loadJob: Job? = null
     private var expired: Boolean = false
     private var nextCursor: String? = null
     private var hasNextPage: Boolean = false
 
     val canLoadMore: Boolean
-        get() = !expired && hasNextPage && nextCursor != null && !state.value.loadState.loading
+        get() = !expired &&
+            hasNextPage &&
+            nextCursor != null &&
+            loadJob?.isActive != true &&
+            !state.value.loadState.loading &&
+            !state.value.isLoadingMore
 
     init {
         viewModelScope.launch {
@@ -57,7 +79,7 @@ internal class CustomerOrderHistoryViewModel(
             loadJob?.cancel()
             nextCursor = null
             hasNextPage = false
-            reduce { OrderHistoryUiState(loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED)) }
+            reduce { accessDeniedState() }
         }
         onIntent(OrderHistoryIntent.Refresh)
     }
@@ -65,6 +87,7 @@ internal class CustomerOrderHistoryViewModel(
     override fun onIntent(intent: OrderHistoryIntent) {
         when (intent) {
             OrderHistoryIntent.Refresh -> loadPage(afterCursor = null)
+            OrderHistoryIntent.LoadNextPage -> loadNextPage()
             is OrderHistoryIntent.OpenOrder -> {
                 reduce { it.copy(selectedOrderId = intent.orderId) }
                 viewModelScope.launch { emitEffect(CustomerOrdersEffect.OpenOrder(intent.orderId)) }
@@ -87,56 +110,120 @@ internal class CustomerOrderHistoryViewModel(
 
     private fun loadPage(afterCursor: String?) {
         if (!isAllowed()) {
-            reduce { OrderHistoryUiState(loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED)) }
+            nextCursor = null
+            hasNextPage = false
+            reduce { accessDeniedState() }
             return
         }
         if (loadJob?.isActive == true) return
 
+        val append = afterCursor != null
         reduce { current ->
-            current.copy(
-                loadState = OrderLoadState(
-                    data = current.loadState.data,
-                    loading = true,
-                    error = null
-                )
-            )
-        }
-        loadJob = viewModelScope.launch {
-            val result = repository.historyPage(first = pageSize, afterCursor = afterCursor)
-            if (isAllowed()) {
-                result.fold(
-                    onSuccess = { page -> applyPageSuccess(page, append = afterCursor != null) },
-                    onFailure = ::applyPageFailure
+            if (append) {
+                current.copy(
+                    loadState = current.loadState.copy(error = null),
+                    isLoadingMore = true
                 )
             } else {
-                reduce { OrderHistoryUiState(loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED)) }
+                current.copy(
+                    loadState = OrderLoadState(
+                        data = current.loadState.data,
+                        loading = true,
+                        error = null
+                    ),
+                    isLoadingMore = false
+                )
             }
         }
+        loadJob = viewModelScope.launch {
+            try {
+                val result = fetchPage(afterCursor)
+                if (isAllowed()) {
+                    result.fold(
+                        onSuccess = { page -> applyPageSuccess(page, append = append) },
+                        onFailure = ::applyPageFailure
+                    )
+                } else {
+                    reduce { accessDeniedState() }
+                }
+            } finally {
+                if (!isAllowed()) {
+                    nextCursor = null
+                    hasNextPage = false
+                    reduce { accessDeniedState() }
+                } else {
+                    reduce { current ->
+                        if (current.loadState.loading || current.isLoadingMore) {
+                            current.copy(
+                                loadState = current.loadState.copy(loading = false),
+                                isLoadingMore = false
+                            )
+                        } else {
+                            current
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchPage(afterCursor: String?): Result<OrderHistoryPage> = try {
+        getOrderHistoryPage(origin = origin, first = pageSize, afterCursor = afterCursor)
+    } catch (error: IOException) {
+        Result.failure(error)
+    } catch (error: SecurityException) {
+        Result.failure(error)
     }
 
     private fun applyPageSuccess(page: OrderHistoryPage, append: Boolean) {
         if (page.items.any { !it.isVisibleTo(origin) }) {
             nextCursor = null
             hasNextPage = false
-            reduce { OrderHistoryUiState(loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED)) }
+            reduce { accessDeniedState() }
             return
         }
         nextCursor = page.nextCursor.takeIf { page.hasNextPage }
         hasNextPage = page.hasNextPage
+        val incomingMetadata = CustomerOrderUiMapper.mapHistoryMetadata(page.metadataByOrderId)
         reduce { current ->
             val combined = mergeUniqueOrders(
                 existing = if (append) current.loadState.data.orEmpty() else emptyList(),
                 incoming = page.items
             )
-            current.copy(loadState = OrderLoadState(data = combined, loading = false, error = null))
+            val validIds = combined.mapTo(HashSet(combined.size)) { it.orderId }
+            val combinedMetadata = mergeMetadata(
+                existing = if (append) current.metadataByOrderId else emptyMap(),
+                incoming = incomingMetadata,
+                validOrderIds = validIds
+            )
+            current.copy(
+                loadState = OrderLoadState(data = combined, loading = false, error = null),
+                metadataByOrderId = combinedMetadata,
+                hasNextPage = page.hasNextPage,
+                isLoadingMore = false
+            )
         }
     }
 
     private fun applyPageFailure(error: Throwable) {
         val mapped = CustomerOrderUiMapper.mapError(error)
-        reduce { current ->
-            val preserved = if (mapped == OrderLoadError.NETWORK) current.loadState.data else null
-            current.copy(loadState = OrderLoadState(data = preserved, loading = false, error = mapped))
+        if (mapped == OrderLoadError.NETWORK) {
+            reduce { current ->
+                current.copy(
+                    loadState = OrderLoadState(
+                        data = current.loadState.data,
+                        loading = false,
+                        error = mapped
+                    ),
+                    isLoadingMore = false
+                )
+            }
+        } else {
+            nextCursor = null
+            hasNextPage = false
+            reduce {
+                OrderHistoryUiState(loadState = OrderLoadState(error = mapped))
+            }
         }
     }
 
@@ -146,4 +233,18 @@ internal class CustomerOrderHistoryViewModel(
         incoming.forEach { merged.putIfAbsent(it.orderId, it) }
         return merged.values.toList()
     }
+
+    private fun mergeMetadata(
+        existing: Map<String, OrderListMetadata>,
+        incoming: Map<String, OrderListMetadata>,
+        validOrderIds: Set<String>
+    ): Map<String, OrderListMetadata> {
+        val merged = LinkedHashMap<String, OrderListMetadata>(existing.size + incoming.size)
+        existing.forEach { (id, meta) -> if (id in validOrderIds) merged[id] = meta }
+        incoming.forEach { (id, meta) -> if (id in validOrderIds) merged.putIfAbsent(id, meta) }
+        return merged
+    }
+
+    private fun accessDeniedState(): OrderHistoryUiState =
+        OrderHistoryUiState(loadState = OrderLoadState(error = OrderLoadError.ACCESS_DENIED))
 }

@@ -22,10 +22,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import ru.oneklass.products.core.common.analytics.AnalyticsTracker
+import ru.oneklass.products.core.common.session.SessionCleanup
 import ru.oneklass.products.core.common.session.SessionReader
+import ru.oneklass.products.core.common.session.runAllSessionCleanups
 import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.model.SessionGeneration
 import ru.oneklass.products.core.model.StoreId
@@ -34,16 +37,23 @@ import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.core.network.client.SaleorGraphQlClient
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderReader
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderRepository
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetCustomerOrderDetailsUseCase
+import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryPageUseCase
 import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryUseCase
 import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderUseCase
 import ru.oneklass.products.feature.orders.impl.data.MockEngineOrdersGraphQlClient
 import ru.oneklass.products.feature.orders.impl.data.readGraphQlRequest
+import ru.oneklass.products.feature.orders.impl.data.repository.OrderRepositoryImpl
 import ru.oneklass.products.feature.orders.impl.data.respondJson
 import ru.oneklass.products.feature.orders.impl.data.sampleOrderJson
 import ru.oneklass.products.feature.orders.impl.presentation.OrderDetailsViewModel
 import ru.oneklass.products.feature.orders.impl.presentation.OrderHistoryViewModel
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 import ru.oneklass.products.feature.orders.impl.presentation.RefreshOrders
+import ru.oneklass.products.feature.orders.impl.presentation.customerorders.CustomerOrderDetailsViewModel
+import ru.oneklass.products.feature.orders.impl.presentation.customerorders.CustomerOrderHistoryViewModel
+import ru.oneklass.products.feature.orders.impl.presentation.customerorders.OrderAssemblyLabelProvider
+import ru.oneklass.products.feature.orders.impl.presentation.customerorders.OrderPaymentLabelProvider
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OrdersDataModuleAndViewModelCompatibilityTest {
@@ -119,6 +129,76 @@ class OrdersDataModuleAndViewModelCompatibilityTest {
                 client.close()
             }
         }
+
+    @Test
+    fun `when all orders Koin modules load then use cases ViewModels and cleanup resolve`() = runTest {
+        val session = object : SessionReader {
+            override val access = MutableStateFlow<AccessScope?>(buyerA)
+        }
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        var appCleanupInvoked = false
+        val client = MockEngineOrdersGraphQlClient(createOrdersEngine(testDispatcher) { false })
+        val app = koinApplication {
+            modules(
+                module {
+                    single<SessionReader> { session }
+                    single<SaleorGraphQlClient> { client }
+                    single<AnalyticsTracker> { AnalyticsTracker { } }
+                    single<SessionCleanup> { SessionCleanup { appCleanupInvoked = true } }
+                },
+                ordersDataModule,
+                ordersDomainModule,
+                ordersPresentationModule
+            )
+        }
+        Dispatchers.setMain(testDispatcher)
+        try {
+            val pageUseCase = app.koin.get<GetOrderHistoryPageUseCase>()
+            val detailsUseCase = app.koin.get<GetCustomerOrderDetailsUseCase>()
+            app.koin.get<OrderPaymentLabelProvider>()
+            app.koin.get<OrderAssemblyLabelProvider>()
+
+            assertEquals(listOf("ord-ready"), pageUseCase(buyerA).getOrThrow().items.map { it.orderId })
+            assertEquals("ord-ready", detailsUseCase(buyerA, "ord-ready").getOrThrow().summary.orderId)
+
+            val historyVm = app.koin.get<CustomerOrderHistoryViewModel> { parametersOf(buyerA) }
+            val detailsDefaultBackVm = app.koin.get<CustomerOrderDetailsViewModel> {
+                parametersOf(buyerA, "ord-ready")
+            }
+            val detailsHiddenBackVm = app.koin.get<CustomerOrderDetailsViewModel> {
+                parametersOf(buyerA, "ord-ready", false)
+            }
+            try {
+                runCurrent()
+                assertEquals(listOf("ord-ready"), historyVm.state.value.loadState.data?.map { it.orderId })
+                assertEquals("1001", historyVm.state.value.metadataByOrderId["ord-ready"]?.displayNumber)
+                assertTrue(detailsDefaultBackVm.state.value.showBackButton)
+                assertFalse(detailsHiddenBackVm.state.value.showBackButton)
+                assertEquals("ord-ready", detailsDefaultBackVm.state.value.loadState.data?.orderId)
+                assertEquals("1001", detailsDefaultBackVm.state.value.displayNumber)
+
+                val repo = app.koin.get<OrderRepository>() as OrderRepositoryImpl
+                assertTrue(repo.cacheSnapshot().detailOrderIds.contains("ord-ready"))
+
+                val cleanups = app.koin.getAll<SessionCleanup>()
+                assertTrue(cleanups.size >= 2)
+                runAllSessionCleanups(cleanups, buyerA)
+
+                assertTrue(appCleanupInvoked)
+                assertTrue(repo.cacheSnapshot().detailOrderIds.isEmpty())
+                assertTrue(repo.cacheSnapshot().historyOrderIds.isEmpty())
+            } finally {
+                historyVm.viewModelScope.cancel()
+                detailsDefaultBackVm.viewModelScope.cancel()
+                detailsHiddenBackVm.viewModelScope.cancel()
+                runCurrent()
+            }
+        } finally {
+            Dispatchers.resetMain()
+            app.close()
+            client.close()
+        }
+    }
 
     private fun createOrdersEngine(
         dispatcher: CoroutineDispatcher,

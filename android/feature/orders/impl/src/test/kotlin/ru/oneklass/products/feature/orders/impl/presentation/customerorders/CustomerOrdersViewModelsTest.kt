@@ -31,6 +31,7 @@ import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryInfo
+import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryPage
 import ru.oneklass.products.feature.orders.api.domain.model.OrderNetworkException
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentInfo
@@ -54,27 +55,7 @@ class CustomerOrdersViewModelsTest {
             val sessionFlow = MutableStateFlow<AccessScope?>(buyer)
             var failRefresh = false
             val repository = createStubRepository(
-                onHistoryPage = { _, cursor ->
-                    when {
-                        failRefresh -> Result.failure(OrderNetworkException("offline"))
-                        cursor == null -> Result.success(
-                            OrderHistoryPage(
-                                listOf(summary("ord-1")),
-                                nextCursor = "c1",
-                                hasNextPage = true,
-                                totalCount = 2
-                            )
-                        )
-                        else -> Result.success(
-                            OrderHistoryPage(
-                                listOf(summary("ord-2")),
-                                nextCursor = null,
-                                hasNextPage = false,
-                                totalCount = 2
-                            )
-                        )
-                    }
-                }
+                onHistoryPage = { _, cursor -> stubPagedHistory(cursor, failRefresh) }
             )
             val vm = CustomerOrderHistoryViewModel(
                 origin = buyer,
@@ -87,11 +68,17 @@ class CustomerOrdersViewModelsTest {
             try {
                 runCurrent()
                 assertEquals(listOf("ord-1"), vm.state.value.loadState.data?.map { it.orderId })
+                assertEquals("1001", vm.state.value.metadataByOrderId["ord-1"]?.displayNumber)
+                assertEquals("2027-01-01", vm.state.value.metadataByOrderId["ord-1"]?.createdAtLabel)
+                assertEquals(2, vm.state.value.metadataByOrderId["ord-1"]?.lineCount)
+                assertTrue(vm.state.value.hasNextPage)
                 assertTrue(vm.canLoadMore)
 
-                vm.loadNextPage()
+                vm.onIntent(OrderHistoryIntent.LoadNextPage)
                 runCurrent()
                 assertEquals(listOf("ord-1", "ord-2"), vm.state.value.loadState.data?.map { it.orderId })
+                assertEquals("1002", vm.state.value.metadataByOrderId["ord-2"]?.displayNumber)
+                assertFalse(vm.state.value.hasNextPage)
                 assertFalse(vm.canLoadMore)
 
                 failRefresh = true
@@ -99,17 +86,54 @@ class CustomerOrdersViewModelsTest {
                 runCurrent()
                 assertEquals(OrderLoadError.NETWORK, vm.state.value.loadState.error)
                 assertEquals(listOf("ord-1", "ord-2"), vm.state.value.loadState.data?.map { it.orderId })
+                assertEquals("1001", vm.state.value.metadataByOrderId["ord-1"]?.displayNumber)
 
                 sessionFlow.value = buyer.switchAccount(UserId("buyer-2"), UserRole.CUSTOMER, null)
                 runCurrent()
                 assertEquals(OrderLoadError.ACCESS_DENIED, vm.state.value.loadState.error)
                 assertNull(vm.state.value.loadState.data)
+                assertTrue(vm.state.value.metadataByOrderId.isEmpty())
             } finally {
                 vm.viewModelScope.cancel()
                 runCurrent()
                 Dispatchers.resetMain()
             }
         }
+
+    private fun stubPagedHistory(cursor: String?, failRefresh: Boolean): Result<OrderHistoryPage> = when {
+        failRefresh -> Result.failure(OrderNetworkException("offline"))
+        cursor == null -> Result.success(
+            OrderHistoryPage(
+                listOf(summary("ord-1")),
+                nextCursor = "c1",
+                hasNextPage = true,
+                totalCount = 2,
+                metadataByOrderId = mapOf(
+                    "ord-1" to OrderHistoryItemMeta(
+                        displayNumber = "1001",
+                        createdAtIso = "2027-01-01T10:00:00+00:00",
+                        lineCount = 2,
+                        storeName = "1K Central"
+                    )
+                )
+            )
+        )
+        else -> Result.success(
+            OrderHistoryPage(
+                listOf(summary("ord-2")),
+                nextCursor = null,
+                hasNextPage = false,
+                totalCount = 2,
+                metadataByOrderId = mapOf(
+                    "ord-2" to OrderHistoryItemMeta(
+                        displayNumber = "1002",
+                        createdAtIso = "2027-01-02T11:00:00+00:00",
+                        lineCount = 1
+                    )
+                )
+            )
+        )
+    }
 
     @Test
     fun `when details view model loads order then details render and clear immediately on logout`() = runTest {

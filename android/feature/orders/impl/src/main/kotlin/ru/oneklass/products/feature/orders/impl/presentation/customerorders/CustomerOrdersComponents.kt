@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,6 +124,8 @@ internal fun OrderStateMessagePanel(
     modifier: Modifier = Modifier,
     actionTitle: String? = null,
     onAction: (() -> Unit)? = null,
+    secondaryActionTitle: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
     tint: Color = palette.muted
 ) {
     Panel(modifier = modifier) {
@@ -155,6 +159,20 @@ internal fun OrderStateMessagePanel(
                     onClick = onAction,
                     modifier = Modifier.padding(top = dimensionResource(DsR.dimen.ds_xs))
                 )
+            }
+            if (secondaryActionTitle != null && onSecondaryAction != null) {
+                OutlinedButton(
+                    onClick = onSecondaryAction,
+                    modifier = Modifier.heightIn(min = dimensionResource(DsR.dimen.ds_touch)),
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(dimensionResource(DsR.dimen.ds_line), palette.lineStrong)
+                ) {
+                    Text(
+                        text = secondaryActionTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.ink
+                    )
+                }
             }
         }
     }

@@ -7,12 +7,25 @@ import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
 
+/** Дополнительные метаданные элемента страницы истории заказов для отображения в списке. */
+data class OrderHistoryItemMeta(
+    val displayNumber: String? = null,
+    val createdAtIso: String? = null,
+    val lineCount: Int? = null,
+    val storeName: String? = null
+) {
+    init {
+        require(lineCount == null || lineCount >= 0) { "Line count must be non-negative" }
+    }
+}
+
 /** Страница истории заказов покупателя с серверным курсором пагинации. */
 data class OrderHistoryPage(
     val items: List<OrderSummary>,
     val nextCursor: String?,
     val hasNextPage: Boolean,
-    val totalCount: Int? = null
+    val totalCount: Int? = null,
+    val metadataByOrderId: Map<String, OrderHistoryItemMeta> = emptyMap()
 ) {
     init {
         require(totalCount == null || totalCount >= 0) { "Total count must be non-negative" }

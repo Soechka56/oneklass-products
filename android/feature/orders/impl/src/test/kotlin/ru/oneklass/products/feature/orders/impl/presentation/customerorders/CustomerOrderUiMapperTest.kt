@@ -18,6 +18,7 @@ import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryInfo
+import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
 import ru.oneklass.products.feature.orders.api.domain.model.OrderLineItem
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentState
@@ -65,6 +66,55 @@ class CustomerOrderUiMapperTest {
         assertTrue(uiState.pickupHandoff.canRequestCode)
         assertNull(uiState.pickupHandoff.serverIssuedCode)
         assertFalse(uiState.showBackButton)
+    }
+
+    @Test
+    fun `when history metadata and delivery breakdown map then totals tracking and assembly are preserved`() {
+        val historyMeta = CustomerOrderUiMapper.mapHistoryMetadata(
+            mapOf(
+                "T3JkZXI6MQ==" to OrderHistoryItemMeta(
+                    displayNumber = " 1042 ",
+                    createdAtIso = "2027-01-01T12:30:00+00:00",
+                    lineCount = 3,
+                    storeName = " 1K Central "
+                )
+            )
+        )
+        assertEquals("1042", historyMeta["T3JkZXI6MQ=="]?.displayNumber)
+        assertEquals("2027-01-01", historyMeta["T3JkZXI6MQ=="]?.createdAtLabel)
+        assertEquals(3, historyMeta["T3JkZXI6MQ=="]?.lineCount)
+        assertEquals("1K Central", historyMeta["T3JkZXI6MQ=="]?.storeName)
+
+        val details = sampleDetails(
+            status = OrderStatus.Picking,
+            pickupReadiness = OrderPickupReadiness.NOT_READY
+        ).copy(
+            shippingPrice = Money.ofMinor(100L, usd),
+            undiscountedTotal = Money.ofMinor(550L, usd),
+            assembly = OrderAssemblyInfo(OrderAssemblyState.IN_PROGRESS, 2, 0),
+            delivery = OrderDeliveryInfo(
+                fulfillmentType = FulfillmentType.DELIVERY,
+                storeId = StoreId("store-1"),
+                shippingMethodName = "Courier",
+                shippingAddressSummary = "Kazan, Lenina 10",
+                shippingPrice = Money.ofMinor(100L, usd),
+                trackingNumbers = listOf("TRK-1")
+            )
+        )
+        val uiState = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = details,
+            origin = buyer,
+            showBackButton = true,
+            paymentLabelProvider = OrderPaymentLabelProvider { "PAID" },
+            assemblyLabelProvider = OrderAssemblyLabelProvider { "В процессе (0 из 2)" }
+        )
+
+        assertEquals(Money.ofMinor(398L, usd), uiState.subtotal)
+        assertEquals(Money.ofMinor(100L, usd), uiState.shippingPrice)
+        assertEquals(Money.ofMinor(152L, usd), uiState.discount)
+        assertEquals("В процессе (0 из 2)", uiState.assemblyStatusLabel)
+        assertEquals(listOf("TRK-1"), uiState.trackingNumbers)
+        assertEquals(0, uiState.lines.single().pickedQuantity)
     }
 
     private fun sampleDetails(status: OrderStatus, pickupReadiness: OrderPickupReadiness): CustomerOrderDetails {

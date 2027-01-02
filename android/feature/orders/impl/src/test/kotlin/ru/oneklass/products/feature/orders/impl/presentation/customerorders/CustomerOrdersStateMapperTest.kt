@@ -459,4 +459,67 @@ class CustomerOrdersStateMapperTest {
         assertFalse(result.content.showPickedProgress)
         assertFalse(result.content.toString().contains("SECRET_RAW"))
     }
+
+    @Test
+    fun `when history has next page or is loading more then pagination display flags stay mutually exclusive`() {
+        val list = listOf(summary(orderId = "ord-1"))
+        val readyForMore = buildOrderHistoryDisplay(
+            OrderHistoryUiState(
+                loadState = OrderLoadState(data = list),
+                metadataByOrderId = mapOf("ord-1" to OrderListMetadata(storeName = " 1K Central ")),
+                hasNextPage = true,
+                isLoadingMore = false
+            )
+        )
+        assertTrue(readyForMore.canLoadMore)
+        assertFalse(readyForMore.isLoadingMore)
+        assertFalse(readyForMore.isRefreshing)
+        assertEquals("1K Central", readyForMore.rows.single().storeName)
+
+        val loadingMore = buildOrderHistoryDisplay(
+            OrderHistoryUiState(
+                loadState = OrderLoadState(data = list),
+                hasNextPage = true,
+                isLoadingMore = true
+            )
+        )
+        assertFalse(loadingMore.canLoadMore)
+        assertTrue(loadingMore.isLoadingMore)
+        assertFalse(loadingMore.isRefreshing)
+    }
+
+    @Test
+    fun `when details carry totals tracking and assembly then delivery and pickup format accurately`() {
+        val pickupSummary = summary(fulfillment = FulfillmentType.PICKUP, status = OrderStatus.Placed)
+        val pickupDisplay = buildOrderDetailsDisplay(
+            OrderDetailsUiState(
+                loadState = OrderLoadState(data = pickupSummary),
+                subtotal = Money(6305L, CurrencyCode.RUB),
+                shippingPrice = Money(0L, CurrencyCode.RUB),
+                discount = Money(500L, CurrencyCode.RUB),
+                assemblyStatusLabel = "Не начата",
+                trackingNumbers = listOf("TRK-IGNORED-FOR-PICKUP")
+            )
+        ) as OrderDetailsDisplayState.Content
+
+        assertEquals("63,05\u00A0₽", pickupDisplay.content.subtotalFormatted)
+        assertNull(pickupDisplay.content.shippingPriceFormatted)
+        assertEquals("−5,00\u00A0₽", pickupDisplay.content.discountFormatted)
+        assertEquals("Не начата", pickupDisplay.content.assemblyStatusLabel)
+        assertTrue(pickupDisplay.content.trackingNumbers.isEmpty())
+
+        val deliverySummary = summary(fulfillment = FulfillmentType.DELIVERY, status = OrderStatus.InDelivery)
+        val deliveryDisplay = buildOrderDetailsDisplay(
+            OrderDetailsUiState(
+                loadState = OrderLoadState(data = deliverySummary),
+                subtotal = Money(6305L, CurrencyCode.RUB),
+                shippingPrice = Money(0L, CurrencyCode.RUB),
+                assemblyStatusLabel = "Завершена",
+                trackingNumbers = listOf(" TRK-1 ", "TRK-1", " ")
+            )
+        ) as OrderDetailsDisplayState.Content
+
+        assertEquals("0,00\u00A0₽", deliveryDisplay.content.shippingPriceFormatted)
+        assertEquals(listOf("TRK-1"), deliveryDisplay.content.trackingNumbers)
+    }
 }
