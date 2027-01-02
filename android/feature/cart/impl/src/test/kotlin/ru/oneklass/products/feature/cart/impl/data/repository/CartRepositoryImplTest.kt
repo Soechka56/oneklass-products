@@ -236,6 +236,60 @@ class CartRepositoryImplTest {
             }
         }
 
+    @Test
+    fun `when clearCart runs then checkoutLinesDelete removes all lines without calling checkoutDelete`() = runTest {
+        val operations = mutableListOf<String>()
+        val deletedIds = mutableListOf<String>()
+        val secretCheckoutId = "Q2hlY2tvdXQ6Y2xlYXItMQ=="
+        val session = object : SessionReader {
+            override val access = MutableStateFlow<AccessScope?>(buyerA)
+        }
+        val twoLinesJson = listOf(
+            checkoutLineJson("line-1", "var-1", "prod-1", quantity = 2, unitAmount = "1.99", totalAmount = "3.98"),
+            checkoutLineJson("line-2", "var-2", "prod-2", quantity = 1, unitAmount = "2.50", totalAmount = "2.50")
+        ).joinToString(",")
+        val fullCheckout = checkoutJson(
+            checkoutId = secretCheckoutId,
+            linesJson = twoLinesJson,
+            totalQuantity = 3,
+            subtotalAmount = "6.48",
+            totalAmount = "6.48"
+        )
+        val engine = MockEngine { request ->
+            val body = request.readGraphQlRequest()
+            val opName = body["operationName"]!!.jsonPrimitive.content
+            val query = body["query"]!!.jsonPrimitive.content
+            assertFalse("Must never call checkoutDelete", query.contains("checkoutDelete"))
+            operations += opName
+            when (opName) {
+                "GetCurrentUserCheckouts" -> respondJson(
+                    """{"data":{"me":{"id":"buyer-a","checkouts":{"edges":[{"node":$fullCheckout}]}}}}"""
+                )
+                "DeleteCheckoutLines" -> {
+                    body["variables"]!!.jsonObject["linesIds"]!!.jsonArray.forEach {
+                        deletedIds += it.jsonPrimitive.content
+                    }
+                    val emptyCheckout = checkoutJson(checkoutId = secretCheckoutId)
+                    respondJson("""{"data":{"checkoutLinesDelete":{"checkout":$emptyCheckout,"errors":[]}}}""")
+                }
+                else -> error("Unexpected operation $opName")
+            }
+        }
+
+        MockEngineCartGraphQlClient(engine).use { client ->
+            val repository = CartRepositoryImpl(session, client, InMemoryCheckoutIdStore())
+
+            val cleared = repository.clearCart().getOrThrow()
+
+            assertTrue(cleared.lines.isEmpty())
+            assertEquals(0, cleared.totalQuantity)
+            assertTrue(repository.cart.value.lines.isEmpty())
+            assertFalse(cleared.toString().contains(secretCheckoutId))
+            assertEquals(listOf("line-1", "line-2"), deletedIds)
+            assertEquals(listOf("GetCurrentUserCheckouts", "DeleteCheckoutLines"), operations)
+        }
+    }
+
     private fun singleAppleCheckout(
         checkoutId: String,
         quantity: Int,

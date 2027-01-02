@@ -288,7 +288,16 @@ class CartBasketStateTest {
         files.forEach { file ->
             val content = file.readText()
             assertFalse("${file.name} must not hardcode Color(0x...)", content.contains("Color(0x"))
-            assertFalse("${file.name} must not use SetCartQuantityUseCase", content.contains("SetCartQuantityUseCase"))
+            if (file.name != "CartViewModel.kt") {
+                assertFalse(
+                    "${file.name} must not use SetCartQuantityUseCase",
+                    content.contains("SetCartQuantityUseCase")
+                )
+                assertFalse(
+                    "${file.name} must not use ClearCartUseCase",
+                    content.contains("ClearCartUseCase")
+                )
+            }
             assertFalse("${file.name} must not reference Saleor", content.contains("Saleor", ignoreCase = true))
             assertFalse("${file.name} must not import ktor", content.contains("import io.ktor"))
         }

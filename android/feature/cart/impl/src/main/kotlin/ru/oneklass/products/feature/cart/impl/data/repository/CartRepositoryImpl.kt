@@ -83,7 +83,73 @@ class CartRepositoryImpl(
             variantLock.withLock {
                 ensureSessionCurrent(origin)
                 ensureScopeContext(origin, scopeKey)
-                executeVariantQuantityChange(origin, scopeKey, target)
+                val pendingReconcile = stateMutex.withLock { scopeKey in reconciliationPendingScopes }
+                val preReconcileError = if (pendingReconcile) {
+                    reconcileFromServer(origin, scopeKey).exceptionOrNull()
+                } else {
+                    null
+                }
+                val currentCheckoutId = if (preReconcileError == null) checkoutIdStore.read(scopeKey) else null
+                when {
+                    preReconcileError != null -> Result.failure(preReconcileError)
+                    currentCheckoutId == null -> handleWithoutLocalCheckout(origin, scopeKey, target)
+                    else -> mutateExistingCheckout(origin, scopeKey, target, currentCheckoutId)
+                }
+            }
+        }
+    }
+
+    override suspend fun clearCart(): Result<CartSnapshot> {
+        currentCoroutineContext().ensureActive()
+        val (origin, scopeKey) = resolveCustomerScope()
+            ?: return Result.failure(SecurityException("Customer session with active store required"))
+        ensureScopeContext(origin, scopeKey)
+        return checkoutCreationMutexes.computeIfAbsent(scopeKey) { Mutex() }.withLock {
+            ensureSessionCurrent(origin)
+            ensureScopeContext(origin, scopeKey)
+            val cached = stateMutex.withLock {
+                snapshotsByScope[scopeKey].takeIf { scopeKey !in reconciliationPendingScopes }
+            }
+            val currentSnapshot = if (cached == null) {
+                reconcileFromServer(origin, scopeKey).getOrElse { return@withLock Result.failure(it) }
+            } else {
+                cached
+            }
+            val activeCheckoutId = checkoutIdStore.read(scopeKey)
+            val lineIds = currentSnapshot.lines.map { it.lineId }
+            if (activeCheckoutId == null || lineIds.isEmpty()) {
+                Result.success(currentSnapshot)
+            } else {
+                // В Saleor 3.20+ checkoutDelete требует MANAGE_CHECKOUTS,
+                // поэтому очищаем корзину через checkoutLinesDelete.
+                when (val result = remoteSource.deleteLines(activeCheckoutId, lineIds)) {
+                    is SaleorResult.Success -> {
+                        ensureSessionCurrent(origin)
+                        Result.success(commitCheckout(origin, scopeKey, result.data, requestedTarget = null))
+                    }
+                    is SaleorResult.Failure -> {
+                        ensureSessionCurrent(origin)
+                        val mappedError = SaleorCheckoutMapper.mapNetworkError(result.error)
+                        when (mappedError.reason) {
+                            CartErrorReason.CHECKOUT_NOT_FOUND -> {
+                                checkoutIdStore.remove(scopeKey)
+                                Result.success(commitEmpty(origin, scopeKey))
+                            }
+                            in RECOVERABLE_CLEAR_REASONS -> {
+                                if (mappedError.reason in NETWORK_CLEAR_REASONS) {
+                                    stateMutex.withLock { reconciliationPendingScopes.add(scopeKey) }
+                                }
+                                val recovered = reconcileFromServer(origin, scopeKey).getOrNull()
+                                if (recovered != null && recovered.lines.isEmpty()) {
+                                    Result.success(recovered)
+                                } else {
+                                    Result.failure(mappedError)
+                                }
+                            }
+                            else -> Result.failure(mappedError)
+                        }
+                    }
+                }
             }
         }
     }
@@ -96,25 +162,6 @@ class CartRepositoryImpl(
             mutableCart.value = CartSnapshot.EMPTY
         }
         checkoutIdStore.clearAll()
-    }
-
-    private suspend fun executeVariantQuantityChange(
-        origin: AccessScope,
-        scopeKey: CartScopeKey,
-        target: CartQuantity
-    ): Result<CartQuantity> {
-        val pendingReconcile = stateMutex.withLock { scopeKey in reconciliationPendingScopes }
-        val preReconcileError = if (pendingReconcile) {
-            reconcileFromServer(origin, scopeKey).exceptionOrNull()
-        } else {
-            null
-        }
-        val currentCheckoutId = if (preReconcileError == null) checkoutIdStore.read(scopeKey) else null
-        return when {
-            preReconcileError != null -> Result.failure(preReconcileError)
-            currentCheckoutId == null -> handleWithoutLocalCheckout(origin, scopeKey, target)
-            else -> mutateExistingCheckout(origin, scopeKey, target, currentCheckoutId)
-        }
     }
 
     private suspend fun mutateExistingCheckout(
@@ -284,7 +331,7 @@ class CartRepositoryImpl(
         return enrichedSnapshot
     }
 
-    private suspend fun commitEmpty(origin: AccessScope, scopeKey: CartScopeKey) {
+    private suspend fun commitEmpty(origin: AccessScope, scopeKey: CartScopeKey): CartSnapshot {
         ensureSessionCurrent(origin)
         val empty = CartSnapshot.EMPTY.copy(scope = scopeKey, updatedAtEpochMs = clock())
         stateMutex.withLock {
@@ -294,6 +341,7 @@ class CartRepositoryImpl(
             activeUserId = origin.userId
             mutableCart.value = empty
         }
+        return empty
     }
 
     private suspend fun ensureScopeContext(origin: AccessScope, scopeKey: CartScopeKey) {
@@ -330,5 +378,17 @@ class CartRepositoryImpl(
         if (!session.isCurrent(origin)) {
             throw CancellationException("Customer session changed")
         }
+    }
+
+    private companion object {
+        val NETWORK_CLEAR_REASONS = setOf(
+            CartErrorReason.TIMEOUT,
+            CartErrorReason.NETWORK_UNAVAILABLE
+        )
+        val RECOVERABLE_CLEAR_REASONS = setOf(
+            CartErrorReason.TIMEOUT,
+            CartErrorReason.NETWORK_UNAVAILABLE,
+            CartErrorReason.GRAPHQL_ERROR
+        )
     }
 }
