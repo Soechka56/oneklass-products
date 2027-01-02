@@ -1,0 +1,53 @@
+name: Сообщить об ошибке
+description: Зафиксировать баг в Android-приложении, интеграции Saleor или CI
+title: "fix(<scope>): "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Область / модуль
+      options:
+        - ":app"
+        - ":feature:catalog"
+        - ":feature:cart"
+        - ":feature:orders"
+        - ":feature:picking"
+        - ":feature:stock"
+        - ":core:* (network / database / designsystem / common)"
+        - "CI / Gradle / инструменты"
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Роль и способ получения
+      options:
+        - "Покупатель — самовывоз"
+        - "Покупатель — B2B-доставка"
+        - "Сотрудник магазина — сборка / выдача"
+        - "Не зависит от роли"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть экран ...
+        2. Нажать ...
+        3. Увидеть ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемый и фактический результат
+      description: Укажите связанный сценарий UC из docs/use-cases.md, если применимо.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Окружение (Android API, тема, раскладка)
+      placeholder: "например: API 36, тёмная тема, Expanded (складной экран)"

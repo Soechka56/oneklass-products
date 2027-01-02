@@ -1,0 +1,25 @@
+name: Задача или улучшение
+description: Предложить новую фичу, доработку UI или задачу по чеклисту сдачи
+title: "feat(<scope>): "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: uc
+    attributes:
+      label: Связанный сценарий (UC) или пункт чеклиста
+      placeholder: "например: UC-06 (недобор) или docs/acceptance.md"
+  - type: textarea
+    id: goal
+    attributes:
+      label: Что нужно сделать и какой наблюдаемый результат
+      description: Опишите действие пользователя, роль/права доступа и результат для самовывоза и доставки.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии готовности
+      placeholder: |
+        - [ ] Реализована логика и UI (светлая + тёмная темы, Compact + Expanded)
+        - [ ] Добавлены юнит-тесты UseCase
+        - [ ] Обновлена документация при изменении контракта
