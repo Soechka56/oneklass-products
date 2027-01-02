@@ -2,6 +2,7 @@ package ru.oneklass.products.feature.cart.impl.data.mapper
 
 import java.math.BigDecimal
 import java.util.Currency
+import java.util.Locale
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,6 +28,16 @@ import ru.oneklass.products.feature.cart.impl.data.dto.SaleorShippingMethodDto
 
 internal object SaleorCheckoutFlowMapper {
     private const val CURRENCY_CODE_LENGTH: Int = 3
+    private const val COUNTRY_CODE_LENGTH: Int = 2
+    private const val TYPENAME_WAREHOUSE: String = "Warehouse"
+    private const val TYPENAME_SHIPPING_METHOD: String = "ShippingMethod"
+
+    private enum class DeliverySelectionKind {
+        WAREHOUSE,
+        SHIPPING_METHOD
+    }
+
+    private data class ResolvedDeliverySelection(val id: String, val kind: DeliverySelectionKind)
 
     fun mapFlowState(
         dto: SaleorCheckoutFlowDto,
@@ -34,7 +45,8 @@ internal object SaleorCheckoutFlowMapper {
         scope: CartScopeKey,
         previousSnapshot: CartSnapshot?,
         previousPaymentReadiness: CheckoutPaymentReadiness?,
-        updatedAtEpochMs: Long
+        updatedAtEpochMs: Long,
+        previousDefaultCountryCode: String? = null
     ): Pair<String, CheckoutFlowState> {
         val mappedBase = SaleorCheckoutMapper.mapCheckout(
             dto = dto.toBaseCheckoutDto(),
@@ -44,17 +56,17 @@ internal object SaleorCheckoutFlowMapper {
         )
         val collectionPoints = dto.availableCollectionPoints.orEmpty().mapNotNull(::mapCollectionPoint)
         val shippingRates = dto.shippingMethods.orEmpty().mapNotNull(::mapShippingRate)
-        val selectedDeliveryId = dto.delivery?.shippingMethod?.id?.trim()?.takeIf { it.isNotEmpty() }
-            ?: dto.delivery?.id?.trim()?.takeIf { it.isNotEmpty() }
-        val activeFulfillment = resolveActiveFulfillment(selectedDeliveryId, collectionPoints, shippingRates)
+        val selection = resolveSelectedDelivery(dto, collectionPoints, shippingRates)
+        val activeFulfillment = resolveActiveFulfillment(selection, collectionPoints)
         val paymentReadiness = resolvePaymentReadiness(shopDto, previousPaymentReadiness)
+        val defaultCountryCode = resolveDefaultCountryCode(shopDto, previousDefaultCountryCode)
 
         val state = CheckoutFlowState(
             scope = scope,
             snapshot = mappedBase.snapshot,
             isShippingRequired = dto.isShippingRequired != false,
             activeFulfillment = activeFulfillment,
-            selectedDeliveryMethodId = selectedDeliveryId,
+            selectedDeliveryMethodId = selection?.id,
             collectionPoints = collectionPoints,
             shippingRates = shippingRates,
             shippingAddressSummary = formatAddress(dto.shippingAddress),
@@ -64,20 +76,49 @@ internal object SaleorCheckoutFlowMapper {
             totalBalance = dto.totalBalance?.let { parseMoneyOrNull(it, allowNegative = true) },
             authorizeStatus = dto.authorizeStatus?.trim()?.takeIf { it.isNotEmpty() },
             chargeStatus = dto.chargeStatus?.trim()?.takeIf { it.isNotEmpty() },
-            paymentReadiness = paymentReadiness
+            paymentReadiness = paymentReadiness,
+            defaultCountryCode = defaultCountryCode
         )
         return mappedBase.checkoutId to state
     }
 
-    private fun resolveActiveFulfillment(
-        selectedDeliveryId: String?,
+    private fun resolveSelectedDelivery(
+        dto: SaleorCheckoutFlowDto,
         collectionPoints: List<CheckoutCollectionPoint>,
         shippingRates: List<CheckoutShippingRate>
-    ): FulfillmentType = when {
-        selectedDeliveryId != null && collectionPoints.any { it.id == selectedDeliveryId } -> FulfillmentType.PICKUP
-        selectedDeliveryId != null && shippingRates.any { it.id == selectedDeliveryId } -> FulfillmentType.DELIVERY
-        collectionPoints.isNotEmpty() -> FulfillmentType.PICKUP
-        else -> FulfillmentType.DELIVERY
+    ): ResolvedDeliverySelection? {
+        val union = dto.deliveryMethod
+        val unionId = union?.id?.trim()?.takeIf { it.isNotEmpty() }
+        val shippingId = dto.delivery?.shippingMethod?.id?.trim()?.takeIf { it.isNotEmpty() }
+
+        return when {
+            union?.typeName == TYPENAME_WAREHOUSE && unionId != null ->
+                ResolvedDeliverySelection(id = unionId, kind = DeliverySelectionKind.WAREHOUSE)
+            union?.typeName == TYPENAME_SHIPPING_METHOD -> {
+                val resolvedId = shippingId ?: unionId
+                resolvedId?.let { ResolvedDeliverySelection(id = it, kind = DeliverySelectionKind.SHIPPING_METHOD) }
+            }
+            shippingId != null ->
+                ResolvedDeliverySelection(id = shippingId, kind = DeliverySelectionKind.SHIPPING_METHOD)
+            unionId != null -> when {
+                collectionPoints.any { it.id == unionId } ->
+                    ResolvedDeliverySelection(id = unionId, kind = DeliverySelectionKind.WAREHOUSE)
+                shippingRates.any { it.id == unionId } ->
+                    ResolvedDeliverySelection(id = unionId, kind = DeliverySelectionKind.SHIPPING_METHOD)
+                else -> null
+            }
+            // В типе Delivery хранится собственный id обёртки, а не Warehouse.id — подменять его нельзя.
+            else -> null
+        }
+    }
+
+    private fun resolveActiveFulfillment(
+        selection: ResolvedDeliverySelection?,
+        collectionPoints: List<CheckoutCollectionPoint>
+    ): FulfillmentType = when (selection?.kind) {
+        DeliverySelectionKind.WAREHOUSE -> FulfillmentType.PICKUP
+        DeliverySelectionKind.SHIPPING_METHOD -> FulfillmentType.DELIVERY
+        null -> if (collectionPoints.isNotEmpty()) FulfillmentType.PICKUP else FulfillmentType.DELIVERY
     }
 
     private fun resolvePaymentReadiness(
@@ -93,6 +134,12 @@ internal object SaleorCheckoutFlowMapper {
                 CheckoutPaymentGateway(id = id, name = item.name?.trim()?.ifEmpty { id } ?: id)
             }
         if (gateways.isEmpty()) CheckoutPaymentReadiness.Unavailable else CheckoutPaymentReadiness.Available(gateways)
+    }
+
+    private fun resolveDefaultCountryCode(shopDto: SaleorCheckoutShopDto?, previous: String?): String? {
+        val raw = shopDto?.defaultCountry?.code?.trim()?.uppercase(Locale.ROOT)
+        val valid = raw?.takeIf { it.length == COUNTRY_CODE_LENGTH && it.all { ch -> ch in 'A'..'Z' } }
+        return valid ?: previous
     }
 
     private fun mapCollectionPoint(dto: SaleorCollectionPointDto?): CheckoutCollectionPoint? {

@@ -61,7 +61,11 @@
     <string name="checkout_line_qty_only">%1$d шт.</string>
     <string name="checkout_line_qty_and_price">%1$d шт. · %2$s</string>
     <string name="checkout_line_unavailable">Нет в наличии</string>
+    <string name="checkout_line_availability_changed">Наличие изменилось</string>
     <string name="checkout_line_price_changed">Цена обновилась</string>
+    <string name="checkout_line_quantity_adjusted">Количество изменено: %1$d → %2$d шт.</string>
+    <string name="checkout_line_insufficient_stock">В наличии только %1$d шт.</string>
+    <string name="checkout_line_insufficient_stock_unknown">Недостаточно остатка на складе.</string>
 
     <string name="checkout_summary_title">Итого</string>
     <string name="checkout_summary_items_label">Товары (%1$s)</string>
@@ -84,6 +88,8 @@
     <string name="checkout_status_confirmed_title">Заказ оформлен</string>
     <string name="checkout_status_confirmed_number">Заказ № %1$s</string>
     <string name="checkout_status_confirmed_body">Заказ передан в магазин. Откройте карточку заказа для отслеживания.</string>
+    <string name="checkout_status_deferred_title">Отправка заказа не подключена</string>
+    <string name="checkout_status_deferred_body">Проверка заказа пройдена, но финализация будет подключена на следующем этапе. Заказ не создан.</string>
 
     <string name="checkout_dock_total_label">Итого</string>
     <string name="checkout_dock_review_label">Нужен пересмотр</string>

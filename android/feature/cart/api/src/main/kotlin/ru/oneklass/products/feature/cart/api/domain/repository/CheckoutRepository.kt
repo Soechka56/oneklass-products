@@ -1,8 +1,11 @@
 package ru.oneklass.products.feature.cart.api.domain.repository
 
+import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutAddressInput
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutConfirmationResult
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutOrderRecoveryResult
+import ru.oneklass.products.feature.cart.api.domain.model.PreparedCheckoutConfirmation
 
 /**
  * Доменный контракт доступной части оформления заказа Saleor (C3).
@@ -30,4 +33,13 @@ interface CheckoutRepository {
      * затем при отсутствии заказа перечитывает черновик `checkout(id)`.
      */
     suspend fun verifySubmittedOrder(): Result<CheckoutOrderRecoveryResult>
+}
+
+/**
+ * Точка расширения для финализации провалидированного заказа (`checkoutComplete` в волне 3).
+ * Реализация по умолчанию в волне 2 не вызывает `checkoutComplete` и не создаёт заказ автоматически.
+ */
+fun interface CheckoutConfirmationHandler {
+    /** Передаёт подготовленные данные заказа в обработчик финализации для сессии [origin]. */
+    suspend fun confirm(origin: AccessScope, confirmation: PreparedCheckoutConfirmation): CheckoutConfirmationResult
 }

@@ -155,7 +155,7 @@ private fun LazyListScope.primaryCheckoutItems(
         }
     }
     val review = state.priceReview
-    if (review is CheckoutPriceReviewState.Required && state.submissionState is CheckoutSubmissionState.Idle) {
+    if (review is CheckoutPriceReviewState.Required && editable) {
         item(key = "price_review", contentType = "price_review") {
             CheckoutStatusBanner(
                 title = stringResource(R.string.checkout_price_review_title),
@@ -260,6 +260,11 @@ private fun SubmissionStatusSection(state: CheckoutSubmissionState, onIntent: (C
             title = stringResource(R.string.checkout_payment_unavailable_title),
             body = state.reason ?: stringResource(R.string.checkout_payment_unavailable_body),
             tone = CheckoutBannerTone.WARNING
+        )
+        is CheckoutSubmissionState.Deferred -> CheckoutStatusBanner(
+            title = stringResource(R.string.checkout_status_deferred_title),
+            body = state.reason ?: stringResource(R.string.checkout_status_deferred_body),
+            tone = CheckoutBannerTone.INFO
         )
         is CheckoutSubmissionState.Confirmed -> {
             val confirmedBody = buildString {

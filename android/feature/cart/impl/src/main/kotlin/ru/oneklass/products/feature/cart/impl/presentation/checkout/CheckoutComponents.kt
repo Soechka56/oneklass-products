@@ -207,11 +207,16 @@ internal fun CheckoutLineRow(item: CheckoutLineItem, modifier: Modifier = Modifi
         if (!item.variantName.isNullOrBlank()) {
             Hint(text = item.variantName)
         }
-        if (item.isUnavailable || item.priceChanged) {
+        if (item.isUnavailable || item.availabilityChanged || item.priceChanged) {
             Row(horizontalArrangement = Arrangement.spacedBy(smallGap)) {
                 if (item.isUnavailable) {
                     StoreBadge(
                         text = stringResource(R.string.checkout_line_unavailable),
+                        tone = StoreBadgeTone.Primary
+                    )
+                } else if (item.availabilityChanged) {
+                    StoreBadge(
+                        text = stringResource(R.string.checkout_line_availability_changed),
                         tone = StoreBadgeTone.Primary
                     )
                 }
@@ -222,6 +227,21 @@ internal fun CheckoutLineRow(item: CheckoutLineItem, modifier: Modifier = Modifi
                     )
                 }
             }
+        }
+        if (item.availabilityChanged && !item.isUnavailable) {
+            val detail = when {
+                item.adjustedFromQuantity != null -> stringResource(
+                    R.string.checkout_line_quantity_adjusted,
+                    item.adjustedFromQuantity,
+                    item.quantity
+                )
+                item.availableQuantity != null -> stringResource(
+                    R.string.checkout_line_insufficient_stock,
+                    item.availableQuantity
+                )
+                else -> stringResource(R.string.checkout_line_insufficient_stock_unknown)
+            }
+            Hint(text = detail)
         }
     }
 }
