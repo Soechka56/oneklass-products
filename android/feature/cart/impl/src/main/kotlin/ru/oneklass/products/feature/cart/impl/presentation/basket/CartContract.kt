@@ -1,11 +1,12 @@
 package ru.oneklass.products.feature.cart.impl.presentation.basket
 
+import ru.oneklass.products.core.common.mvi.UiEffect
 import ru.oneklass.products.core.common.mvi.UiIntent
 import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
 
-internal data class CartCapabilities(
+data class CartCapabilities(
     val canSelectFulfillment: Boolean = true,
     val canChangeStore: Boolean = true,
     val canEditLines: Boolean = true,
@@ -13,7 +14,7 @@ internal data class CartCapabilities(
     val canCheckout: Boolean = true
 )
 
-internal sealed interface CartLineAvailability {
+sealed interface CartLineAvailability {
     data object InStock : CartLineAvailability
 
     data class LowStock(val availableQuantity: Int? = null) : CartLineAvailability {
@@ -27,7 +28,7 @@ internal sealed interface CartLineAvailability {
     data object Unavailable : CartLineAvailability
 }
 
-internal data class CartLineUiModel(
+data class CartLineUiModel(
     val lineId: String,
     val variantId: String,
     val productName: String,
@@ -61,14 +62,14 @@ internal data class CartLineUiModel(
         get() = availability == CartLineAvailability.Unavailable
 }
 
-internal data class CartFulfillmentUiState(
+data class CartFulfillmentUiState(
     val selected: FulfillmentType = FulfillmentType.PICKUP,
     val storeName: String? = null,
     val storeAddress: String? = null,
     val deliveryAddress: String? = null
 )
 
-internal data class CartSummaryUiModel(
+data class CartSummaryUiModel(
     val itemCount: Int,
     val goodsSubtotal: Money?,
     val discountAmount: Money? = null,
@@ -83,7 +84,7 @@ internal data class CartSummaryUiModel(
     }
 }
 
-internal data class CartChangeLineUiModel(
+data class CartChangeLineUiModel(
     val lineId: String,
     val variantId: String,
     val productName: String,
@@ -103,7 +104,7 @@ internal data class CartChangeLineUiModel(
     }
 }
 
-internal data class CartChangesUiState(
+data class CartChangesUiState(
     val revision: String,
     val items: List<CartChangeLineUiModel>,
     val previousTotal: Money? = null,
@@ -131,7 +132,7 @@ internal data class CartChangesUiState(
         get() = canConfirmChanges && !isSubmitting && !hasBlockingChanges && isConsentCurrent
 }
 
-internal data class CartUiState(
+data class CartUiState(
     val lines: List<CartLineUiModel> = emptyList(),
     val fulfillment: CartFulfillmentUiState = CartFulfillmentUiState(),
     val summary: CartSummaryUiModel = CartSummaryUiModel(
@@ -147,7 +148,7 @@ internal data class CartUiState(
     val isCheckoutEnabledByOwner: Boolean = true
 ) : UiState
 
-internal sealed interface CartIntent : UiIntent {
+sealed interface CartIntent : UiIntent {
     data object NavigateToCatalog : CartIntent
 
     data class SelectFulfillment(val fulfillment: FulfillmentType) : CartIntent
@@ -173,4 +174,12 @@ internal sealed interface CartIntent : UiIntent {
     data class ConfirmChanges(val revision: String) : CartIntent
 
     data object DismissChanges : CartIntent
+}
+
+sealed interface CartEffect : UiEffect {
+    data object NavigateToCatalog : CartEffect
+
+    data object OpenStorePicker : CartEffect
+
+    data class OpenCheckout(val fulfillment: FulfillmentType) : CartEffect
 }

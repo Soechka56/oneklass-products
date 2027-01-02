@@ -41,7 +41,9 @@ internal object SaleorLogSanitizer {
         "authorization",
         "cookie",
         "set-cookie",
-        "secret"
+        "secret",
+        "checkoutid",
+        "checkout_id"
     )
 
     private const val HEADER_PATTERN =
@@ -50,12 +52,14 @@ internal object SaleorLogSanitizer {
     private const val FIELD_PATTERN =
         "password|oldPassword|newPassword|token|accessToken|access_token|" +
             "refreshToken|refresh_token|csrfToken|csrf_token|email|" +
-            "pickupCode|pickup_code|authorization|cookie|secret"
+            "pickupCode|pickup_code|authorization|cookie|secret|" +
+            "checkoutId|checkout_id"
 
     private const val PLAIN_KEY_PATTERN =
         "password|oldPassword|newPassword|token|accessToken|access_token|" +
             "refreshToken|refresh_token|csrfToken|csrf_token|" +
-            "pickupCode|pickup_code|authorization|cookie|secret"
+            "pickupCode|pickup_code|authorization|cookie|secret|" +
+            "checkoutId|checkout_id"
 
     private val SENSITIVE_HEADER_LINE_REGEX = Regex(
         """(?im)^(\s*(?:(?:->|<-)\s*)?(?:$HEADER_PATTERN)\s*:\s*).*$"""
@@ -65,6 +69,9 @@ internal object SaleorLogSanitizer {
     )
     private val RAW_JWT_REGEX = Regex(
         """\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b"""
+    )
+    private val SALEOR_CHECKOUT_RELAY_ID_REGEX = Regex(
+        """Q2hlY2tvdXQ6[A-Za-z0-9+/=_-]+"""
     )
     private val JSON_STRING_FIELD_REGEX = Regex(
         """(?i)("(?:$FIELD_PATTERN)"\s*:\s*)"(?:\\.|[^"\\])*""""
@@ -175,6 +182,7 @@ internal object SaleorLogSanitizer {
         sanitized = SENSITIVE_HEADER_LINE_REGEX.replace(sanitized, "$1$REDACTED")
         sanitized = AUTH_SCHEME_REGEX.replace(sanitized, "$1 $REDACTED")
         sanitized = RAW_JWT_REGEX.replace(sanitized, REDACTED)
+        sanitized = SALEOR_CHECKOUT_RELAY_ID_REGEX.replace(sanitized, REDACTED)
         sanitized = JSON_STRING_FIELD_REGEX.replace(sanitized, "$1\"$REDACTED\"")
         sanitized = JSON_PRIMITIVE_FIELD_REGEX.replace(sanitized, "$1\"$REDACTED\"")
         sanitized = KEY_VALUE_FIELD_REGEX.replace(sanitized, "$1$2$REDACTED")
@@ -204,7 +212,13 @@ internal object SaleorLogSanitizer {
                 }
             }
             is JsonArray -> element.forEach { collectSensitiveValues(it, target) }
-            is JsonPrimitive -> Unit
+            is JsonPrimitive -> {
+                if (element.isString) {
+                    SALEOR_CHECKOUT_RELAY_ID_REGEX.findAll(element.content).forEach { match ->
+                        target.add(match.value)
+                    }
+                }
+            }
         }
     }
 

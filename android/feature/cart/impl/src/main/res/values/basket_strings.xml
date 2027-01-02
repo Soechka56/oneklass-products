@@ -83,4 +83,22 @@
   <string name="basket_changes_submitting">Отправляем…</string>
   <string name="basket_changes_back">Вернуться в корзину</string>
   <string name="basket_changes_blocked">В заказе есть недоступные позиции — вернитесь в корзину.</string>
+
+  <string name="basket_error_network">Нет связи с магазином. Проверьте подключение и повторите.</string>
+  <string name="basket_error_timeout">Магазин не ответил вовремя. Повторите попытку.</string>
+  <string name="basket_error_insufficient_stock">Недостаточно товара на складе. Количество сверено с магазином.</string>
+  <string name="basket_error_insufficient_stock_limit">На складе доступно не более %1$d шт.</string>
+  <string name="basket_error_quantity_limit">Превышен допустимый лимит количества для этой позиции.</string>
+  <string name="basket_error_variant_unavailable">Этот вариант товара сейчас недоступен.</string>
+  <string name="basket_error_unauthorized">Сессия покупателя истекла. Войдите снова.</string>
+  <string name="basket_error_generic">Не удалось обновить корзину. Повторите попытку.</string>
+  <string name="basket_error_clear_cart">Не удалось очистить корзину. Повторите попытку.</string>
+  <string name="basket_error_sync">Не удалось синхронизировать корзину с магазином.</string>
+
+  <string name="basket_change_reason_price">Изменилась цена товара</string>
+  <string name="basket_change_reason_stock">Изменился доступный остаток</string>
+  <string name="basket_change_reason_stock_limit">Доступно не более %1$d шт.</string>
+  <string name="basket_change_reason_quantity">Количество скорректировано магазином</string>
+  <string name="basket_change_reason_unavailable">Товар временно недоступен</string>
+  <string name="basket_change_reason_removed">Позиция удалена из корзины</string>
 </resources>

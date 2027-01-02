@@ -59,7 +59,7 @@ private const val WIDE_RIGHT_WEIGHT = 0.92f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CartScreen(state: CartUiState, onIntent: (CartIntent) -> Unit, modifier: Modifier = Modifier) {
+fun CartScreen(state: CartUiState, onIntent: (CartIntent) -> Unit, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background

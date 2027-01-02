@@ -24,6 +24,10 @@ interface CartRepository :
     /** Синхронизирует и при необходимости восстанавливает серверный checkout для активной сессии. */
     suspend fun sync(): Result<CartSnapshot>
 
+    /** Удаляет все позиции активного серверного checkout и возвращает подтверждённый снимок. */
+    suspend fun clearCart(): Result<CartSnapshot> =
+        Result.failure(UnsupportedOperationException("Cart clearing is not supported by this repository"))
+
     /** Очищает локальное состояние и приватную привязку `checkoutId` при выходе из аккаунта. */
     suspend fun clearLocalSession()
 }

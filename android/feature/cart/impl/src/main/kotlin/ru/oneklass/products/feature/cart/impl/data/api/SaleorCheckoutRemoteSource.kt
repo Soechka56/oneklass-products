@@ -41,9 +41,7 @@ internal class SaleorCheckoutRemoteSource(
         variantId: String,
         quantity: Int
     ): SaleorResult<SaleorCheckoutDto> = when {
-        quantity == 0 && lineId != null -> unwrapCheckoutMutation(
-            client.execute(SaleorCheckoutQuery.deleteLines(checkoutId, listOf(lineId)))
-        ) { it.checkoutLinesDelete?.checkout }
+        quantity == 0 && lineId != null -> deleteLines(checkoutId, listOf(lineId))
         lineId != null -> unwrapCheckoutMutation(
             client.execute(SaleorCheckoutQuery.updateLineById(checkoutId, lineId, quantity))
         ) { it.checkoutLinesUpdate?.checkout }
@@ -51,6 +49,11 @@ internal class SaleorCheckoutRemoteSource(
             client.execute(SaleorCheckoutQuery.addLines(checkoutId, variantId, quantity))
         ) { it.checkoutLinesAdd?.checkout }
     }
+
+    suspend fun deleteLines(checkoutId: String, lineIds: List<String>): SaleorResult<SaleorCheckoutDto> =
+        unwrapCheckoutMutation(
+            client.execute(SaleorCheckoutQuery.deleteLines(checkoutId, lineIds))
+        ) { it.checkoutLinesDelete?.checkout }
 
     private suspend fun fetchByStoredId(scopeKey: CartScopeKey, checkoutId: String): CheckoutFetchOutcome? =
         when (val direct = client.execute(SaleorCheckoutQuery.getCheckout(checkoutId))) {
