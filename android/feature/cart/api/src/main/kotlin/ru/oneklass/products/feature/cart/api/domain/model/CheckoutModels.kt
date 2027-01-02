@@ -64,7 +64,7 @@ data class CheckoutPaymentGateway(val id: String, val name: String) {
 
 /** Готовность контура оплаты на стенде без имитации успешного списания. */
 sealed interface CheckoutPaymentReadiness {
-    /** На стенде отсутствуют подключённые платёжные шлюзы — оформление с оплатой заблокировано. */
+    /** На стенде отсутствуют платёжные шлюзы и оформление без оплаты — оформление заблокировано. */
     data object Unavailable : CheckoutPaymentReadiness
 
     /** Витрина вернула хотя бы один доступный платёжный шлюз. */
@@ -73,6 +73,12 @@ sealed interface CheckoutPaymentReadiness {
             require(gateways.isNotEmpty()) { "Available payment readiness requires non-empty gateways" }
         }
     }
+
+    /**
+     * Платёжные шлюзы отсутствуют, но сервер явно подтвердил `shop.fulfillmentAllowUnpaid == true`
+     * — разрешено оформление заказа без онлайн-оплаты.
+     */
+    data class UnpaidAllowed(val label: String? = null) : CheckoutPaymentReadiness
 }
 
 /** Проверяет наличие проблем с доступностью, остатком или корректировкой количества в строке корзины. */
@@ -156,7 +162,8 @@ data class PreparedCheckoutConfirmation(
     val deliveryAddress: String? = null,
     val customerNote: String? = null,
     val totalPrice: Money? = null,
-    val paymentGatewayId: String
+    val paymentGatewayId: String? = null,
+    val allowUnpaid: Boolean = false
 )
 
 /** Причина блокировки подтверждения заказа до вызова `checkoutComplete`. */
@@ -211,20 +218,69 @@ sealed interface CheckoutConfirmationPreparation {
     }
 }
 
+/** Результат серверного завершения заказа (`checkoutComplete`) без имитации оплаты. */
+sealed interface CheckoutCompletionOutcome {
+    /** Заказ создан и подтверждён сервером: [orderId] — главный серверный Relay Global ID заказа. */
+    data class Confirmed(val orderId: String, val orderNumber: String) : CheckoutCompletionOutcome {
+        init {
+            require(orderId.isNotBlank()) { "Order ID must not be blank" }
+            require(orderNumber.isNotBlank()) { "Order number must not be blank" }
+        }
+    }
+
+    /** Платёжный контур требует дополнительного подтверждения (`confirmationNeeded == true`). */
+    data class ConfirmationRequired(
+        val confirmationData: String? = null,
+        val orderId: String? = null,
+        val orderNumber: String? = null
+    ) : CheckoutCompletionOutcome
+
+    /** Потеря ответа при `checkoutComplete` — требуется сверка `UC-02` по `Order.checkoutId`. */
+    data class VerificationRequired(val reason: String? = null) : CheckoutCompletionOutcome
+
+    /** Оплата недоступна на стенде (`availablePaymentGateways == []` и `fulfillmentAllowUnpaid == false`). */
+    data class BlockedPaymentUnavailable(val reason: String? = null) : CheckoutCompletionOutcome
+}
+
+/** Типизированная причина отказа при финализации заказа без раскрытия сырых токенов и `checkoutId`. */
+enum class CheckoutFailureReason {
+    PAYMENT_NOT_COMPLETED,
+    INSUFFICIENT_STOCK,
+    PRODUCT_UNAVAILABLE,
+    DELIVERY_METHOD_REQUIRED,
+    DELIVERY_METHOD_NOT_APPLICABLE,
+    ADDRESS_REQUIRED,
+    EMPTY_CHECKOUT,
+    CHECKOUT_NOT_FOUND,
+    UNAUTHORIZED,
+    GENERIC
+}
+
 /** Результат выполнения обработчика подтверждения заказа. */
 sealed interface CheckoutConfirmationResult {
     /** На стенде отсутствует доступная оплата — `checkoutComplete` не вызывался. */
     data class BlockedPaymentUnavailable(val reason: String? = null) : CheckoutConfirmationResult
 
-    /** Подготовка пройдена, но финализация (`checkoutComplete`) отложена до волны 3 без создания заказа. */
+    /** Подготовка пройдена, но финализация (`checkoutComplete`) отложена без создания заказа. */
     data class DeferredForWave3(val reason: String? = null) : CheckoutConfirmationResult
 
-    /** Заказ создан на сервере (используется при подключении `checkoutComplete` в волне 3). */
+    /** Платёжный контур требует дополнительного подтверждения (`confirmationNeeded == true`). */
+    data class ConfirmationRequired(
+        val confirmationData: String? = null,
+        val orderId: String? = null,
+        val orderNumber: String? = null
+    ) : CheckoutConfirmationResult
+
+    /** Заказ создан и подтверждён сервером: [orderId] — главный серверный `Order.id`. */
     data class Confirmed(val orderId: String, val orderNumber: String) : CheckoutConfirmationResult
 
     /** Потеря ответа при финализации — требуется `UC-02` сверка через `Order.checkoutId`. */
     data class VerificationRequired(val message: String? = null) : CheckoutConfirmationResult
 
     /** Ошибка при попытке финализации заказа. */
-    data class Failed(val message: String? = null) : CheckoutConfirmationResult
+    data class Failed(
+        val message: String? = null,
+        val reason: CheckoutFailureReason = CheckoutFailureReason.GENERIC,
+        val requiresRefresh: Boolean = false
+    ) : CheckoutConfirmationResult
 }

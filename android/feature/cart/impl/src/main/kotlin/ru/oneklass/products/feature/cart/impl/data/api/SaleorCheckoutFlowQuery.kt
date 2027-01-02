@@ -7,6 +7,7 @@ import kotlinx.serialization.json.putJsonObject
 import ru.oneklass.products.core.network.client.PartialDataPolicy
 import ru.oneklass.products.core.network.client.SaleorOperation
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutAddressInput
+import ru.oneklass.products.feature.cart.impl.data.dto.SaleorCheckoutCompleteResponseDto
 import ru.oneklass.products.feature.cart.impl.data.dto.SaleorCheckoutErrorDto
 import ru.oneklass.products.feature.cart.impl.data.dto.SaleorCustomerNoteUpdateResponseDto
 import ru.oneklass.products.feature.cart.impl.data.dto.SaleorDeliveryMethodUpdateResponseDto
@@ -15,14 +16,15 @@ import ru.oneklass.products.feature.cart.impl.data.dto.SaleorShippingAddressUpda
 import ru.oneklass.products.feature.cart.impl.data.dto.SaleorVerifyCheckoutOrderResponseDto
 
 /**
- * Подтверждённые операции доступной части оформления заказа (C3) на Saleor 3.20+.
- * Не запрашивает `channel.currencyCode`, `transactions`, `checkoutComplete` и платёжные мутации.
+ * Подтверждённые операции оформления и завершения заказа на Saleor 3.20+.
+ * Не запрашивает `channel.currencyCode`, `transactions` и недоступные платёжные мутации.
  */
 internal object SaleorCheckoutFlowQuery {
     const val OP_GET_CHECKOUT_FLOW: String = "GetCheckoutFlow"
     const val OP_UPDATE_SHIPPING_ADDRESS: String = "UpdateCheckoutShippingAddress"
     const val OP_UPDATE_DELIVERY_METHOD: String = "UpdateCheckoutDeliveryMethod"
     const val OP_UPDATE_CUSTOMER_NOTE: String = "UpdateCheckoutCustomerNote"
+    const val OP_COMPLETE_CHECKOUT: String = "CompleteCheckout"
     const val OP_VERIFY_CHECKOUT_ORDER: String = "VerifyCheckoutOrder"
 
     private const val CHECKOUT_FLOW_FIELDS: String = """
@@ -163,6 +165,7 @@ internal object SaleorCheckoutFlowQuery {
           defaultCountry {
             code
           }
+          fulfillmentAllowUnpaid
           availablePaymentGateways {
             id
             name
@@ -215,6 +218,26 @@ internal object SaleorCheckoutFlowQuery {
             checkout {
               $CHECKOUT_FLOW_FIELDS
             }
+            errors {
+              field
+              code
+              message
+            }
+          }
+        }
+    """.trimIndent()
+
+    private val MUTATION_COMPLETE_CHECKOUT: String = """
+        mutation CompleteCheckout(${'$'}id: ID!) {
+          checkoutComplete(id: ${'$'}id) {
+            order {
+              id
+              number
+              status
+              checkoutId
+            }
+            confirmationNeeded
+            confirmationData
             errors {
               field
               code
@@ -322,7 +345,20 @@ internal object SaleorCheckoutFlowQuery {
         }
     )
 
-    fun verifyCheckoutOrder(first: Int = 10): SaleorOperation<SaleorVerifyCheckoutOrderResponseDto> = SaleorOperation(
+    fun completeCheckout(checkoutId: String): SaleorOperation<SaleorCheckoutCompleteResponseDto> = SaleorOperation(
+        operationName = OP_COMPLETE_CHECKOUT,
+        query = MUTATION_COMPLETE_CHECKOUT,
+        variables = buildJsonObject { put("id", checkoutId) },
+        isMutation = true,
+        requiresAuth = true,
+        partialDataPolicy = PartialDataPolicy.REJECT,
+        dataDeserializer = SaleorCheckoutCompleteResponseDto.serializer(),
+        extractMutationErrors = { dto ->
+            dto.checkoutComplete?.errors.orEmpty().map(SaleorCheckoutErrorDto::toMutationError)
+        }
+    )
+
+    fun verifyCheckoutOrder(first: Int = 20): SaleorOperation<SaleorVerifyCheckoutOrderResponseDto> = SaleorOperation(
         operationName = OP_VERIFY_CHECKOUT_ORDER,
         query = QUERY_VERIFY_ORDER,
         variables = buildJsonObject { put("first", first) },

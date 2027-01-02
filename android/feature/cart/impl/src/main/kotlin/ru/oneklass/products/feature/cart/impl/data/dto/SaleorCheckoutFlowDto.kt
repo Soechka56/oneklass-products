@@ -55,6 +55,7 @@ internal data class SaleorPaymentGatewayDto(val id: String? = null, val name: St
 internal data class SaleorCheckoutShopDto(
     val name: String? = null,
     val defaultCountry: SaleorCountryDisplayDto? = null,
+    val fulfillmentAllowUnpaid: Boolean? = null,
     val availablePaymentGateways: List<SaleorPaymentGatewayDto?>? = null
 )
 
@@ -141,6 +142,25 @@ internal data class SaleorOrderRecoveryMeDto(
     val id: String? = null,
     val orders: SaleorOrderRecoveryConnectionDto? = null
 )
+
+@Serializable
+internal data class SaleorCompletedOrderDto(
+    val id: String? = null,
+    val number: String? = null,
+    val status: String? = null,
+    val checkoutId: String? = null
+)
+
+@Serializable
+internal data class SaleorCheckoutCompletePayloadDto(
+    val order: SaleorCompletedOrderDto? = null,
+    val confirmationNeeded: Boolean? = null,
+    val confirmationData: String? = null,
+    val errors: List<SaleorCheckoutErrorDto> = emptyList()
+)
+
+@Serializable
+internal data class SaleorCheckoutCompleteResponseDto(val checkoutComplete: SaleorCheckoutCompletePayloadDto? = null)
 
 @Serializable
 internal data class SaleorVerifyCheckoutOrderResponseDto(val me: SaleorOrderRecoveryMeDto? = null)

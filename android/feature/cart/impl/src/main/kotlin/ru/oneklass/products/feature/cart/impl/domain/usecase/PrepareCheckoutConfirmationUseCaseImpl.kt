@@ -68,17 +68,19 @@ internal class PrepareCheckoutConfirmationUseCaseImpl(private val session: Sessi
 
         val confirmedMethodId = validateFulfillment(flow, request, blockers)
 
-        val paymentGatewayId = when (val readiness = flow.paymentReadiness) {
+        val paymentCheck = when (val readiness = flow.paymentReadiness) {
             CheckoutPaymentReadiness.Unavailable -> {
                 blockers += CheckoutConfirmationBlocker.PaymentUnavailable
                 null
             }
-            is CheckoutPaymentReadiness.Available -> readiness.gateways.first().id
+            is CheckoutPaymentReadiness.Available -> readiness.gateways.first().id to false
+            is CheckoutPaymentReadiness.UnpaidAllowed -> null to true
         }
 
-        return if (blockers.isNotEmpty() || confirmedMethodId == null || paymentGatewayId == null) {
+        return if (blockers.isNotEmpty() || confirmedMethodId == null || paymentCheck == null) {
             CheckoutConfirmationPreparation.Blocked(blockers)
         } else {
+            val (paymentGatewayId, allowUnpaid) = paymentCheck
             CheckoutConfirmationPreparation.Ready(
                 PreparedCheckoutConfirmation(
                     scope = flow.scope,
@@ -90,7 +92,8 @@ internal class PrepareCheckoutConfirmationUseCaseImpl(private val session: Sessi
                     },
                     customerNote = request.customerNote.trim().takeIf { it.isNotEmpty() },
                     totalPrice = flow.snapshot.totalPrice,
-                    paymentGatewayId = paymentGatewayId
+                    paymentGatewayId = paymentGatewayId,
+                    allowUnpaid = allowUnpaid
                 )
             )
         }
@@ -161,13 +164,13 @@ internal class PrepareCheckoutConfirmationUseCaseImpl(private val session: Sessi
 }
 
 /**
- * Безопасная заглушка волны 2: никогда не вызывает `checkoutComplete` и не создаёт заказ автоматически.
+ * Безопасная заглушка: никогда не вызывает `checkoutComplete` и не создаёт заказ автоматически.
  */
 class DeferredCheckoutConfirmationHandler : CheckoutConfirmationHandler {
     override suspend fun confirm(
         origin: AccessScope,
         confirmation: PreparedCheckoutConfirmation
-    ): CheckoutConfirmationResult = if (confirmation.paymentGatewayId.isBlank()) {
+    ): CheckoutConfirmationResult = if (!confirmation.allowUnpaid && confirmation.paymentGatewayId.isNullOrBlank()) {
         CheckoutConfirmationResult.BlockedPaymentUnavailable()
     } else {
         CheckoutConfirmationResult.DeferredForWave3()

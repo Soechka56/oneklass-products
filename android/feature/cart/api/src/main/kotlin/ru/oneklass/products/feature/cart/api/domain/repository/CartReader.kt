@@ -1,6 +1,7 @@
 package ru.oneklass.products.feature.cart.api.domain.repository
 
 import kotlinx.coroutines.flow.StateFlow
+import ru.oneklass.products.feature.cart.api.domain.model.CartScopeKey
 import ru.oneklass.products.feature.cart.api.domain.model.CartSnapshot
 
 /**
@@ -27,6 +28,14 @@ interface CartRepository :
     /** Удаляет все позиции активного серверного checkout и возвращает подтверждённый снимок. */
     suspend fun clearCart(): Result<CartSnapshot> =
         Result.failure(UnsupportedOperationException("Cart clearing is not supported by this repository"))
+
+    /**
+     * Очищает локальный снимок корзины и приватную привязку `checkoutId` для подтверждённого [scope]
+     * после завершения заказа, не затрагивая остальные магазины и сессию пользователя.
+     */
+    suspend fun clearConfirmedCheckout(scope: CartScopeKey) {
+        clearLocalSession()
+    }
 
     /** Очищает локальное состояние и приватную привязку `checkoutId` при выходе из аккаунта. */
     suspend fun clearLocalSession()

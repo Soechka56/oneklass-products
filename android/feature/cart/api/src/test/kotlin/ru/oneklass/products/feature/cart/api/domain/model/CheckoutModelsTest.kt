@@ -1,6 +1,8 @@
 package ru.oneklass.products.feature.cart.api.domain.model
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +70,14 @@ class CheckoutModelsTest {
         assertThrows(IllegalArgumentException::class.java) {
             CheckoutConfirmationPreparation.Blocked(emptyList())
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            CheckoutCompletionOutcome.Confirmed(orderId = " ", orderNumber = "1001")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CheckoutCompletionOutcome.Confirmed(orderId = "T3JkZXI6MQ==", orderNumber = " ")
+        }
+        assertNull(CheckoutPaymentReadiness.UnpaidAllowed().label)
+        assertEquals("Без оплаты", CheckoutPaymentReadiness.UnpaidAllowed("Без оплаты").label)
     }
 
     private fun sampleLine(

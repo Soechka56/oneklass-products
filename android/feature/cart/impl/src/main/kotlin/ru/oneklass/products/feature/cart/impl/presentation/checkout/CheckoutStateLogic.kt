@@ -32,12 +32,14 @@ private val HOUSE_OR_APT_PREFIXES = listOf(
 
 internal fun isCheckoutEditable(state: CheckoutUiState): Boolean = when (state.submissionState) {
     CheckoutSubmissionState.Submitting,
+    is CheckoutSubmissionState.ConfirmationRequired,
     is CheckoutSubmissionState.VerifyingResult,
     is CheckoutSubmissionState.Confirmed
     -> false
     CheckoutSubmissionState.Idle,
     is CheckoutSubmissionState.PaymentUnavailable,
-    is CheckoutSubmissionState.Deferred
+    is CheckoutSubmissionState.Deferred,
+    is CheckoutSubmissionState.Failed
     -> true
 }
 
@@ -82,7 +84,10 @@ internal fun isFulfillmentReady(state: CheckoutUiState): Boolean = when (state.f
 }
 
 internal fun canSubmitOrder(state: CheckoutUiState): Boolean = state.canSubmit &&
-    state.submissionState is CheckoutSubmissionState.Idle &&
+    (
+        state.submissionState is CheckoutSubmissionState.Idle ||
+            state.submissionState is CheckoutSubmissionState.Failed
+        ) &&
     !hasCartReviewIssues(state) &&
     hasAvailablePayment(state) &&
     state.lines.isNotEmpty() &&
@@ -96,6 +101,12 @@ internal fun resolveCheckoutDockState(state: CheckoutUiState): CheckoutDockState
             action = CheckoutDockAction.SUBMITTING,
             enabled = false,
             showProgress = true,
+            totalText = totalText
+        )
+        is CheckoutSubmissionState.ConfirmationRequired -> CheckoutDockState(
+            action = CheckoutDockAction.VERIFY_RESULT,
+            enabled = true,
+            showProgress = false,
             totalText = totalText
         )
         is CheckoutSubmissionState.VerifyingResult -> CheckoutDockState(
@@ -127,7 +138,8 @@ internal fun resolveCheckoutDockState(state: CheckoutUiState): CheckoutDockState
                 totalText = totalText
             )
         }
-        CheckoutSubmissionState.Idle -> {
+        CheckoutSubmissionState.Idle,
+        is CheckoutSubmissionState.Failed -> {
             if (hasCartReviewIssues(state)) {
                 CheckoutDockState(
                     action = CheckoutDockAction.RETURN_TO_CART,

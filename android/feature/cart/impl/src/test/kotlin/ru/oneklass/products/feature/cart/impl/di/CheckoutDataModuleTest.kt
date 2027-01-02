@@ -18,17 +18,18 @@ import ru.oneklass.products.core.model.AccessScope
 import ru.oneklass.products.core.network.client.SaleorGraphQlClient
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutConfirmationHandler
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutRepository
+import ru.oneklass.products.feature.cart.api.domain.usecase.CompleteCheckoutUseCase
 import ru.oneklass.products.feature.cart.api.domain.usecase.PrepareCheckoutConfirmationUseCase
 import ru.oneklass.products.feature.cart.impl.data.MockEngineCartGraphQlClient
 import ru.oneklass.products.feature.cart.impl.data.respondJson
-import ru.oneklass.products.feature.cart.impl.domain.usecase.DeferredCheckoutConfirmationHandler
+import ru.oneklass.products.feature.cart.impl.domain.usecase.SaleorCheckoutConfirmationHandler
 import ru.oneklass.products.feature.cart.impl.presentation.checkout.CheckoutViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckoutDataModuleTest {
 
     @Test
-    fun `when checkoutDataModule loads in Koin then checkout repository use case handler and viewModel resolve`() {
+    fun `when checkoutDataModule loads in Koin then checkout repository use cases handler and viewModel resolve`() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val client = MockEngineCartGraphQlClient(MockEngine { respondJson("""{"data":{}}""") })
@@ -51,7 +52,8 @@ class CheckoutDataModuleTest {
             val koin = app.koin
             assertNotNull(koin.get<CheckoutRepository>())
             assertNotNull(koin.get<PrepareCheckoutConfirmationUseCase>())
-            assertTrue(koin.get<CheckoutConfirmationHandler>() is DeferredCheckoutConfirmationHandler)
+            assertNotNull(koin.get<CompleteCheckoutUseCase>())
+            assertTrue(koin.get<CheckoutConfirmationHandler>() is SaleorCheckoutConfirmationHandler)
             assertNotNull(koin.get<CheckoutViewModel>())
         } finally {
             app.close()

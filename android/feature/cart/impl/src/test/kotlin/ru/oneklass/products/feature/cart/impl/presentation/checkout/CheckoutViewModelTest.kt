@@ -38,6 +38,7 @@ import ru.oneklass.products.feature.cart.api.domain.model.CartScopeKey
 import ru.oneklass.products.feature.cart.api.domain.model.CartSnapshot
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutAddressInput
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutCollectionPoint
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutCompletionOutcome
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutConfirmationResult
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutOrderRecoveryResult
@@ -382,7 +383,7 @@ class CheckoutViewModelTest {
         }
 
     @Test
-    fun `when submitting with default wave 2 handler then state becomes deferred without creating order`() = runTest {
+    fun `when submitting with default wave 3 handler then completeCheckout confirms server orderId`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val sessionFlow = MutableStateFlow<AccessScope?>(buyer)
@@ -394,9 +395,17 @@ class CheckoutViewModelTest {
             vm.onIntent(CheckoutIntent.SubmitOrder)
             runCurrent()
 
-            assertTrue(vm.state.value.submissionState is CheckoutSubmissionState.Deferred)
+            assertEquals(1, repo.completeCalls)
+            assertEquals(CheckoutSubmissionState.Confirmed("1001"), vm.state.value.submissionState)
             assertFalse(vm.state.value.canSubmit)
-            assertTrue(isCheckoutEditable(vm.state.value))
+            assertFalse(isCheckoutEditable(vm.state.value))
+
+            val effectDeferred = CompletableDeferred<CheckoutEffect>()
+            val collector = launch { effectDeferred.complete(vm.effects.first()) }
+            vm.onIntent(CheckoutIntent.OpenConfirmedOrder)
+            runCurrent()
+            assertEquals(CheckoutEffect.OpenConfirmedOrder("T3JkZXI6MQ=="), effectDeferred.await())
+            collector.cancel()
         } finally {
             vm.viewModelScope.cancel()
             runCurrent()
@@ -557,6 +566,7 @@ class CheckoutViewModelTest {
         var nextAddressFlow: CheckoutFlowState? = null
         var nextSelectMethodFlow: CheckoutFlowState? = null
         var nextSelectMethodError: Throwable? = null
+        var completeCalls: Int = 0
         val addressUpdates = mutableListOf<CheckoutAddressInput>()
         val selectedMethods = mutableListOf<String?>()
         val notes = mutableListOf<String>()
@@ -581,6 +591,11 @@ class CheckoutViewModelTest {
         override suspend fun updateCustomerNote(customerNote: String): Result<CheckoutFlowState> {
             notes += customerNote
             return Result.success(nextLoadFlow.copy(customerNote = customerNote))
+        }
+
+        override suspend fun completeCheckout(): Result<CheckoutCompletionOutcome> {
+            completeCalls += 1
+            return Result.success(CheckoutCompletionOutcome.Confirmed("T3JkZXI6MQ==", "1001"))
         }
 
         override suspend fun verifySubmittedOrder(): Result<CheckoutOrderRecoveryResult> =

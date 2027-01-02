@@ -36,6 +36,7 @@ import ru.oneklass.products.core.designsystem.layout.WindowLayout
 import ru.oneklass.products.core.designsystem.layout.windowLayoutFor
 import ru.oneklass.products.core.designsystem.theme.palette
 import ru.oneklass.products.core.model.FulfillmentType
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFailureReason
 import ru.oneklass.products.feature.cart.impl.R
 
 private const val MAX_PICKUP_COMMENT_LINES = 3
@@ -241,6 +242,10 @@ private fun SubmissionStatusSection(state: CheckoutSubmissionState, onIntent: (C
             tone = CheckoutBannerTone.INFO,
             showProgress = true
         )
+        is CheckoutSubmissionState.ConfirmationRequired -> ConfirmationRequiredBanner(
+            state = state,
+            onIntent = onIntent
+        )
         is CheckoutSubmissionState.VerifyingResult -> CheckoutStatusBanner(
             title = stringResource(R.string.checkout_status_verifying_title),
             body = state.message ?: stringResource(
@@ -266,24 +271,60 @@ private fun SubmissionStatusSection(state: CheckoutSubmissionState, onIntent: (C
             body = state.reason ?: stringResource(R.string.checkout_status_deferred_body),
             tone = CheckoutBannerTone.INFO
         )
-        is CheckoutSubmissionState.Confirmed -> {
-            val confirmedBody = buildString {
-                if (!state.orderNumber.isNullOrBlank()) {
-                    append(stringResource(R.string.checkout_status_confirmed_number, state.orderNumber))
-                    append('\n')
-                }
-                append(stringResource(R.string.checkout_status_confirmed_body))
-            }
-            CheckoutStatusBanner(
-                title = stringResource(R.string.checkout_status_confirmed_title),
-                body = confirmedBody,
-                tone = CheckoutBannerTone.SUCCESS,
-                actionLabel = stringResource(R.string.checkout_dock_open_order),
-                actionEnabled = true,
-                onAction = { onIntent(CheckoutIntent.OpenConfirmedOrder) }
-            )
-        }
+        is CheckoutSubmissionState.Failed -> CheckoutStatusBanner(
+            title = stringResource(R.string.checkout_status_failed_title),
+            body = resolveFailureBody(state),
+            tone = CheckoutBannerTone.ERROR,
+            actionLabel = stringResource(R.string.checkout_price_review_action),
+            actionEnabled = true,
+            onAction = { onIntent(CheckoutIntent.ReturnToCart) }
+        )
+        is CheckoutSubmissionState.Confirmed -> ConfirmedOrderBanner(
+            orderNumber = state.orderNumber,
+            onIntent = onIntent
+        )
     }
+}
+
+@Composable
+private fun ConfirmationRequiredBanner(
+    state: CheckoutSubmissionState.ConfirmationRequired,
+    onIntent: (CheckoutIntent) -> Unit
+) {
+    val confirmationBody = buildString {
+        if (!state.orderNumber.isNullOrBlank()) {
+            append(stringResource(R.string.checkout_status_confirmed_number, state.orderNumber))
+            append('\n')
+        }
+        append(state.message ?: stringResource(R.string.checkout_status_confirmation_required_body))
+    }
+    CheckoutStatusBanner(
+        title = stringResource(R.string.checkout_status_confirmation_required_title),
+        body = confirmationBody,
+        tone = CheckoutBannerTone.WARNING,
+        actionLabel = stringResource(R.string.checkout_dock_verify_result),
+        actionEnabled = true,
+        onAction = { onIntent(CheckoutIntent.VerifyOrderResult) }
+    )
+}
+
+@Composable
+private fun ConfirmedOrderBanner(orderNumber: String?, onIntent: (CheckoutIntent) -> Unit) {
+    val confirmedBody = buildString {
+        if (!orderNumber.isNullOrBlank()) {
+            append(stringResource(R.string.checkout_status_confirmed_number, orderNumber))
+            append('\n')
+        }
+        append(stringResource(R.string.checkout_status_confirmed_body))
+    }
+    CheckoutStatusBanner(
+        title = stringResource(R.string.checkout_status_confirmed_title),
+        body = confirmedBody,
+        tone = CheckoutBannerTone.SUCCESS,
+        actionLabel = stringResource(R.string.checkout_dock_open_order),
+        actionEnabled = true,
+        onAction = { onIntent(CheckoutIntent.OpenConfirmedOrder) }
+    )
 }
 
 @Composable
@@ -404,11 +445,33 @@ private fun PaymentPanel(paymentStatus: CheckoutPaymentStatus) {
                 Hint(text = stringResource(R.string.checkout_payment_pending_body))
             }
             is CheckoutPaymentStatus.Available -> {
+                val label = paymentStatus.methodLabel.ifBlank {
+                    stringResource(R.string.checkout_payment_unpaid_allowed_title)
+                }
                 Text(
-                    text = paymentStatus.methodLabel,
+                    text = label,
                     style = MaterialTheme.typography.titleSmall
                 )
+                if (paymentStatus.isUnpaidAllowed) {
+                    Hint(text = stringResource(R.string.checkout_payment_unpaid_allowed_body))
+                }
             }
         }
     }
+}
+
+@Composable
+private fun resolveFailureBody(state: CheckoutSubmissionState.Failed): String = when (state.reason) {
+    CheckoutFailureReason.PAYMENT_NOT_COMPLETED -> stringResource(R.string.checkout_error_payment_not_completed)
+    CheckoutFailureReason.INSUFFICIENT_STOCK -> stringResource(R.string.checkout_error_insufficient_stock)
+    CheckoutFailureReason.PRODUCT_UNAVAILABLE -> stringResource(R.string.checkout_error_product_unavailable)
+    CheckoutFailureReason.DELIVERY_METHOD_REQUIRED -> stringResource(R.string.checkout_error_delivery_method_required)
+    CheckoutFailureReason.DELIVERY_METHOD_NOT_APPLICABLE ->
+        stringResource(R.string.checkout_error_delivery_method_not_applicable)
+    CheckoutFailureReason.ADDRESS_REQUIRED -> stringResource(R.string.checkout_error_address_required)
+    CheckoutFailureReason.EMPTY_CHECKOUT -> stringResource(R.string.checkout_error_empty_checkout)
+    CheckoutFailureReason.CHECKOUT_NOT_FOUND -> stringResource(R.string.checkout_error_checkout_not_found)
+    CheckoutFailureReason.UNAUTHORIZED -> stringResource(R.string.checkout_error_unauthorized)
+    CheckoutFailureReason.GENERIC -> state.message?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.checkout_error_generic)
 }

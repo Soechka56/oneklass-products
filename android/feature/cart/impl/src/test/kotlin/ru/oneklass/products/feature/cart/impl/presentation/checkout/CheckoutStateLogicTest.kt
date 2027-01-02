@@ -73,7 +73,9 @@ class CheckoutStateLogicTest {
             CheckoutSubmissionState.Idle to true,
             CheckoutSubmissionState.PaymentUnavailable() to true,
             CheckoutSubmissionState.Deferred() to true,
+            CheckoutSubmissionState.Failed("err") to true,
             CheckoutSubmissionState.Submitting to false,
+            CheckoutSubmissionState.ConfirmationRequired() to false,
             CheckoutSubmissionState.VerifyingResult(isChecking = false) to false,
             CheckoutSubmissionState.VerifyingResult(isChecking = true) to false,
             CheckoutSubmissionState.Confirmed(orderNumber = "1042") to false
@@ -143,6 +145,8 @@ class CheckoutStateLogicTest {
             basePickupState().copy(paymentStatus = CheckoutPaymentStatus.Unavailable()) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.PaymentUnavailable()) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.Deferred()) to false,
+            basePickupState().copy(submissionState = CheckoutSubmissionState.ConfirmationRequired()) to false,
+            basePickupState().copy(submissionState = CheckoutSubmissionState.Failed("retry")) to true,
             basePickupState().copy(priceReview = CheckoutPriceReviewState.Required()) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.Submitting) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.VerifyingResult()) to false,
@@ -200,6 +204,31 @@ class CheckoutStateLogicTest {
                 action = CheckoutDockAction.VERIFY_RESULT,
                 enabled = false,
                 showProgress = true,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                submissionState = CheckoutSubmissionState.ConfirmationRequired()
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.VERIFY_RESULT,
+                enabled = true,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                submissionState = CheckoutSubmissionState.Failed("Error")
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.SUBMIT,
+                enabled = true,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                priceReview = CheckoutPriceReviewState.Required(),
+                submissionState = CheckoutSubmissionState.Failed("Stock changed")
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.RETURN_TO_CART,
+                enabled = true,
+                showProgress = false,
                 totalText = "3,98\u00A0USD"
             ),
             basePickupState().copy(

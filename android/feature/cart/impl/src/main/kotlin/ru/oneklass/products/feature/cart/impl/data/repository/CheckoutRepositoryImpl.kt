@@ -16,6 +16,7 @@ import ru.oneklass.products.feature.cart.api.domain.model.CartErrorReason
 import ru.oneklass.products.feature.cart.api.domain.model.CartOperationException
 import ru.oneklass.products.feature.cart.api.domain.model.CartScopeKey
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutAddressInput
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutCompletionOutcome
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutOrderRecoveryResult
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutPaymentReadiness
@@ -27,27 +28,36 @@ import ru.oneklass.products.feature.cart.impl.data.dto.SaleorCheckoutShopDto
 import ru.oneklass.products.feature.cart.impl.data.mapper.SaleorCheckoutFlowMapper
 import ru.oneklass.products.feature.cart.impl.data.mapper.SaleorCheckoutMapper
 
-private const val REDACTED_TOKEN: String = "[REDACTED]"
-
 /**
- * Реализация доступной части оформления заказа Saleor (C3).
+ * Реализация оформления и завершения заказа Saleor.
  *
  * Изолирует приватный `checkoutId` через [CheckoutIdStore], автоматически сбрасывает кэш при смене
- * пользователя, поколения сессии или очистке хранилища, не вызывает `checkoutComplete` и платёжные
- * мутации, а при потере ответа (`UC-02`) сверяет `Order.checkoutId` через `me.orders`.
+ * пользователя, поколения сессии или очистке хранилища, блокирует `checkoutComplete` при недоступной
+ * оплате, защищает от дублей per-scope мьютексом и очищает корзину только после подтверждения `Order.id`.
  */
 class CheckoutRepositoryImpl(
     private val session: SessionReader,
     private val client: SaleorGraphQlClient,
     private val checkoutIdStore: CheckoutIdStore,
     private val channelResolver: CartChannelResolver = DefaultCartChannelResolver(),
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val onOrderConfirmed: suspend (CartScopeKey) -> Unit = {}
 ) : CheckoutRepository {
 
     private val stateMutex = Mutex()
     private val lastFlowByScope = LinkedHashMap<CartScopeKey, CheckoutFlowState>()
     private var activeUserId: UserId? = null
     private var activeGeneration: SessionGeneration? = null
+
+    private val completionCoordinator = CheckoutCompletionCoordinator(
+        client = client,
+        checkoutIdStore = checkoutIdStore,
+        loadFlow = ::loadCheckoutFlow,
+        readLastFlow = { scope -> stateMutex.withLock { lastFlowByScope[scope] } },
+        clearCachedFlow = { scope -> stateMutex.withLock { lastFlowByScope.remove(scope) } },
+        ensureSessionCurrent = ::ensureSessionCurrent,
+        onOrderConfirmed = onOrderConfirmed
+    )
 
     override suspend fun loadCheckoutFlow(): Result<CheckoutFlowState> = runWithActiveCheckout { origin, scope, id ->
         executeFlowRequest(
@@ -96,24 +106,34 @@ class CheckoutRepositoryImpl(
             )
         }
 
+    override suspend fun completeCheckout(): Result<CheckoutCompletionOutcome> {
+        currentCoroutineContext().ensureActive()
+        val resolved = resolveCustomerScope()
+        if (resolved == null) {
+            clearSessionState()
+            return Result.failure(SecurityException("Customer session with active store required"))
+        }
+        val (origin, scope) = resolved
+        return completionCoordinator.completeCheckout(
+            origin = origin,
+            scope = scope,
+            readLocalCheckoutId = { syncSessionAndReadLocalId(origin, scope) }
+        )
+    }
+
     override suspend fun verifySubmittedOrder(): Result<CheckoutOrderRecoveryResult> {
         currentCoroutineContext().ensureActive()
         val resolved = resolveCustomerScope()
         if (resolved == null) {
-            stateMutex.withLock {
-                lastFlowByScope.clear()
-                activeUserId = null
-                activeGeneration = null
-            }
+            clearSessionState()
             return Result.failure(SecurityException("Customer session with active store required"))
         }
         val (origin, scope) = resolved
-        val checkoutId = syncSessionAndReadLocalId(origin, scope)
-        return if (checkoutId == null) {
-            Result.success(CheckoutOrderRecoveryResult.NotFound)
-        } else {
-            verifyByOrdersThenCheckout(origin, scope, checkoutId)
-        }
+        return completionCoordinator.verifySubmittedOrder(
+            origin = origin,
+            scope = scope,
+            readLocalCheckoutId = { syncSessionAndReadLocalId(origin, scope) }
+        )
     }
 
     private suspend fun <R> executeFlowRequest(
@@ -126,7 +146,9 @@ class CheckoutRepositoryImpl(
     ): Result<CheckoutFlowState> = when (response) {
         is SaleorResult.Failure -> {
             ensureSessionCurrent(origin)
-            Result.failure(sanitizeException(SaleorCheckoutMapper.mapNetworkError(response.error), checkoutId))
+            Result.failure(
+                CheckoutIdMatcher.sanitizeException(SaleorCheckoutMapper.mapNetworkError(response.error), checkoutId)
+            )
         }
         is SaleorResult.Success -> mapAndStoreFlow(
             origin = origin,
@@ -137,76 +159,13 @@ class CheckoutRepositoryImpl(
         )
     }
 
-    private suspend fun verifyByOrdersThenCheckout(
-        origin: AccessScope,
-        scope: CartScopeKey,
-        checkoutId: String
-    ): Result<CheckoutOrderRecoveryResult> {
-        val initialLookup = findOrderByCheckoutId(origin, scope, checkoutId)
-        val initialConfirmed = initialLookup.getOrNull()
-        return when {
-            initialLookup.isFailure -> Result.failure(initialLookup.exceptionOrNull()!!)
-            initialConfirmed != null -> Result.success(initialConfirmed)
-            else -> loadCheckoutFlow().fold(
-                onSuccess = { Result.success(CheckoutOrderRecoveryResult.DraftStillActive(it)) },
-                onFailure = { error ->
-                    val notFound = (error as? CartOperationException)?.reason == CartErrorReason.CHECKOUT_NOT_FOUND
-                    if (!notFound) {
-                        Result.failure(error)
-                    } else {
-                        // Черновик мог завершиться между me.orders и checkout(id) — перечитываем me.orders.
-                        findOrderByCheckoutId(origin, scope, checkoutId).map { confirmed ->
-                            confirmed ?: CheckoutOrderRecoveryResult.NotFound
-                        }
-                    }
-                }
-            )
-        }
-    }
-
-    private suspend fun findOrderByCheckoutId(
-        origin: AccessScope,
-        scope: CartScopeKey,
-        checkoutId: String
-    ): Result<CheckoutOrderRecoveryResult.OrderConfirmed?> {
-        val ordersResponse = client.execute(SaleorCheckoutFlowQuery.verifyCheckoutOrder())
-        ensureSessionCurrent(origin)
-        return when (ordersResponse) {
-            is SaleorResult.Failure -> Result.failure(
-                sanitizeException(SaleorCheckoutMapper.mapNetworkError(ordersResponse.error), checkoutId)
-            )
-            is SaleorResult.Success -> {
-                val matched = ordersResponse.data.me?.orders?.edges
-                    .orEmpty()
-                    .mapNotNull { it?.node }
-                    .firstOrNull { node ->
-                        val orderCheckoutId = node.checkoutId?.trim()
-                        orderCheckoutId != null && orderCheckoutId == checkoutId
-                    }
-                val matchedId = matched?.id?.trim()?.takeIf { it.isNotEmpty() }
-                if (matchedId != null) {
-                    checkoutIdStore.remove(scope)
-                    stateMutex.withLock { lastFlowByScope.remove(scope) }
-                    val orderNumber = matched.number?.trim()?.ifEmpty { matchedId } ?: matchedId
-                    Result.success(CheckoutOrderRecoveryResult.OrderConfirmed(matchedId, orderNumber))
-                } else {
-                    Result.success(null)
-                }
-            }
-        }
-    }
-
     private suspend fun runWithActiveCheckout(
         block: suspend (AccessScope, CartScopeKey, String) -> Result<CheckoutFlowState>
     ): Result<CheckoutFlowState> {
         currentCoroutineContext().ensureActive()
         val resolved = resolveCustomerScope()
         if (resolved == null) {
-            stateMutex.withLock {
-                lastFlowByScope.clear()
-                activeUserId = null
-                activeGeneration = null
-            }
+            clearSessionState()
             return Result.failure(SecurityException("Customer session with active store required"))
         }
         val (origin, scope) = resolved
@@ -239,13 +198,18 @@ class CheckoutRepositoryImpl(
             }
             is SaleorResult.Failure -> {
                 ensureSessionCurrent(origin)
-                Result.failure(sanitizeException(SaleorCheckoutMapper.mapNetworkError(res.error), checkoutId = null))
+                Result.failure(
+                    CheckoutIdMatcher.sanitizeException(
+                        SaleorCheckoutMapper.mapNetworkError(res.error),
+                        checkoutId = null
+                    )
+                )
             }
         }
     }
 
     private suspend fun syncSessionAndReadLocalId(origin: AccessScope, scope: CartScopeKey): String? {
-        val previousUserToClear: UserId? = stateMutex.withLock {
+        val resetInfo = stateMutex.withLock {
             val previousUser = activeUserId
             val userChanged = previousUser != null && previousUser != origin.userId
             val generationChanged = activeGeneration != null && activeGeneration != origin.generation
@@ -254,13 +218,18 @@ class CheckoutRepositoryImpl(
             }
             activeUserId = origin.userId
             activeGeneration = origin.generation
-            previousUser.takeIf { userChanged }
+            Pair(previousUser.takeIf { userChanged }, userChanged || generationChanged)
+        }
+        val (previousUserToClear, sessionReset) = resetInfo
+        if (sessionReset) {
+            completionCoordinator.clearAll()
         }
         previousUserToClear?.let { checkoutIdStore.clearUser(it) }
 
         val local = checkoutIdStore.read(scope)
         if (local == null) {
             stateMutex.withLock { lastFlowByScope.remove(scope) }
+            completionCoordinator.clearScope(scope)
         }
         return local
     }
@@ -291,13 +260,14 @@ class CheckoutRepositoryImpl(
                 )
                 ensureSessionCurrent(origin)
                 checkoutIdStore.write(scope, checkoutId)
+                completionCoordinator.onCheckoutUpdated(scope, checkoutId)
                 stateMutex.withLock {
                     ensureSessionCurrent(origin)
                     lastFlowByScope[scope] = mapped
                 }
                 Result.success(mapped)
             } catch (error: CartOperationException) {
-                Result.failure(sanitizeException(error, requestCheckoutId))
+                Result.failure(CheckoutIdMatcher.sanitizeException(error, requestCheckoutId))
             }
         }
     }
@@ -312,6 +282,15 @@ class CheckoutRepositoryImpl(
         }
     }
 
+    private suspend fun clearSessionState() {
+        stateMutex.withLock {
+            lastFlowByScope.clear()
+            activeUserId = null
+            activeGeneration = null
+        }
+        completionCoordinator.clearAll()
+    }
+
     private suspend fun ensureSessionCurrent(origin: AccessScope) {
         if (!session.isCurrent(origin)) {
             stateMutex.withLock {
@@ -321,22 +300,8 @@ class CheckoutRepositoryImpl(
                     activeGeneration = null
                 }
             }
+            completionCoordinator.clearUser(origin.userId)
             throw CancellationException("Customer session changed")
         }
-    }
-}
-
-private fun sanitizeException(error: CartOperationException, checkoutId: String?): CartOperationException {
-    val rawMessage = error.message.orEmpty()
-    return if (checkoutId.isNullOrBlank() || !rawMessage.contains(checkoutId)) {
-        error
-    } else {
-        CartOperationException(
-            reason = error.reason,
-            message = rawMessage.replace(checkoutId, REDACTED_TOKEN),
-            errorCode = error.errorCode,
-            availableQuantity = error.availableQuantity,
-            cause = error.cause
-        )
     }
 }

@@ -18,14 +18,14 @@ import ru.oneklass.products.feature.cart.api.domain.model.CheckoutConfirmationRe
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutConfirmationResult
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutOrderRecoveryResult
-import ru.oneklass.products.feature.cart.api.domain.model.CheckoutPaymentReadiness
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutConfirmationHandler
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutRepository
 import ru.oneklass.products.feature.cart.api.domain.usecase.PrepareCheckoutConfirmationUseCase
-import ru.oneklass.products.feature.cart.impl.domain.usecase.DeferredCheckoutConfirmationHandler
+import ru.oneklass.products.feature.cart.impl.domain.usecase.CompleteCheckoutUseCaseImpl
 import ru.oneklass.products.feature.cart.impl.domain.usecase.PrepareCheckoutConfirmationUseCaseImpl
+import ru.oneklass.products.feature.cart.impl.domain.usecase.SaleorCheckoutConfirmationHandler
 
-/** Одноразовые навигационные эффекты экрана оформления заказа (C3). */
+/** Одноразовые навигационные эффекты экрана оформления заказа. */
 sealed interface CheckoutEffect : UiEffect {
     data object ReturnToCart : CheckoutEffect
 
@@ -33,13 +33,13 @@ sealed interface CheckoutEffect : UiEffect {
 }
 
 /**
- * MVI ViewModel экрана оформления заказа Saleor (C3).
+ * MVI ViewModel экрана оформления и завершения заказа Saleor.
  *
- * Загружает реальные точки самовывоза, тарифы доставки и статус платёжных шлюзов, сохраняет
- * пользовательский выбор вкладки способа получения, выполняет debounced-обновление адреса и
- * комментария, показывает изменения цены/наличия до подтверждения, делегирует подготовку
- * подтверждения в [PrepareCheckoutConfirmationUseCase] + [CheckoutConfirmationHandler] без
- * автоматического создания заказа в волне 2 и поддерживает `UC-02` сверку `VerifyOrderResult`.
+ * Загружает реальные точки самовывоза, тарифы доставки и статус оплаты (шлюзы либо подтверждённый
+ * сервером режим без онлайн-оплаты), сохраняет пользовательский выбор вкладки способа получения,
+ * выполняет debounced-обновление адреса и комментария, показывает изменения цены/наличия до
+ * подтверждения, делегирует подготовку и финализацию в [PrepareCheckoutConfirmationUseCase] +
+ * [CheckoutConfirmationHandler] и поддерживает `UC-02` сверку `VerifyOrderResult`.
  */
 class CheckoutViewModel(
     private val session: SessionReader,
@@ -50,7 +50,8 @@ class CheckoutViewModel(
     private val defaultCountryCode: String = DEFAULT_COUNTRY_CODE,
     private val prepareCheckoutConfirmation: PrepareCheckoutConfirmationUseCase =
         PrepareCheckoutConfirmationUseCaseImpl(session),
-    private val confirmationHandler: CheckoutConfirmationHandler = DeferredCheckoutConfirmationHandler(),
+    private val confirmationHandler: CheckoutConfirmationHandler =
+        SaleorCheckoutConfirmationHandler(CompleteCheckoutUseCaseImpl(session, checkoutRepository)),
     private val addressDebounceMs: Long = DEFAULT_ADDRESS_DEBOUNCE_MS,
     private val commentDebounceMs: Long = DEFAULT_COMMENT_DEBOUNCE_MS
 ) : MviViewModel<CheckoutUiState, CheckoutIntent, CheckoutEffect>(
@@ -98,9 +99,15 @@ class CheckoutViewModel(
         when (intent) {
             is CheckoutIntent.SelectFulfillment -> selectFulfillment(intent.fulfillment)
             is CheckoutIntent.UpdateRecipientName -> reduce { current ->
+                val clearedSubmission = if (current.submissionState is CheckoutSubmissionState.Failed) {
+                    CheckoutSubmissionState.Idle
+                } else {
+                    current.submissionState
+                }
                 val updated = current.copy(
                     recipientName = intent.value,
-                    recipientNameError = if (intent.value.isBlank()) RecipientFieldError.NAME_REQUIRED else null
+                    recipientNameError = if (intent.value.isBlank()) RecipientFieldError.NAME_REQUIRED else null,
+                    submissionState = clearedSubmission
                 )
                 updated.copy(canSubmit = computeCanSubmit(updated))
             }
@@ -167,14 +174,14 @@ class CheckoutViewModel(
         }
     }
 
-    private fun loadFlow(origin: AccessScope) {
+    private fun loadFlow(origin: AccessScope, preservedFailure: CheckoutSubmissionState.Failed? = null) {
         flowJob?.cancel()
         reduce { it.copy(pickupSheet = it.pickupSheet.copy(isLoading = true, errorMessage = null)) }
         flowJob = viewModelScope.launch {
             val result = checkoutRepository.loadCheckoutFlow()
             if (session.isCurrent(origin)) {
                 result.fold(
-                    onSuccess = ::applyFlowState,
+                    onSuccess = { flow -> applyFlowState(flow, preservedFailure) },
                     onFailure = { error ->
                         reduce {
                             it.copy(
@@ -358,6 +365,7 @@ class CheckoutViewModel(
         val current = state.value
         val alreadyBusy = isSubmitting ||
             current.submissionState is CheckoutSubmissionState.Submitting ||
+            current.submissionState is CheckoutSubmissionState.ConfirmationRequired ||
             current.submissionState is CheckoutSubmissionState.VerifyingResult ||
             current.submissionState is CheckoutSubmissionState.Confirmed
         if (alreadyBusy) return
@@ -390,7 +398,7 @@ class CheckoutViewModel(
                         if (!session.isCurrent(origin)) return@launch
                         reduce { it.copy(submissionState = CheckoutSubmissionState.Submitting, canSubmit = false) }
                         val result = confirmationHandler.confirm(origin, preparation.confirmation)
-                        if (session.isCurrent(origin)) applyConfirmationResult(result)
+                        if (session.isCurrent(origin)) applyConfirmationResult(origin, result)
                     }
                 }
             } finally {
@@ -439,7 +447,7 @@ class CheckoutViewModel(
         }
     }
 
-    private fun applyConfirmationResult(result: CheckoutConfirmationResult) {
+    private fun applyConfirmationResult(origin: AccessScope, result: CheckoutConfirmationResult) {
         when (result) {
             is CheckoutConfirmationResult.BlockedPaymentUnavailable -> reduce {
                 it.copy(
@@ -452,6 +460,17 @@ class CheckoutViewModel(
                     submissionState = CheckoutSubmissionState.Deferred(reason = result.reason),
                     canSubmit = false
                 )
+            }
+            is CheckoutConfirmationResult.ConfirmationRequired -> {
+                confirmedOrderId = null
+                reduce {
+                    it.copy(
+                        submissionState = CheckoutSubmissionState.ConfirmationRequired(
+                            orderNumber = result.orderNumber
+                        ),
+                        canSubmit = false
+                    )
+                }
             }
             is CheckoutConfirmationResult.Confirmed -> {
                 confirmedOrderId = result.orderId
@@ -471,19 +490,18 @@ class CheckoutViewModel(
                     canSubmit = false
                 )
             }
-            is CheckoutConfirmationResult.Failed -> reduce { current ->
-                val updated = if (current.fulfillment == FulfillmentType.DELIVERY) {
-                    current.copy(
-                        submissionState = CheckoutSubmissionState.Idle,
-                        delivery = current.delivery.copy(localError = result.message)
-                    )
-                } else {
-                    current.copy(
-                        submissionState = CheckoutSubmissionState.Idle,
-                        pickupSheet = current.pickupSheet.copy(errorMessage = result.message)
-                    )
+            is CheckoutConfirmationResult.Failed -> {
+                val failedState = CheckoutSubmissionState.Failed(
+                    message = result.message,
+                    reason = result.reason
+                )
+                reduce { current ->
+                    val updated = current.copy(submissionState = failedState)
+                    updated.copy(canSubmit = computeCanSubmit(updated))
                 }
-                updated.copy(canSubmit = computeCanSubmit(updated))
+                if (result.requiresRefresh) {
+                    loadFlow(origin = origin, preservedFailure = failedState)
+                }
             }
         }
     }
@@ -532,7 +550,7 @@ class CheckoutViewModel(
         }
     }
 
-    private fun applyFlowState(flow: CheckoutFlowState) {
+    private fun applyFlowState(flow: CheckoutFlowState, preservedFailure: CheckoutSubmissionState.Failed? = null) {
         latestFlowState = flow
         if (flow.defaultCountryCode != null) {
             serverDefaultCountryCode = flow.defaultCountryCode
@@ -544,14 +562,11 @@ class CheckoutViewModel(
             CheckoutDeliveryRate(id = rate.id, name = rate.name, price = rate.price)
         }
         val uiLines = flow.snapshot.lines.map(::mapCheckoutLineItem)
-        val paymentStatus = when (val readiness = flow.paymentReadiness) {
-            CheckoutPaymentReadiness.Unavailable -> CheckoutPaymentStatus.Unavailable()
-            is CheckoutPaymentReadiness.Available -> CheckoutPaymentStatus.Available(readiness.gateways.first().name)
-        }
-        val submissionState = if (paymentStatus is CheckoutPaymentStatus.Unavailable) {
-            CheckoutSubmissionState.PaymentUnavailable()
-        } else {
-            CheckoutSubmissionState.Idle
+        val paymentStatus = mapPaymentStatus(flow.paymentReadiness)
+        val submissionState = when {
+            paymentStatus is CheckoutPaymentStatus.Unavailable -> CheckoutSubmissionState.PaymentUnavailable()
+            preservedFailure != null -> preservedFailure
+            else -> CheckoutSubmissionState.Idle
         }
         val selectedPickupId = flow.selectedDeliveryMethodId?.takeIf { id -> uiPoints.any { it.id == id } }
         val selectedRateId = flow.selectedDeliveryMethodId?.takeIf { id -> uiRates.any { it.id == id } }
@@ -607,7 +622,10 @@ class CheckoutViewModel(
 
     private fun computeCanSubmit(state: CheckoutUiState): Boolean =
         state.paymentStatus is CheckoutPaymentStatus.Available &&
-            state.submissionState is CheckoutSubmissionState.Idle &&
+            (
+                state.submissionState is CheckoutSubmissionState.Idle ||
+                    state.submissionState is CheckoutSubmissionState.Failed
+                ) &&
             !hasCartReviewIssues(state) &&
             state.lines.isNotEmpty() &&
             isFulfillmentReady(state)
