@@ -405,6 +405,42 @@ class CheckoutStateLogicTest {
         )
     }
 
+    @Test
+    fun `when building confirmed submission state then pickup and delivery facts and dock total resolve cleanly`() {
+        val pickupConfirmed = buildConfirmedSubmissionState(
+            state = basePickupState(),
+            flow = null,
+            orderId = "T3JkZXI6MTA0Mg==",
+            orderNumber = " 1042 "
+        )
+        assertEquals("T3JkZXI6MTA0Mg==", pickupConfirmed.orderId)
+        assertEquals("1042", pickupConfirmed.orderNumber)
+        assertEquals(FulfillmentType.PICKUP, pickupConfirmed.fulfillment)
+        assertEquals(Money.ofMinor(398L, usd), pickupConfirmed.total)
+        assertEquals("Точка на Большой Красной · ул. Большая Красная, д. 12", pickupConfirmed.placeLabel)
+        assertEquals(2, pickupConfirmed.itemCount)
+
+        val deliveryConfirmed = buildConfirmedSubmissionState(
+            state = baseDeliveryState(),
+            flow = null,
+            orderId = "T3JkZXI6MTA0Mw==",
+            orderNumber = "1043"
+        )
+        assertEquals("T3JkZXI6MTA0Mw==", deliveryConfirmed.orderId)
+        assertEquals(FulfillmentType.DELIVERY, deliveryConfirmed.fulfillment)
+        assertEquals("ул. Баумана, д. 10, кв. 4", deliveryConfirmed.placeLabel)
+
+        val dockFromConfirmedTotal = resolveCheckoutDockState(
+            basePickupState().copy(
+                summary = CheckoutSummary(total = null),
+                submissionState = pickupConfirmed
+            )
+        )
+        assertEquals(CheckoutDockAction.OPEN_ORDER, dockFromConfirmedTotal.action)
+        assertTrue(dockFromConfirmedTotal.enabled)
+        assertEquals("3,98\u00A0USD", dockFromConfirmedTotal.totalText)
+    }
+
     private fun validDeliveryForm() = DeliveryAddressFormState(
         address = "ул. Баумана, д. 10, кв. 4",
         ratesState = CheckoutDeliveryRatesState.Loaded(listOf(sampleRate)),

@@ -63,6 +63,7 @@ internal class CustomerOrderHistoryViewModel(
     private var expired: Boolean = false
     private var nextCursor: String? = null
     private var hasNextPage: Boolean = false
+    internal val resumeRefreshGate: ResumeRefreshGate = ResumeRefreshGate()
 
     val canLoadMore: Boolean
         get() = !expired &&

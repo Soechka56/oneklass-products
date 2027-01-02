@@ -6,8 +6,10 @@ import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserId
 import ru.oneklass.products.core.network.exception.SaleorNetworkError
 import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAccessDeniedException
 import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryInfo
+import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryPartnerClaim
 import ru.oneklass.products.feature.orders.api.domain.model.OrderFulfillmentInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryPage
@@ -297,7 +299,27 @@ internal object SaleorOrderMapper {
             ?: dto.deliveryMethod?.takeIf { it.typeName.equals("ShippingMethod", ignoreCase = true) }
                 ?.name?.trim()?.takeIf { it.isNotEmpty() }
         val addressSummary = formatAddressSummary(dto.shippingAddress)
-        val tracking = fulfillments.mapNotNull { it.trackingNumber }.distinct()
+        val tracking = fulfillments.mapNotNull { it.trackingNumber?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+        val partnerClaim = if (fulfillmentType == FulfillmentType.DELIVERY) {
+            val confirmedStatuses = fulfillments
+                .mapNotNull { it.status.trim().takeIf(String::isNotEmpty) }
+                .distinct()
+            val claimId = fulfillments.firstOrNull { it.fulfillmentId.isNotBlank() }?.fulfillmentId
+            val hasConfirmedData = fulfillments.isNotEmpty() || tracking.isNotEmpty()
+            OrderDeliveryPartnerClaim(
+                claimId = claimId,
+                partnerName = shippingMethod,
+                trackingNumbers = tracking,
+                confirmedFulfillmentStatuses = confirmedStatuses,
+                statusSource = if (hasConfirmedData) {
+                    DeliveryStatusSource.SALEOR_FULFILLMENT
+                } else {
+                    DeliveryStatusSource.NONE
+                }
+            )
+        } else {
+            null
+        }
         return OrderDeliveryInfo(
             fulfillmentType = fulfillmentType,
             storeId = storeId,
@@ -305,7 +327,8 @@ internal object SaleorOrderMapper {
             shippingMethodName = shippingMethod,
             shippingAddressSummary = addressSummary,
             shippingPrice = shippingPrice,
-            trackingNumbers = tracking
+            trackingNumbers = tracking,
+            partnerClaim = partnerClaim
         )
     }
 

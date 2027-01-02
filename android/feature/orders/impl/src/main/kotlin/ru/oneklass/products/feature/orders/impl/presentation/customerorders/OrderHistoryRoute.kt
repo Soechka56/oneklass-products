@@ -1,11 +1,13 @@
 package ru.oneklass.products.feature.orders.impl.presentation.customerorders
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -43,6 +45,18 @@ internal fun OrderHistoryRouteContent(
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnOpenOrder by rememberUpdatedState(onOpenOrder)
     val currentOnNavigateToCatalog by rememberUpdatedState(onNavigateToCatalog)
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (viewModel.resumeRefreshGate.onLifecycleEvent(event)) {
+                viewModel.onIntent(OrderHistoryIntent.Refresh)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(lifecycleOwner, viewModel.effects) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {

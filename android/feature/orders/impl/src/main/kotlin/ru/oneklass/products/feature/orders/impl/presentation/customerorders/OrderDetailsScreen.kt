@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.orders.impl.presentation.customerorders
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -17,16 +19,19 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import ru.oneklass.products.core.designsystem.R as DsR
+import ru.oneklass.products.core.designsystem.components.Action
 import ru.oneklass.products.core.designsystem.components.GroupTitle
 import ru.oneklass.products.core.designsystem.components.Hint
 import ru.oneklass.products.core.designsystem.components.Panel
@@ -60,6 +65,7 @@ internal fun OrderDetailsScreen(
                 OrderDetailsToolbar(
                     display = display,
                     showBackButton = state.showBackButton,
+                    isBusy = state.isRefreshing || state.actionInProgress,
                     onBack = { onIntent(OrderDetailsIntent.Back) },
                     onRefresh = { onIntent(OrderDetailsIntent.Refresh) }
                 )
@@ -81,6 +87,21 @@ internal fun OrderDetailsScreen(
                 }
                 is OrderDetailsDisplayState.Content -> {
                     val content = display.content
+                    if (content.isRefreshing) {
+                        item(key = "details_refreshing", contentType = "refresh_indicator") {
+                            DetailsRefreshingBanner()
+                        }
+                    }
+                    if (content.refreshBannerError == OrderLoadError.NETWORK) {
+                        item(key = "details_refresh_network", contentType = "refresh_error") {
+                            DetailsNetworkBanner(onRetry = { onIntent(OrderDetailsIntent.Refresh) })
+                        }
+                    }
+                    content.actionMessage?.let { message ->
+                        item(key = "details_action_message", contentType = "action_message") {
+                            OrderActionMessageBanner(message = message)
+                        }
+                    }
                     item(key = "details_cover", contentType = "cover") {
                         OrderCoverPanel(
                             content = content,
@@ -111,6 +132,14 @@ internal fun OrderDetailsScreen(
                     item(key = "details_meta", contentType = "metadata") {
                         OrderMetadataPanel(content = content)
                     }
+                    content.deliveryPartner?.let { partner ->
+                        item(key = "details_delivery_partner", contentType = "delivery_partner") {
+                            OrderDeliveryPartnerPanel(
+                                partner = partner,
+                                partnerIsDemo = content.partnerIsDemo
+                            )
+                        }
+                    }
                     item(key = "details_contents", contentType = "contents") {
                         OrderContentsPanel(content = content)
                     }
@@ -129,6 +158,7 @@ internal fun OrderDetailsScreen(
 private fun OrderDetailsToolbar(
     display: OrderDetailsDisplayState,
     showBackButton: Boolean,
+    isBusy: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit
 ) {
@@ -166,6 +196,7 @@ private fun OrderDetailsToolbar(
         if (allowRefresh) {
             IconButton(
                 onClick = onRefresh,
+                enabled = !isBusy,
                 modifier = Modifier.size(touchTarget)
             ) {
                 Icon(
@@ -175,6 +206,83 @@ private fun OrderDetailsToolbar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DetailsRefreshingBanner() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(DsR.dimen.ds_item_gap))
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(dimensionResource(DsR.dimen.ds_progress_small)),
+            color = palette.primary,
+            strokeWidth = dimensionResource(DsR.dimen.ds_progress_stroke)
+        )
+        Hint(text = stringResource(R.string.customerorders_details_refreshing))
+    }
+}
+
+@Composable
+private fun DetailsNetworkBanner(onRetry: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = palette.dangerBg,
+        border = BorderStroke(dimensionResource(DsR.dimen.ds_line), palette.danger)
+    ) {
+        Column(
+            modifier = Modifier.padding(dimensionResource(DsR.dimen.ds_panel_padding)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(DsR.dimen.ds_item_gap))
+        ) {
+            Text(
+                text = stringResource(R.string.customerorders_details_refresh_network_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = palette.danger
+            )
+            Text(
+                text = stringResource(R.string.customerorders_details_refresh_network_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.ink
+            )
+            Action(
+                title = stringResource(R.string.customerorders_retry),
+                onClick = onRetry
+            )
+        }
+    }
+}
+
+@Composable
+private fun OrderActionMessageBanner(message: OrderActionMessage) {
+    val isError = message == OrderActionMessage.NETWORK_ERROR ||
+        message == OrderActionMessage.ACTION_UNAVAILABLE ||
+        message == OrderActionMessage.SHORTAGE_EMPTY_COMPOSITION
+    val bg = if (isError) palette.dangerBg else palette.addBg
+    val border = if (isError) palette.danger else palette.addBorder
+    val ink = if (isError) palette.danger else palette.addInk
+    val textRes = when (message) {
+        OrderActionMessage.SHORTAGE_ACCEPT_UNSUPPORTED -> R.string.customerorders_action_shortage_accept_unsupported
+        OrderActionMessage.ORDER_CANCEL_UNSUPPORTED -> R.string.customerorders_action_order_cancel_unsupported
+        OrderActionMessage.SHORTAGE_EMPTY_COMPOSITION -> R.string.customerorders_action_shortage_empty_composition
+        OrderActionMessage.PICKUP_CODE_UNSUPPORTED -> R.string.customerorders_action_pickup_code_unsupported
+        OrderActionMessage.NETWORK_ERROR -> R.string.customerorders_action_network_error
+        OrderActionMessage.ACTION_UNAVAILABLE -> R.string.customerorders_action_unavailable
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = bg,
+        border = BorderStroke(dimensionResource(DsR.dimen.ds_line), border)
+    ) {
+        Text(
+            text = stringResource(textRes),
+            modifier = Modifier.padding(dimensionResource(DsR.dimen.ds_panel_padding)),
+            style = MaterialTheme.typography.bodySmall,
+            color = ink
+        )
     }
 }
 

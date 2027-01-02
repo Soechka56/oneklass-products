@@ -1,5 +1,6 @@
 package ru.oneklass.products.feature.cart.impl.presentation.checkout
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -23,15 +29,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import ru.oneklass.products.core.designsystem.R as DsR
 import ru.oneklass.products.core.designsystem.components.Action
 import ru.oneklass.products.core.designsystem.components.GroupTitle
 import ru.oneklass.products.core.designsystem.components.Hint
+import ru.oneklass.products.core.designsystem.components.PairRow
 import ru.oneklass.products.core.designsystem.components.Panel
+import ru.oneklass.products.core.designsystem.format.MoneyFormatter
 import ru.oneklass.products.core.designsystem.layout.WindowLayout
 import ru.oneklass.products.core.designsystem.layout.windowLayoutFor
 import ru.oneklass.products.core.designsystem.theme.palette
@@ -279,8 +289,8 @@ private fun SubmissionStatusSection(state: CheckoutSubmissionState, onIntent: (C
             actionEnabled = true,
             onAction = { onIntent(CheckoutIntent.ReturnToCart) }
         )
-        is CheckoutSubmissionState.Confirmed -> ConfirmedOrderBanner(
-            orderNumber = state.orderNumber,
+        is CheckoutSubmissionState.Confirmed -> ConfirmedOrderSummaryCard(
+            confirmed = state,
             onIntent = onIntent
         )
     }
@@ -309,22 +319,104 @@ private fun ConfirmationRequiredBanner(
 }
 
 @Composable
-private fun ConfirmedOrderBanner(orderNumber: String?, onIntent: (CheckoutIntent) -> Unit) {
-    val confirmedBody = buildString {
-        if (!orderNumber.isNullOrBlank()) {
-            append(stringResource(R.string.checkout_status_confirmed_number, orderNumber))
-            append('\n')
+private fun ConfirmedOrderSummaryCard(
+    confirmed: CheckoutSubmissionState.Confirmed,
+    onIntent: (CheckoutIntent) -> Unit
+) {
+    val gap = dimensionResource(DsR.dimen.ds_item_gap)
+    val lineWidth = dimensionResource(DsR.dimen.ds_line)
+    val hasFacts = confirmed.fulfillment != null ||
+        !confirmed.placeLabel.isNullOrBlank() ||
+        confirmed.itemCount != null ||
+        confirmed.total != null
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = palette.surfaceSoft,
+        contentColor = palette.ink,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(lineWidth, palette.lineStrong)
+    ) {
+        Column(
+            modifier = Modifier.padding(dimensionResource(DsR.dimen.ds_panel_padding)),
+            verticalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(dimensionResource(DsR.dimen.ds_nav_icon)),
+                    tint = palette.ink
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(DsR.dimen.ds_thin))) {
+                    Text(
+                        text = stringResource(R.string.checkout_status_confirmed_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.ink
+                    )
+                    val number = confirmed.orderNumber?.trim()?.takeIf { it.isNotEmpty() }
+                    if (number != null) {
+                        Text(
+                            text = stringResource(R.string.checkout_status_confirmed_number, number),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.ink
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.checkout_status_confirmed_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted
+            )
+            if (hasFacts) {
+                HorizontalDivider(thickness = lineWidth, color = palette.line)
+                confirmed.fulfillment?.let { fulfillment ->
+                    val fulfillmentLabel = stringResource(
+                        if (fulfillment == FulfillmentType.PICKUP) {
+                            R.string.checkout_fulfillment_pickup
+                        } else {
+                            R.string.checkout_fulfillment_delivery
+                        }
+                    )
+                    PairRow(
+                        label = stringResource(R.string.checkout_confirmed_fulfillment_label),
+                        value = fulfillmentLabel
+                    )
+                }
+                confirmed.placeLabel?.trim()?.takeIf { it.isNotEmpty() }?.let { place ->
+                    val placeTitleRes = if (confirmed.fulfillment == FulfillmentType.DELIVERY) {
+                        R.string.checkout_confirmed_delivery_address_label
+                    } else {
+                        R.string.checkout_confirmed_pickup_point_label
+                    }
+                    PairRow(
+                        label = stringResource(placeTitleRes),
+                        value = place
+                    )
+                }
+                confirmed.itemCount?.takeIf { it > 0 }?.let { count ->
+                    PairRow(
+                        label = stringResource(R.string.checkout_confirmed_items_label),
+                        value = pluralStringResource(R.plurals.checkout_items_count, count, count)
+                    )
+                }
+                confirmed.total?.let { total ->
+                    PairRow(
+                        label = stringResource(R.string.checkout_confirmed_total_label),
+                        value = MoneyFormatter.formatPlain(total)
+                    )
+                }
+            }
+            Action(
+                title = stringResource(R.string.checkout_dock_open_order),
+                onClick = { onIntent(CheckoutIntent.OpenConfirmedOrder) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        append(stringResource(R.string.checkout_status_confirmed_body))
     }
-    CheckoutStatusBanner(
-        title = stringResource(R.string.checkout_status_confirmed_title),
-        body = confirmedBody,
-        tone = CheckoutBannerTone.SUCCESS,
-        actionLabel = stringResource(R.string.checkout_dock_open_order),
-        actionEnabled = true,
-        onAction = { onIntent(CheckoutIntent.OpenConfirmedOrder) }
-    )
 }
 
 @Composable

@@ -87,7 +87,13 @@ class CheckoutViewModelTest {
 
             vm.onIntent(CheckoutIntent.VerifyOrderResult)
             runCurrent()
-            assertEquals(CheckoutSubmissionState.Confirmed("1001"), vm.state.value.submissionState)
+            val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+            assertEquals("1001", confirmed.orderNumber)
+            assertEquals("ord-1", confirmed.orderId)
+            assertEquals(FulfillmentType.PICKUP, confirmed.fulfillment)
+            assertEquals(Money.ofMinor(398L, usd), confirmed.total)
+            assertEquals("1K Central · Kazan, Baumana 1", confirmed.placeLabel)
+            assertEquals(2, confirmed.itemCount)
         } finally {
             vm.viewModelScope.cancel()
             runCurrent()
@@ -367,7 +373,13 @@ class CheckoutViewModelTest {
 
                 vm.onIntent(CheckoutIntent.VerifyOrderResult)
                 runCurrent()
-                assertEquals(CheckoutSubmissionState.Confirmed("1001"), vm.state.value.submissionState)
+                val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+                assertEquals("1001", confirmed.orderNumber)
+                assertEquals("ord-1", confirmed.orderId)
+                assertEquals(FulfillmentType.PICKUP, confirmed.fulfillment)
+                assertEquals(Money.ofMinor(398L, usd), confirmed.total)
+                assertEquals("1K Central · Kazan, Baumana 1", confirmed.placeLabel)
+                assertEquals(2, confirmed.itemCount)
 
                 val effectDeferred = CompletableDeferred<CheckoutEffect>()
                 val collector = launch { effectDeferred.complete(vm.effects.first()) }
@@ -396,7 +408,13 @@ class CheckoutViewModelTest {
             runCurrent()
 
             assertEquals(1, repo.completeCalls)
-            assertEquals(CheckoutSubmissionState.Confirmed("1001"), vm.state.value.submissionState)
+            val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+            assertEquals("1001", confirmed.orderNumber)
+            assertEquals("T3JkZXI6MQ==", confirmed.orderId)
+            assertEquals(FulfillmentType.PICKUP, confirmed.fulfillment)
+            assertEquals(Money.ofMinor(398L, usd), confirmed.total)
+            assertEquals("1K Central · Kazan, Baumana 1", confirmed.placeLabel)
+            assertEquals(2, confirmed.itemCount)
             assertFalse(vm.state.value.canSubmit)
             assertFalse(isCheckoutEditable(vm.state.value))
 

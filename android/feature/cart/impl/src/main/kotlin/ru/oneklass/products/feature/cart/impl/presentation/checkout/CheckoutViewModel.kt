@@ -474,9 +474,15 @@ class CheckoutViewModel(
             }
             is CheckoutConfirmationResult.Confirmed -> {
                 confirmedOrderId = result.orderId
-                reduce {
-                    it.copy(
-                        submissionState = CheckoutSubmissionState.Confirmed(orderNumber = result.orderNumber),
+                reduce { current ->
+                    current.copy(
+                        submissionState = buildConfirmedSubmissionState(
+                            state = current,
+                            flow = latestFlowState,
+                            orderId = result.orderId,
+                            orderNumber = result.orderNumber
+                        ),
+                        pickupSheet = current.pickupSheet.copy(isVisible = false),
                         canSubmit = false
                     )
                 }
@@ -520,11 +526,15 @@ class CheckoutViewModel(
                         when (recovery) {
                             is CheckoutOrderRecoveryResult.OrderConfirmed -> {
                                 confirmedOrderId = recovery.orderId
-                                reduce {
-                                    it.copy(
-                                        submissionState = CheckoutSubmissionState.Confirmed(
+                                reduce { current ->
+                                    current.copy(
+                                        submissionState = buildConfirmedSubmissionState(
+                                            state = current,
+                                            flow = latestFlowState,
+                                            orderId = recovery.orderId,
                                             orderNumber = recovery.orderNumber
                                         ),
+                                        pickupSheet = current.pickupSheet.copy(isVisible = false),
                                         canSubmit = false
                                     )
                                 }

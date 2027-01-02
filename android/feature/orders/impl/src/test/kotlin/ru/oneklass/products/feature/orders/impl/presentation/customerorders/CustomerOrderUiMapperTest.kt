@@ -15,14 +15,19 @@ import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserId
 import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryInfo
+import ru.oneklass.products.feature.orders.api.domain.model.OrderDeliveryPartnerClaim
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
 import ru.oneklass.products.feature.orders.api.domain.model.OrderLineItem
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPickupReadiness
+import ru.oneklass.products.feature.orders.api.domain.model.OrderServerCapabilities
+import ru.oneklass.products.feature.orders.api.domain.model.OrderShortageLineDiff
+import ru.oneklass.products.feature.orders.api.domain.model.OrderShortageProposal
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
 
 class CustomerOrderUiMapperTest {
@@ -52,20 +57,113 @@ class CustomerOrderUiMapperTest {
     }
 
     @Test
-    fun `when pickup order is explicitly ready then pickup handoff permission is enabled without faked code`() {
-        val details = sampleDetails(status = OrderStatus.Ready, pickupReadiness = OrderPickupReadiness.READY_FOR_PICKUP)
-
-        val uiState = CustomerOrderUiMapper.mapDetailsToUiState(
-            details = details,
+    fun `when pickup order is explicitly ready then handoff reflects server capability and server code only`() {
+        val saleorDefaultReady =
+            sampleDetails(status = OrderStatus.Ready, pickupReadiness = OrderPickupReadiness.READY_FOR_PICKUP)
+        val defaultUi = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = saleorDefaultReady,
             origin = buyer,
             showBackButton = false,
             paymentLabelProvider = OrderPaymentLabelProvider { it.name }
         )
+        assertTrue(defaultUi.pickupHandoff.isOwnerVerified)
+        assertFalse(defaultUi.pickupHandoff.canRequestCode)
+        assertTrue(defaultUi.pickupHandoff.isCodeIssuanceUnsupported)
+        assertNull(defaultUi.pickupHandoff.serverIssuedCode)
+        assertFalse(defaultUi.showBackButton)
 
-        assertTrue(uiState.pickupHandoff.isOwnerVerified)
-        assertTrue(uiState.pickupHandoff.canRequestCode)
-        assertNull(uiState.pickupHandoff.serverIssuedCode)
-        assertFalse(uiState.showBackButton)
+        val capableReady = saleorDefaultReady.copy(
+            capabilities = OrderServerCapabilities(canIssuePickupCode = true)
+        )
+        val capableUi = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = capableReady,
+            origin = buyer,
+            showBackButton = true,
+            paymentLabelProvider = OrderPaymentLabelProvider { it.name }
+        )
+        assertTrue(capableUi.pickupHandoff.canRequestCode)
+        assertFalse(capableUi.pickupHandoff.isCodeIssuanceUnsupported)
+        assertNull(capableUi.pickupHandoff.serverIssuedCode)
+
+        val serverCodeReady = saleorDefaultReady.copy(serverIssuedPickupCode = " 482910 ")
+        val serverCodeUi = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = serverCodeReady,
+            origin = buyer,
+            showBackButton = true,
+            paymentLabelProvider = OrderPaymentLabelProvider { it.name }
+        )
+        assertEquals("482910", serverCodeUi.pickupHandoff.serverIssuedCode)
+        assertFalse(serverCodeUi.pickupHandoff.canRequestCode)
+        assertFalse(serverCodeUi.pickupHandoff.isCodeIssuanceUnsupported)
+    }
+
+    @Test
+    fun `when shortage proposal and delivery partner claim map then capabilities and sources stay honest`() {
+        val proposal = OrderShortageProposal(
+            changedLines = listOf(
+                OrderShortageLineDiff(
+                    lineId = "l1",
+                    productName = "Apple Juice",
+                    orderedQuantity = 2,
+                    availableQuantity = 0,
+                    originalLineTotal = Money.ofMinor(398L, usd),
+                    recalculatedLineTotal = Money.ofMinor(0L, usd),
+                    reason = "Out of stock"
+                )
+            ),
+            originalTotal = Money.ofMinor(398L, usd),
+            recalculatedTotal = Money.ofMinor(0L, usd),
+            canAcceptOnServer = true,
+            canCancelOnServer = true
+        )
+        val shortageDetails = sampleDetails(
+            status = OrderStatus.NeedsReview,
+            pickupReadiness = OrderPickupReadiness.NOT_READY
+        ).copy(
+            shortageProposal = proposal,
+            capabilities = OrderServerCapabilities(canRespondToShortage = true, canCancelOrder = true)
+        )
+        val reviewUi = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = shortageDetails,
+            origin = buyer,
+            showBackButton = true,
+            paymentLabelProvider = OrderPaymentLabelProvider { it.name }
+        ).review!!
+        assertTrue(reviewUi.isCompositionEmpty)
+        assertTrue(reviewUi.canAcceptPermission)
+        assertTrue(reviewUi.canCancelPermission)
+
+        val deliveryDetails = sampleDetails(
+            status = OrderStatus.InDelivery,
+            pickupReadiness = OrderPickupReadiness.NOT_APPLICABLE
+        ).copy(
+            summary = sampleDetails(OrderStatus.InDelivery, OrderPickupReadiness.NOT_APPLICABLE).summary.copy(
+                fulfillment = FulfillmentType.DELIVERY
+            ),
+            delivery = OrderDeliveryInfo(
+                fulfillmentType = FulfillmentType.DELIVERY,
+                storeId = StoreId("store-1"),
+                shippingMethodName = "Partner Courier",
+                trackingNumbers = listOf("TRK-1"),
+                partnerClaim = OrderDeliveryPartnerClaim(
+                    claimId = "f-10",
+                    partnerName = "Partner Courier",
+                    trackingNumbers = listOf("TRK-1"),
+                    confirmedFulfillmentStatuses = listOf("FULFILLED"),
+                    statusSource = DeliveryStatusSource.SALEOR_FULFILLMENT
+                )
+            )
+        )
+        val deliveryUi = CustomerOrderUiMapper.mapDetailsToUiState(
+            details = deliveryDetails,
+            origin = buyer,
+            showBackButton = true,
+            paymentLabelProvider = OrderPaymentLabelProvider { it.name }
+        )
+        assertFalse(deliveryUi.partnerIsDemo)
+        assertEquals("f-10", deliveryUi.deliveryPartner?.claimId)
+        assertEquals(listOf("FULFILLED"), deliveryUi.deliveryPartner?.confirmedStatuses)
+        assertEquals(DeliveryStatusSource.SALEOR_FULFILLMENT, deliveryUi.deliveryPartner?.statusSource)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package ru.oneklass.products.feature.orders.api.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.FulfillmentType
@@ -65,5 +67,58 @@ class OrderModelsTest {
     @Test(expected = IllegalArgumentException::class)
     fun `when history page hasNextPage is true without cursor then construction fails`() {
         OrderHistoryPage(items = emptyList(), nextCursor = null, hasNextPage = true)
+    }
+
+    @Test
+    fun `when checking shortage proposal empty composition and capabilities then rules hold`() {
+        val rub = CurrencyCode.RUB
+        val milkLine = OrderLineItem(
+            lineId = "l-milk",
+            productName = "Молоко",
+            orderedQuantity = 2,
+            unitPrice = Money.ofMinor(1000L, rub),
+            totalPrice = Money.ofMinor(2000L, rub)
+        )
+        val breadLine = OrderLineItem(
+            lineId = "l-bread",
+            productName = "Хлеб",
+            orderedQuantity = 1,
+            unitPrice = Money.ofMinor(500L, rub),
+            totalPrice = Money.ofMinor(500L, rub)
+        )
+        val allZeroProposal = OrderShortageProposal(
+            changedLines = listOf(
+                OrderShortageLineDiff(
+                    lineId = "l-milk",
+                    productName = "Молоко",
+                    orderedQuantity = 2,
+                    availableQuantity = 0
+                )
+            ),
+            originalTotal = Money.ofMinor(2000L, rub),
+            recalculatedTotal = Money.ofMinor(0L, rub)
+        )
+        assertTrue(allZeroProposal.isCompositionEmpty(listOf(milkLine)))
+        assertFalse(allZeroProposal.isCompositionEmpty(listOf(milkLine, breadLine)))
+        assertTrue(allZeroProposal.isCompositionEmpty())
+
+        val partialProposal = allZeroProposal.copy(
+            changedLines = listOf(
+                OrderShortageLineDiff(
+                    lineId = "l-milk",
+                    productName = "Молоко",
+                    orderedQuantity = 2,
+                    availableQuantity = 1
+                )
+            ),
+            recalculatedTotal = Money.ofMinor(1000L, rub)
+        )
+        assertFalse(partialProposal.isCompositionEmpty(listOf(milkLine)))
+
+        val defaults = OrderServerCapabilities.SALEOR_DEFAULT
+        assertFalse(defaults.canRespondToShortage)
+        assertFalse(defaults.canCancelOrder)
+        assertFalse(defaults.canIssuePickupCode)
+        assertFalse(defaults.hasDeliveryPartnerApi)
     }
 }
