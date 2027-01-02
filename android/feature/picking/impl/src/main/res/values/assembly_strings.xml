@@ -156,4 +156,17 @@
     <string name="assembly_handover_delivery_status_pending">Ожидается обновление от партнёра</string>
     <string name="assembly_handover_delivery_action">Передать партнёру</string>
     <string name="assembly_handover_delivery_blocked">Передача партнёру сейчас недоступна.</string>
+
+    <string name="assembly_task_loading_title">Загрузка задания…</string>
+    <string name="assembly_task_loading_body">Получаем актуальный состав и состояние заказа с сервера.</string>
+    <string name="assembly_task_access_revoked_title">Доступ к заданию отозван</string>
+    <string name="assembly_task_access_revoked_body">Права сотрудника для этого заказа не подтверждены. Данные заказа скрыты.</string>
+    <string name="assembly_task_service_unavailable_title">Не удалось загрузить задание</string>
+    <string name="assembly_task_service_unavailable_body">Проверьте соединение и повторите попытку позже.</string>
+    <string name="assembly_blocked_claim_unsupported">Атомарный захват задания сборщиком не поддерживается сервером Saleor.</string>
+    <string name="assembly_blocked_scan_unsupported">Поштучное сканирование упаковок и проверка партий не поддерживаются сервером Saleor.</string>
+    <string name="assembly_blocked_shortage_unsupported">Серверный сценарий недобора и согласования с покупателем не поддерживается сервером Saleor.</string>
+    <string name="assembly_blocked_finish_unsupported">Завершение сборки заблокировано: сервер не поддерживает захват задания и поштучную сверку.</string>
+    <string name="assembly_blocked_pickup_code_unsupported">Проверка одноразового шестизначного кода самовывоза не поддерживается сервером Saleor.</string>
+    <string name="assembly_blocked_partner_handover_unsupported">Серверная интеграция с B2B-партнёром доставки не подключена; доступен только трек-номер отгрузки.</string>
 </resources>
