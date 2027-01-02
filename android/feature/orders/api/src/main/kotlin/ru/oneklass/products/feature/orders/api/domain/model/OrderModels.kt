@@ -123,6 +123,22 @@ enum class OrderPickupReadiness {
     UNKNOWN
 }
 
+/** Источник подтверждённого статуса доставки заказа. */
+enum class DeliveryStatusSource {
+    SALEOR_FULFILLMENT,
+    B2B_PARTNER_CONFIRMED,
+    NONE
+}
+
+/** Сведения о связанной заявке и подтверждённых сервером статусах доставки. */
+data class OrderDeliveryPartnerClaim(
+    val claimId: String? = null,
+    val partnerName: String? = null,
+    val trackingNumbers: List<String> = emptyList(),
+    val confirmedFulfillmentStatuses: List<String> = emptyList(),
+    val statusSource: DeliveryStatusSource = DeliveryStatusSource.NONE
+)
+
 /** Сведения о способе получения, точке выдачи и доставке заказа. */
 data class OrderDeliveryInfo(
     val fulfillmentType: FulfillmentType,
@@ -131,8 +147,62 @@ data class OrderDeliveryInfo(
     val shippingMethodName: String? = null,
     val shippingAddressSummary: String? = null,
     val shippingPrice: Money? = null,
-    val trackingNumbers: List<String> = emptyList()
+    val trackingNumbers: List<String> = emptyList(),
+    val partnerClaim: OrderDeliveryPartnerClaim? = null
 )
+
+/** Изменение позиции при недоборе на сборке, подтверждённое сервером. */
+data class OrderShortageLineDiff(
+    val lineId: String,
+    val productName: String,
+    val orderedQuantity: Int,
+    val availableQuantity: Int,
+    val originalLineTotal: Money? = null,
+    val recalculatedLineTotal: Money? = null,
+    val reason: String? = null
+) {
+    init {
+        require(lineId.isNotBlank()) { "Shortage line ID must not be blank" }
+        require(productName.isNotBlank()) { "Product name must not be blank" }
+        require(orderedQuantity > 0) { "Ordered quantity must be positive" }
+        require(availableQuantity >= 0) { "Available quantity must be non-negative" }
+    }
+}
+
+/** Предложение пересчёта состава и суммы заказа при недоборе (P2). */
+data class OrderShortageProposal(
+    val changedLines: List<OrderShortageLineDiff>,
+    val originalTotal: Money,
+    val recalculatedTotal: Money,
+    val canAcceptOnServer: Boolean = false,
+    val canCancelOnServer: Boolean = false
+) {
+    /** Возвращает true, если после недобора во всём заказе не остаётся ни одной доступной позиции (P2). */
+    fun isCompositionEmpty(lines: List<OrderLineItem> = emptyList()): Boolean = when {
+        lines.isNotEmpty() -> {
+            val diffByLineId = changedLines.associateBy { it.lineId }
+            lines.all { line ->
+                val effectiveQuantity = diffByLineId[line.lineId]?.availableQuantity ?: line.orderedQuantity
+                effectiveQuantity <= 0
+            }
+        }
+        changedLines.isNotEmpty() -> changedLines.all { it.availableQuantity <= 0 }
+        else -> recalculatedTotal.minorUnits <= 0L
+    }
+}
+
+/** Возможности клиентских действий над заказом, реально поддерживаемые сервером. */
+data class OrderServerCapabilities(
+    val canRespondToShortage: Boolean = false,
+    val canCancelOrder: Boolean = false,
+    val canIssuePickupCode: Boolean = false,
+    val hasDeliveryPartnerApi: Boolean = false
+) {
+    companion object {
+        /** Честная конфигурация возможностей штатной схемы Saleor 3.20+. */
+        val SALEOR_DEFAULT: OrderServerCapabilities = OrderServerCapabilities()
+    }
+}
 
 /** Полные отображаемые детали заказа покупателя с раздельными осями оплаты, сборки и выдачи. */
 data class CustomerOrderDetails(
@@ -152,7 +222,10 @@ data class CustomerOrderDetails(
     val delivery: OrderDeliveryInfo,
     val payment: OrderPaymentInfo,
     val assembly: OrderAssemblyInfo,
-    val pickupReadiness: OrderPickupReadiness
+    val pickupReadiness: OrderPickupReadiness,
+    val shortageProposal: OrderShortageProposal? = null,
+    val serverIssuedPickupCode: String? = null,
+    val capabilities: OrderServerCapabilities = OrderServerCapabilities.SALEOR_DEFAULT
 ) {
     init {
         require(number.isNotBlank()) { "Order number must not be blank" }
@@ -170,3 +243,10 @@ class OrderNetworkException(message: String, val statusCode: Int? = null, val re
 /** Ошибка недоступности заказа или некорректного ответа сервера. */
 class OrderUnavailableException(message: String, val errorCode: String? = null, cause: Throwable? = null) :
     IllegalStateException(message, cause)
+
+/** Ошибка вызова действия над заказом, которое не поддерживается текущим сервером. */
+class OrderUnsupportedActionException(message: String, val actionCode: String? = null) :
+    UnsupportedOperationException(message)
+
+/** Ошибка попытки принять пустой состав заказа при полном недоборе (P2). */
+class OrderEmptyCompositionException(message: String) : IllegalStateException(message)

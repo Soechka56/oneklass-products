@@ -6,6 +6,7 @@ import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFailureReason
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutPaymentReadiness
 
 @Immutable
@@ -121,7 +122,14 @@ sealed interface CheckoutSubmissionState {
     data class Failed(val message: String? = null, val reason: CheckoutFailureReason = CheckoutFailureReason.GENERIC) :
         CheckoutSubmissionState
 
-    data class Confirmed(val orderNumber: String? = null) : CheckoutSubmissionState
+    data class Confirmed(
+        val orderNumber: String? = null,
+        val orderId: String? = null,
+        val fulfillment: FulfillmentType? = null,
+        val total: Money? = null,
+        val placeLabel: String? = null,
+        val itemCount: Int? = null
+    ) : CheckoutSubmissionState
 }
 
 @Immutable
@@ -209,5 +217,45 @@ internal fun mapPaymentStatus(readiness: CheckoutPaymentReadiness): CheckoutPaym
     is CheckoutPaymentReadiness.UnpaidAllowed -> CheckoutPaymentStatus.Available(
         methodLabel = readiness.label.orEmpty(),
         isUnpaidAllowed = true
+    )
+}
+
+internal fun buildConfirmedSubmissionState(
+    state: CheckoutUiState,
+    flow: CheckoutFlowState?,
+    orderId: String,
+    orderNumber: String?
+): CheckoutSubmissionState.Confirmed {
+    val placeLabel = when (state.fulfillment) {
+        FulfillmentType.PICKUP -> {
+            val selected = selectedPickupPoint(state)
+            if (selected != null) {
+                listOfNotNull(
+                    selected.name.trim().takeIf { it.isNotEmpty() },
+                    selected.address?.trim()?.takeIf { it.isNotEmpty() }
+                ).joinToString(" · ").takeIf { it.isNotEmpty() }
+            } else {
+                flow?.collectionPoints
+                    ?.firstOrNull { it.id == flow.selectedDeliveryMethodId }
+                    ?.let { point ->
+                        listOfNotNull(
+                            point.name.trim().takeIf { it.isNotEmpty() },
+                            point.addressSummary?.trim()?.takeIf { it.isNotEmpty() }
+                        ).joinToString(" · ").takeIf { it.isNotEmpty() }
+                    }
+            }
+        }
+        FulfillmentType.DELIVERY -> state.delivery.address.trim().takeIf { it.isNotEmpty() }
+            ?: flow?.shippingAddressSummary?.trim()?.takeIf { it.isNotEmpty() }
+    }
+    val itemCount = totalItemCount(state.lines).takeIf { it > 0 }
+        ?: flow?.snapshot?.totalQuantity?.takeIf { it > 0 }
+    return CheckoutSubmissionState.Confirmed(
+        orderNumber = orderNumber?.trim()?.takeIf { it.isNotEmpty() },
+        orderId = orderId.trim().takeIf { it.isNotEmpty() },
+        fulfillment = state.fulfillment,
+        total = state.summary.total ?: flow?.snapshot?.totalPrice,
+        placeLabel = placeLabel,
+        itemCount = itemCount
     )
 }

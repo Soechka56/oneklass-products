@@ -210,7 +210,14 @@ private fun CheckoutConfirmedPreview() {
     OneKlassTheme(dark = false) {
         CheckoutScreen(
             state = previewPickupState.copy(
-                submissionState = CheckoutSubmissionState.Confirmed(orderNumber = "1042")
+                submissionState = CheckoutSubmissionState.Confirmed(
+                    orderNumber = "1042",
+                    orderId = "T3JkZXI6MTA0Mg==",
+                    fulfillment = FulfillmentType.PICKUP,
+                    total = Money.ofMinor(minorUnits = 20530L, currency = previewRubCurrency),
+                    placeLabel = "Магазин на Пушкина · ул. Пушкина, д. 12",
+                    itemCount = 3
+                )
             ),
             onIntent = {}
         )

@@ -4,7 +4,9 @@ import androidx.compose.runtime.Immutable
 import ru.oneklass.products.core.common.mvi.UiIntent
 import ru.oneklass.products.core.common.mvi.UiState
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
+import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadState
 
 @Immutable
@@ -79,8 +81,27 @@ internal data class OrderShortageReviewUi(
 internal data class PickupHandoffPermission(
     val isOwnerVerified: Boolean = false,
     val canRequestCode: Boolean = false,
-    val serverIssuedCode: String? = null
+    val serverIssuedCode: String? = null,
+    val isCodeIssuanceUnsupported: Boolean = false
 )
+
+@Immutable
+internal data class OrderDeliveryPartnerUi(
+    val claimId: String? = null,
+    val partnerName: String? = null,
+    val trackingNumbers: List<String> = emptyList(),
+    val confirmedStatuses: List<String> = emptyList(),
+    val statusSource: DeliveryStatusSource = DeliveryStatusSource.NONE
+)
+
+internal enum class OrderActionMessage {
+    SHORTAGE_ACCEPT_UNSUPPORTED,
+    ORDER_CANCEL_UNSUPPORTED,
+    SHORTAGE_EMPTY_COMPOSITION,
+    PICKUP_CODE_UNSUPPORTED,
+    NETWORK_ERROR,
+    ACTION_UNAVAILABLE
+}
 
 @Immutable
 internal data class OrderDetailsUiState(
@@ -99,6 +120,7 @@ internal data class OrderDetailsUiState(
     val partnerLabel: String? = null,
     val partnerIsDemo: Boolean = false,
     val trackingNumbers: List<String> = emptyList(),
+    val deliveryPartner: OrderDeliveryPartnerUi? = null,
     val subtotal: Money? = null,
     val shippingPrice: Money? = null,
     val discount: Money? = null,
@@ -109,7 +131,10 @@ internal data class OrderDetailsUiState(
     val review: OrderShortageReviewUi? = null,
     val pickupHandoff: PickupHandoffPermission = PickupHandoffPermission(),
     val showBackButton: Boolean = true,
-    val actionInProgress: Boolean = false
+    val actionInProgress: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val refreshError: OrderLoadError? = null,
+    val actionMessage: OrderActionMessage? = null
 ) : UiState
 
 internal sealed interface OrderDetailsIntent : UiIntent {
@@ -132,3 +157,30 @@ internal data class CustomerOrdersLayoutState(
     val detailsState: OrderDetailsUiState = OrderDetailsUiState(),
     val selectedOrderId: String? = null
 ) : UiState
+
+internal fun resolveDeliveryPartnerUi(
+    state: OrderDetailsUiState,
+    normalizedTracking: List<String>
+): OrderDeliveryPartnerUi {
+    val existing = state.deliveryPartner
+    return if (existing != null) {
+        OrderDeliveryPartnerUi(
+            claimId = existing.claimId.trimmedOrNull(),
+            partnerName = existing.partnerName.trimmedOrNull() ?: state.partnerLabel.trimmedOrNull(),
+            trackingNumbers = existing.trackingNumbers.mapNotNull { it.trimmedOrNull() }.distinct()
+                .ifEmpty { normalizedTracking },
+            confirmedStatuses = existing.confirmedStatuses.mapNotNull { it.trimmedOrNull() }.distinct(),
+            statusSource = existing.statusSource
+        )
+    } else {
+        OrderDeliveryPartnerUi(
+            partnerName = state.partnerLabel.trimmedOrNull(),
+            trackingNumbers = normalizedTracking,
+            statusSource = if (normalizedTracking.isNotEmpty()) {
+                DeliveryStatusSource.SALEOR_FULFILLMENT
+            } else {
+                DeliveryStatusSource.NONE
+            }
+        )
+    }
+}

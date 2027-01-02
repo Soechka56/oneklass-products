@@ -50,7 +50,8 @@ val ordersPresentationModule = module {
             paymentLabelProvider = get(),
             analytics = get(),
             showBackButton = showBackButton,
-            assemblyLabelProvider = get()
+            assemblyLabelProvider = get(),
+            respondToOrderShortage = get()
         )
     }
 }

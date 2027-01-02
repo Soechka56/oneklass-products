@@ -41,6 +41,7 @@ import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFailureReason
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutFlowState
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutOrderRecoveryResult
 import ru.oneklass.products.feature.cart.api.domain.model.CheckoutPaymentReadiness
+import ru.oneklass.products.feature.cart.api.domain.model.CheckoutShippingRate
 import ru.oneklass.products.feature.cart.api.domain.repository.CheckoutRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,7 +79,14 @@ class CheckoutViewModelCompletionTest {
                 runCurrent()
 
                 assertEquals(1, repo.completeCalls)
-                assertEquals(CheckoutSubmissionState.Confirmed("1090"), vm.state.value.submissionState)
+                val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+                assertEquals("1090", confirmed.orderNumber)
+                assertEquals("T3JkZXI6OTA=", confirmed.orderId)
+                assertEquals(FulfillmentType.PICKUP, confirmed.fulfillment)
+                assertEquals(Money.ofMinor(398L, usd), confirmed.total)
+                assertEquals("1K Central · Kazan, Baumana 1", confirmed.placeLabel)
+                assertEquals(2, confirmed.itemCount)
+                assertFalse(isCheckoutEditable(vm.state.value))
 
                 val effectDeferred = CompletableDeferred<CheckoutEffect>()
                 val collector = launch { effectDeferred.complete(vm.effects.first()) }
@@ -127,7 +135,14 @@ class CheckoutViewModelCompletionTest {
 
             vm.onIntent(CheckoutIntent.VerifyOrderResult)
             runCurrent()
-            assertEquals(CheckoutSubmissionState.Confirmed("1091"), vm.state.value.submissionState)
+            val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+            assertEquals("1091", confirmed.orderNumber)
+            assertEquals("T3JkZXI6OTE=", confirmed.orderId)
+            assertEquals(FulfillmentType.PICKUP, confirmed.fulfillment)
+            assertEquals(Money.ofMinor(398L, usd), confirmed.total)
+            assertEquals("1K Central · Kazan, Baumana 1", confirmed.placeLabel)
+            assertEquals(2, confirmed.itemCount)
+            assertFalse(isCheckoutEditable(vm.state.value))
 
             val effectDeferred = CompletableDeferred<CheckoutEffect>()
             val collector = launch { effectDeferred.complete(vm.effects.first()) }
@@ -235,6 +250,56 @@ class CheckoutViewModelCompletionTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `when delivery order confirms then rich confirmed summary carries shipping address total and opens order`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+            val sessionFlow = MutableStateFlow<AccessScope?>(buyer)
+            val deliveryFlow = baseFlow(paymentReadiness = CheckoutPaymentReadiness.UnpaidAllowed()).copy(
+                activeFulfillment = FulfillmentType.DELIVERY,
+                selectedDeliveryMethodId = "rate-1",
+                shippingAddressSummary = "Kazan, Lenina 10, Apt 4",
+                shippingRates = listOf(CheckoutShippingRate("rate-1", "Courier", Money.ofMinor(150L, usd))),
+                snapshot = baseFlow(CheckoutPaymentReadiness.UnpaidAllowed()).snapshot.copy(
+                    shippingPrice = Money.ofMinor(150L, usd),
+                    totalPrice = Money.ofMinor(548L, usd)
+                )
+            )
+            val repo = CompletionFakeCheckoutRepository(
+                nextLoadFlow = deliveryFlow,
+                nextCompleteResult = Result.success(CheckoutCompletionOutcome.Confirmed("T3JkZXI6OTU=", "1095"))
+            )
+            val vm = createViewModel(sessionFlow, repo)
+            try {
+                runCurrent()
+                vm.onIntent(CheckoutIntent.UpdateRecipientName("Алексей"))
+                vm.onIntent(CheckoutIntent.SubmitOrder)
+                runCurrent()
+
+                val confirmed = vm.state.value.submissionState as CheckoutSubmissionState.Confirmed
+                assertEquals("T3JkZXI6OTU=", confirmed.orderId)
+                assertEquals("1095", confirmed.orderNumber)
+                assertEquals(FulfillmentType.DELIVERY, confirmed.fulfillment)
+                assertEquals(Money.ofMinor(548L, usd), confirmed.total)
+                assertEquals("Kazan, Lenina 10, Apt 4", confirmed.placeLabel)
+                assertEquals(2, confirmed.itemCount)
+                assertFalse(isCheckoutEditable(vm.state.value))
+                assertEquals(CheckoutDockAction.OPEN_ORDER, resolveCheckoutDockState(vm.state.value).action)
+
+                val effectDeferred = CompletableDeferred<CheckoutEffect>()
+                val collector = launch { effectDeferred.complete(vm.effects.first()) }
+                vm.onIntent(CheckoutIntent.OpenConfirmedOrder)
+                runCurrent()
+                assertEquals(CheckoutEffect.OpenConfirmedOrder("T3JkZXI6OTU="), effectDeferred.await())
+                collector.cancel()
+            } finally {
+                vm.viewModelScope.cancel()
+                runCurrent()
+                Dispatchers.resetMain()
+            }
+        }
 
     private fun createViewModel(
         sessionFlow: MutableStateFlow<AccessScope?>,

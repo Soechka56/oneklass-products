@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.annotation.StringRes
 import java.io.IOException
 import ru.oneklass.products.core.model.AccessScope
+import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.core.model.UserRole
 import ru.oneklass.products.feature.orders.api.domain.model.CustomerOrderDetails
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyInfo
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderHistoryItemMeta
@@ -109,8 +112,15 @@ internal object CustomerOrderUiMapper {
         assemblyLabelProvider: OrderAssemblyLabelProvider = DefaultOrderAssemblyLabelProvider
     ): OrderDetailsUiState {
         val summary = details.summary
-        val canRequestPickup = summary.canRequestPickupCode(origin) &&
+        val isOwnerVerified = origin.role == UserRole.CUSTOMER && summary.isVisibleTo(origin)
+        val isReadyPickup = isOwnerVerified &&
+            summary.canRequestPickupCode(origin) &&
             details.pickupReadiness == OrderPickupReadiness.READY_FOR_PICKUP
+        val serverCode = details.serverIssuedPickupCode.trimmedOrNull().takeIf { isReadyPickup }
+        val canRequestPickup = isReadyPickup && serverCode == null && details.capabilities.canIssuePickupCode
+        val isCodeIssuanceUnsupported = isReadyPickup && serverCode == null && !details.capabilities.canIssuePickupCode
+        val review = mapShortageReview(details)
+        val deliveryPartner = mapDeliveryPartner(details)
         val discount = computeDiscountOrNull(details.undiscountedTotal, details.total)
         val promo = details.voucherCode?.let { code ->
             OrderPromoSummaryUi(
@@ -133,6 +143,7 @@ internal object CustomerOrderUiMapper {
             partnerLabel = details.delivery.shippingMethodName,
             partnerIsDemo = false,
             trackingNumbers = details.delivery.trackingNumbers,
+            deliveryPartner = deliveryPartner,
             subtotal = details.subtotal,
             shippingPrice = details.shippingPrice,
             discount = if (promo == null) discount else null,
@@ -140,15 +151,70 @@ internal object CustomerOrderUiMapper {
             promo = promo,
             statusHistory = emptyList(),
             canOpenStatusHistory = false,
-            review = null,
+            review = review,
             pickupHandoff = PickupHandoffPermission(
-                isOwnerVerified = summary.isVisibleTo(origin),
+                isOwnerVerified = isOwnerVerified,
                 canRequestCode = canRequestPickup,
-                serverIssuedCode = null
+                serverIssuedCode = serverCode,
+                isCodeIssuanceUnsupported = isCodeIssuanceUnsupported
             ),
             showBackButton = showBackButton,
-            actionInProgress = false
+            actionInProgress = false,
+            isRefreshing = false,
+            refreshError = null,
+            actionMessage = null
         )
+    }
+
+    private fun mapShortageReview(details: CustomerOrderDetails): OrderShortageReviewUi? {
+        val proposal = details.shortageProposal
+        return if (details.summary.status.requiresCustomerReview && proposal != null) {
+            OrderShortageReviewUi(
+                changedLines = proposal.changedLines.map { diff ->
+                    OrderReviewLineUi(
+                        lineId = diff.lineId,
+                        title = diff.productName,
+                        originalQuantity = diff.orderedQuantity,
+                        newQuantity = diff.availableQuantity,
+                        originalLineTotal = diff.originalLineTotal,
+                        newLineTotal = diff.recalculatedLineTotal,
+                        reason = diff.reason
+                    )
+                },
+                originalTotal = proposal.originalTotal,
+                newTotal = proposal.recalculatedTotal,
+                canAcceptPermission = details.capabilities.canRespondToShortage && proposal.canAcceptOnServer,
+                canCancelPermission = details.capabilities.canCancelOrder && proposal.canCancelOnServer,
+                isCompositionEmpty = proposal.isCompositionEmpty(details.lines)
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun mapDeliveryPartner(details: CustomerOrderDetails): OrderDeliveryPartnerUi? {
+        if (details.summary.fulfillment != FulfillmentType.DELIVERY) return null
+        val claim = details.delivery.partnerClaim
+        return if (claim != null) {
+            OrderDeliveryPartnerUi(
+                claimId = claim.claimId.trimmedOrNull(),
+                partnerName = claim.partnerName.trimmedOrNull() ?: details.delivery.shippingMethodName.trimmedOrNull(),
+                trackingNumbers = claim.trackingNumbers.mapNotNull { it.trimmedOrNull() }.distinct(),
+                confirmedStatuses = claim.confirmedFulfillmentStatuses.mapNotNull { it.trimmedOrNull() }.distinct(),
+                statusSource = claim.statusSource
+            )
+        } else {
+            val tracking = details.delivery.trackingNumbers.mapNotNull { it.trimmedOrNull() }.distinct()
+            OrderDeliveryPartnerUi(
+                partnerName = details.delivery.shippingMethodName.trimmedOrNull(),
+                trackingNumbers = tracking,
+                statusSource = if (tracking.isNotEmpty()) {
+                    DeliveryStatusSource.SALEOR_FULFILLMENT
+                } else {
+                    DeliveryStatusSource.NONE
+                }
+            )
+        }
     }
 
     private fun mapLine(line: OrderLineItem, showFulfilledZero: Boolean): OrderLineUi = OrderLineUi(

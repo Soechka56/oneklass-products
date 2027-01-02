@@ -12,6 +12,7 @@ import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.core.model.OrderStatus
 import ru.oneklass.products.core.model.StoreId
 import ru.oneklass.products.core.model.UserId
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.repository.OrderSummary
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadError
 import ru.oneklass.products.feature.orders.impl.presentation.OrderLoadState
@@ -521,5 +522,59 @@ class CustomerOrdersStateMapperTest {
 
         assertEquals("0,00\u00A0₽", deliveryDisplay.content.shippingPriceFormatted)
         assertEquals(listOf("TRK-1"), deliveryDisplay.content.trackingNumbers)
+    }
+
+    @Test
+    fun `when details carry refresh overlay unsupported pickup notice or delivery partner then display maps safely`() {
+        val readyPickup = summary(fulfillment = FulfillmentType.PICKUP, status = OrderStatus.Ready)
+        val unsupportedPickupDisplay = buildOrderDetailsDisplay(
+            OrderDetailsUiState(
+                loadState = OrderLoadState(data = readyPickup),
+                pickupHandoff = PickupHandoffPermission(
+                    isOwnerVerified = true,
+                    canRequestCode = false,
+                    serverIssuedCode = null,
+                    isCodeIssuanceUnsupported = true
+                ),
+                isRefreshing = true,
+                refreshError = OrderLoadError.NETWORK,
+                actionMessage = OrderActionMessage.PICKUP_CODE_UNSUPPORTED
+            )
+        ) as OrderDetailsDisplayState.Content
+
+        assertTrue(unsupportedPickupDisplay.content.isRefreshing)
+        assertEquals(OrderLoadError.NETWORK, unsupportedPickupDisplay.content.refreshBannerError)
+        assertEquals(OrderActionMessage.PICKUP_CODE_UNSUPPORTED, unsupportedPickupDisplay.content.actionMessage)
+        assertNull(unsupportedPickupDisplay.content.deliveryPartner)
+        assertTrue(unsupportedPickupDisplay.content.pickupHandoff?.showUnsupportedNotice == true)
+        assertFalse(unsupportedPickupDisplay.content.pickupHandoff?.showRequestAction == true)
+        assertNull(unsupportedPickupDisplay.content.pickupHandoff?.serverIssuedCode)
+
+        val fatalRefresh = buildOrderDetailsDisplay(
+            OrderDetailsUiState(
+                loadState = OrderLoadState(data = readyPickup),
+                refreshError = OrderLoadError.ACCESS_DENIED
+            )
+        )
+        assertEquals(OrderDetailsDisplayState.Error(OrderLoadError.ACCESS_DENIED), fatalRefresh)
+
+        val delivery = summary(fulfillment = FulfillmentType.DELIVERY, status = OrderStatus.InDelivery)
+        val deliveryDisplay = buildOrderDetailsDisplay(
+            OrderDetailsUiState(
+                loadState = OrderLoadState(data = delivery),
+                deliveryPartner = OrderDeliveryPartnerUi(
+                    claimId = "ful-9",
+                    partnerName = "Partner Courier",
+                    trackingNumbers = listOf("TRK-9"),
+                    confirmedStatuses = listOf("FULFILLED"),
+                    statusSource = DeliveryStatusSource.SALEOR_FULFILLMENT
+                )
+            )
+        ) as OrderDetailsDisplayState.Content
+        assertEquals("ful-9", deliveryDisplay.content.deliveryPartner?.claimId)
+        assertEquals(
+            DeliveryStatusSource.SALEOR_FULFILLMENT,
+            deliveryDisplay.content.deliveryPartner?.statusSource
+        )
     }
 }

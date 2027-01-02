@@ -277,6 +277,12 @@ internal fun PickupHandoffPanel(handoff: PickupHandoffDisplay, actionInProgress:
                         color = palette.ink
                     )
                 }
+            } else if (handoff.showUnsupportedNotice) {
+                Text(
+                    text = stringResource(R.string.customerorders_pickup_handoff_body_unsupported),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.muted
+                )
             } else {
                 Text(
                     text = stringResource(R.string.customerorders_pickup_handoff_body_action),

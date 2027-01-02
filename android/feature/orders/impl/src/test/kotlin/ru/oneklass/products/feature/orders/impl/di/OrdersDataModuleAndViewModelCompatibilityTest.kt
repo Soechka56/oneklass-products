@@ -41,6 +41,7 @@ import ru.oneklass.products.feature.orders.api.domain.usecase.GetCustomerOrderDe
 import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryPageUseCase
 import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderHistoryUseCase
 import ru.oneklass.products.feature.orders.api.domain.usecase.GetOrderUseCase
+import ru.oneklass.products.feature.orders.api.domain.usecase.RespondToOrderShortageUseCase
 import ru.oneklass.products.feature.orders.impl.data.MockEngineOrdersGraphQlClient
 import ru.oneklass.products.feature.orders.impl.data.readGraphQlRequest
 import ru.oneklass.products.feature.orders.impl.data.repository.OrderRepositoryImpl
@@ -155,6 +156,7 @@ class OrdersDataModuleAndViewModelCompatibilityTest {
         try {
             val pageUseCase = app.koin.get<GetOrderHistoryPageUseCase>()
             val detailsUseCase = app.koin.get<GetCustomerOrderDetailsUseCase>()
+            app.koin.get<RespondToOrderShortageUseCase>()
             app.koin.get<OrderPaymentLabelProvider>()
             app.koin.get<OrderAssemblyLabelProvider>()
 

@@ -79,7 +79,11 @@ internal data class OrderReviewDisplay(
     val cancelEnabled: Boolean
 )
 
-internal data class PickupHandoffDisplay(val serverIssuedCode: String?, val showRequestAction: Boolean)
+internal data class PickupHandoffDisplay(
+    val serverIssuedCode: String?,
+    val showRequestAction: Boolean,
+    val showUnsupportedNotice: Boolean = false
+)
 
 internal data class OrderDetailsDisplayContent(
     val orderId: String,
@@ -101,6 +105,7 @@ internal data class OrderDetailsDisplayContent(
     val partnerLabel: String?,
     val partnerIsDemo: Boolean,
     val trackingNumbers: List<String> = emptyList(),
+    val deliveryPartner: OrderDeliveryPartnerUi? = null,
     val subtotalFormatted: String? = null,
     val shippingPriceFormatted: String? = null,
     val discountFormatted: String? = null,
@@ -110,7 +115,10 @@ internal data class OrderDetailsDisplayContent(
     val statusHistory: List<OrderStatusHistoryEntryUi>,
     val canOpenStatusHistory: Boolean,
     val review: OrderReviewDisplay?,
-    val pickupHandoff: PickupHandoffDisplay?
+    val pickupHandoff: PickupHandoffDisplay?,
+    val isRefreshing: Boolean = false,
+    val refreshBannerError: OrderLoadError? = null,
+    val actionMessage: OrderActionMessage? = null
 )
 
 internal sealed interface OrderDetailsDisplayState {
@@ -296,10 +304,13 @@ private fun isCompositionCompletelyEmpty(review: OrderShortageReviewUi, lines: L
 internal fun buildOrderDetailsDisplay(state: OrderDetailsUiState): OrderDetailsDisplayState {
     // При загрузке, ошибке или несовпадении ID убираем прошлую сводку и все приватные действия.
     val error = state.loadState.error
+    val fatalRefreshError = state.refreshError
+        ?.takeIf { it == OrderLoadError.ACCESS_DENIED || it == OrderLoadError.UNAVAILABLE }
     val summary = state.loadState.data
     val expectedId = state.expectedOrderId
     return when {
         error != null -> OrderDetailsDisplayState.Error(error)
+        fatalRefreshError != null -> OrderDetailsDisplayState.Error(fatalRefreshError)
         state.loadState.loading -> OrderDetailsDisplayState.Loading
         summary == null -> OrderDetailsDisplayState.Error(OrderLoadError.UNAVAILABLE)
         expectedId != null && summary.orderId != expectedId -> {
@@ -378,6 +389,7 @@ private fun mapOrderDetailsContent(state: OrderDetailsUiState, summary: OrderSum
         partnerLabel = if (isDelivery) state.partnerLabel.trimmedOrNull() else null,
         partnerIsDemo = state.partnerIsDemo && isDelivery,
         trackingNumbers = breakdown.trackingNumbers,
+        deliveryPartner = if (isDelivery) resolveDeliveryPartnerUi(state, breakdown.trackingNumbers) else null,
         subtotalFormatted = breakdown.subtotalFormatted,
         shippingPriceFormatted = breakdown.shippingPriceFormatted,
         discountFormatted = breakdown.discountFormatted,
@@ -387,7 +399,10 @@ private fun mapOrderDetailsContent(state: OrderDetailsUiState, summary: OrderSum
         statusHistory = state.statusHistory,
         canOpenStatusHistory = state.canOpenStatusHistory,
         review = reviewDisplay,
-        pickupHandoff = pickupHandoff
+        pickupHandoff = pickupHandoff,
+        isRefreshing = state.isRefreshing,
+        refreshBannerError = OrderLoadError.NETWORK.takeIf { state.refreshError == it },
+        actionMessage = state.actionMessage
     )
 }
 
@@ -395,12 +410,14 @@ private fun resolvePickupHandoff(permission: PickupHandoffPermission, summary: O
     val isReadyPickup = summary.fulfillment == FulfillmentType.PICKUP && summary.status.allowsPickupCodeDisplay
     val serverCode = permission.serverIssuedCode.trimmedOrNull()
     val showAction = permission.canRequestCode && serverCode == null
-    val hasPayload = serverCode != null || showAction
+    val showUnsupported = permission.isCodeIssuanceUnsupported && serverCode == null && !showAction
+    val hasPayload = serverCode != null || showAction || showUnsupported
     val allowed = isReadyPickup && permission.isOwnerVerified
     return if (allowed && hasPayload) {
         PickupHandoffDisplay(
             serverIssuedCode = serverCode,
-            showRequestAction = showAction
+            showRequestAction = showAction,
+            showUnsupportedNotice = showUnsupported
         )
     } else {
         null

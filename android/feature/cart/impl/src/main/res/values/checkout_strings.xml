@@ -92,6 +92,11 @@
     <string name="checkout_status_confirmed_title">Заказ оформлен</string>
     <string name="checkout_status_confirmed_number">Заказ № %1$s</string>
     <string name="checkout_status_confirmed_body">Заказ передан в магазин. Откройте карточку заказа для отслеживания.</string>
+    <string name="checkout_confirmed_fulfillment_label">Получение</string>
+    <string name="checkout_confirmed_pickup_point_label">Точка выдачи</string>
+    <string name="checkout_confirmed_delivery_address_label">Адрес доставки</string>
+    <string name="checkout_confirmed_items_label">Состав</string>
+    <string name="checkout_confirmed_total_label">Итого</string>
     <string name="checkout_status_deferred_title">Отправка заказа не подключена</string>
     <string name="checkout_status_deferred_body">Проверка заказа пройдена, но финализация будет подключена на следующем этапе. Заказ не создан.</string>
     <string name="checkout_status_failed_title">Не удалось оформить заказ</string>

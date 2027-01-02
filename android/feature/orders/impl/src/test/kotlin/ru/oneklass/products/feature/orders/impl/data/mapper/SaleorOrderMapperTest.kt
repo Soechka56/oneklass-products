@@ -10,9 +10,11 @@ import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
 import ru.oneklass.products.core.model.OrderStatus
 import ru.oneklass.products.core.model.UserId
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.api.domain.model.OrderAssemblyState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPaymentState
 import ru.oneklass.products.feature.orders.api.domain.model.OrderPickupReadiness
+import ru.oneklass.products.feature.orders.api.domain.model.OrderServerCapabilities
 import ru.oneklass.products.feature.orders.impl.data.dto.SaleorOrderDto
 import ru.oneklass.products.feature.orders.impl.data.dto.SaleorOrdersHistoryResponseDto
 import ru.oneklass.products.feature.orders.impl.data.ordersTestJson
@@ -93,6 +95,9 @@ class SaleorOrderMapperTest {
         assertEquals(OrderAssemblyState.COMPLETED, readyPickup.assembly.state)
         assertEquals(OrderPickupReadiness.READY_FOR_PICKUP, readyPickup.pickupReadiness)
         assertTrue(readyPickup.summary.status.allowsPickupCodeDisplay)
+        assertNull(readyPickup.serverIssuedPickupCode)
+        assertEquals(OrderServerCapabilities.SALEOR_DEFAULT, readyPickup.capabilities)
+        assertNull(readyPickup.delivery.partnerClaim)
 
         val deliveryDto = ordersTestJson.decodeFromString(
             SaleorOrderDto.serializer(),
@@ -109,6 +114,29 @@ class SaleorOrderMapperTest {
         assertEquals(OrderPickupReadiness.NOT_APPLICABLE, delivery.pickupReadiness)
         assertEquals(listOf("TRK-99"), delivery.delivery.trackingNumbers)
         assertEquals("Kazan, Lenina 10, Apt 4", delivery.delivery.shippingAddressSummary)
+        val claim = delivery.delivery.partnerClaim!!
+        assertEquals("f-1", claim.claimId)
+        assertEquals("Partner Courier", claim.partnerName)
+        assertEquals(listOf("TRK-99"), claim.trackingNumbers)
+        assertEquals(listOf("FULFILLED"), claim.confirmedFulfillmentStatuses)
+        assertEquals(DeliveryStatusSource.SALEOR_FULFILLMENT, claim.statusSource)
+
+        val unfulfilledDeliveryDto = ordersTestJson.decodeFromString(
+            SaleorOrderDto.serializer(),
+            sampleOrderJson(
+                id = "ord-del-new",
+                status = "UNFULFILLED",
+                isPickup = false,
+                fulfillmentsJson = ""
+            )
+        )
+        val unfulfilledDelivery = SaleorOrderMapper.mapOrderDetails(unfulfilledDeliveryDto, "ord-del-new", buyerId)
+        val emptyClaim = unfulfilledDelivery.delivery.partnerClaim!!
+        assertNull(emptyClaim.claimId)
+        assertEquals("Partner Courier", emptyClaim.partnerName)
+        assertTrue(emptyClaim.trackingNumbers.isEmpty())
+        assertTrue(emptyClaim.confirmedFulfillmentStatuses.isEmpty())
+        assertEquals(DeliveryStatusSource.NONE, emptyClaim.statusSource)
     }
 
     @Test

@@ -95,7 +95,8 @@ internal fun canSubmitOrder(state: CheckoutUiState): Boolean = state.canSubmit &
     isFulfillmentReady(state)
 
 internal fun resolveCheckoutDockState(state: CheckoutUiState): CheckoutDockState {
-    val totalText = state.summary.total?.let(MoneyFormatter::formatPlain)
+    val confirmedTotal = (state.submissionState as? CheckoutSubmissionState.Confirmed)?.total
+    val totalText = (confirmedTotal ?: state.summary.total)?.let(MoneyFormatter::formatPlain)
     return when (val submission = state.submissionState) {
         CheckoutSubmissionState.Submitting -> CheckoutDockState(
             action = CheckoutDockAction.SUBMITTING,

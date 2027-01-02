@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -18,6 +19,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
+import java.util.Locale
 import ru.oneklass.products.core.designsystem.R as DsR
 import ru.oneklass.products.core.designsystem.components.Hint
 import ru.oneklass.products.core.designsystem.components.PairRow
@@ -25,6 +27,7 @@ import ru.oneklass.products.core.designsystem.components.Panel
 import ru.oneklass.products.core.designsystem.components.StoreBadge
 import ru.oneklass.products.core.designsystem.components.StoreBadgeTone
 import ru.oneklass.products.core.designsystem.theme.palette
+import ru.oneklass.products.feature.orders.api.domain.model.DeliveryStatusSource
 import ru.oneklass.products.feature.orders.impl.R
 
 @Composable
@@ -96,18 +99,92 @@ private fun buildOrderFactRows(content: OrderDetailsDisplayContent): List<Pair<S
     content.comment?.let {
         add(stringResource(R.string.customerorders_facts_comment) to it)
     }
-    content.partnerLabel?.let { partner ->
-        val partnerValue = if (content.partnerIsDemo) {
-            stringResource(R.string.customerorders_facts_partner_demo, partner)
-        } else {
-            partner
+    if (content.deliveryPartner == null) {
+        content.partnerLabel?.let { partner ->
+            val partnerValue = if (content.partnerIsDemo) {
+                stringResource(R.string.customerorders_facts_partner_demo, partner)
+            } else {
+                partner
+            }
+            add(stringResource(R.string.customerorders_facts_partner) to partnerValue)
         }
-        add(stringResource(R.string.customerorders_facts_partner) to partnerValue)
-    }
-    if (content.trackingNumbers.isNotEmpty()) {
-        add(stringResource(R.string.customerorders_facts_tracking) to content.trackingNumbers.joinToString(", "))
+        if (content.trackingNumbers.isNotEmpty()) {
+            add(stringResource(R.string.customerorders_facts_tracking) to content.trackingNumbers.joinToString(", "))
+        }
     }
 }
+
+@Composable
+internal fun OrderDeliveryPartnerPanel(partner: OrderDeliveryPartnerUi, partnerIsDemo: Boolean) {
+    val lineWidth = dimensionResource(DsR.dimen.ds_line)
+    Panel {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(DsR.dimen.ds_item_gap))
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.LocalShipping,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(dimensionResource(DsR.dimen.ds_nav_icon))
+            )
+            Text(
+                text = stringResource(R.string.customerorders_delivery_partner_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.ink
+            )
+        }
+        partner.partnerName?.let { name ->
+            val value = if (partnerIsDemo) {
+                stringResource(R.string.customerorders_facts_partner_demo, name)
+            } else {
+                name
+            }
+            PairRow(
+                label = stringResource(R.string.customerorders_delivery_method_label),
+                value = value
+            )
+        }
+        partner.claimId?.let { claimId ->
+            PairRow(
+                label = stringResource(R.string.customerorders_delivery_claim_id_label),
+                value = claimId
+            )
+        }
+        if (partner.confirmedStatuses.isNotEmpty()) {
+            val formattedStatuses = partner.confirmedStatuses.map { formatConfirmedFulfillmentStatus(it) }
+            PairRow(
+                label = stringResource(R.string.customerorders_delivery_confirmed_status_label),
+                value = formattedStatuses.joinToString(", ")
+            )
+        }
+        if (partner.trackingNumbers.isNotEmpty()) {
+            PairRow(
+                label = stringResource(R.string.customerorders_facts_tracking),
+                value = partner.trackingNumbers.joinToString(", ")
+            )
+        }
+        HorizontalDivider(thickness = lineWidth, color = palette.line)
+        val sourceRes = when (partner.statusSource) {
+            DeliveryStatusSource.SALEOR_FULFILLMENT -> R.string.customerorders_delivery_source_saleor
+            DeliveryStatusSource.B2B_PARTNER_CONFIRMED -> R.string.customerorders_delivery_source_b2b
+            DeliveryStatusSource.NONE -> R.string.customerorders_delivery_source_none
+        }
+        Hint(text = stringResource(sourceRes))
+    }
+}
+
+@Composable
+private fun formatConfirmedFulfillmentStatus(rawStatus: String): String =
+    when (rawStatus.trim().uppercase(Locale.ROOT)) {
+        "FULFILLED" -> stringResource(R.string.customerorders_fulfillment_status_fulfilled)
+        "WAITING_FOR_APPROVAL" -> stringResource(R.string.customerorders_fulfillment_status_waiting_approval)
+        "CANCELED" -> stringResource(R.string.customerorders_fulfillment_status_canceled)
+        "REFUNDED" -> stringResource(R.string.customerorders_fulfillment_status_refunded)
+        "RETURNED" -> stringResource(R.string.customerorders_fulfillment_status_returned)
+        else -> rawStatus
+    }
 
 @Composable
 internal fun OrderContentsPanel(content: OrderDetailsDisplayContent) {
