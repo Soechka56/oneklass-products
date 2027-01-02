@@ -71,7 +71,10 @@ data class CheckoutLineItem(
     val variantName: String? = null,
     val totalPrice: Money? = null,
     val isUnavailable: Boolean = false,
-    val priceChanged: Boolean = false
+    val priceChanged: Boolean = false,
+    val availabilityChanged: Boolean = false,
+    val availableQuantity: Int? = null,
+    val adjustedFromQuantity: Int? = null
 )
 
 @Immutable
@@ -107,6 +110,8 @@ sealed interface CheckoutSubmissionState {
     data class VerifyingResult(val isChecking: Boolean = false, val message: String? = null) : CheckoutSubmissionState
 
     data class PaymentUnavailable(val reason: String? = null) : CheckoutSubmissionState
+
+    data class Deferred(val reason: String? = null) : CheckoutSubmissionState
 
     data class Confirmed(val orderNumber: String? = null) : CheckoutSubmissionState
 }

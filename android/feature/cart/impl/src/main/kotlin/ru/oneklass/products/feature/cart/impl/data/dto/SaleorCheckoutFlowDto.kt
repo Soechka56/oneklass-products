@@ -38,11 +38,23 @@ internal data class SaleorCheckoutDeliveryDto(
 )
 
 @Serializable
+internal data class SaleorDeliveryMethodDto(
+    @SerialName("__typename")
+    val typeName: String? = null,
+    val id: String? = null,
+    val name: String? = null
+)
+
+@Serializable
+internal data class SaleorCountryDisplayDto(val code: String? = null)
+
+@Serializable
 internal data class SaleorPaymentGatewayDto(val id: String? = null, val name: String? = null)
 
 @Serializable
 internal data class SaleorCheckoutShopDto(
     val name: String? = null,
+    val defaultCountry: SaleorCountryDisplayDto? = null,
     val availablePaymentGateways: List<SaleorPaymentGatewayDto?>? = null
 )
 
@@ -63,6 +75,7 @@ internal data class SaleorCheckoutFlowDto(
     val totalPrice: SaleorTaxedMoneyDto? = null,
     val shippingAddress: SaleorCheckoutAddressDto? = null,
     val delivery: SaleorCheckoutDeliveryDto? = null,
+    val deliveryMethod: SaleorDeliveryMethodDto? = null,
     val availableCollectionPoints: List<SaleorCollectionPointDto?>? = null,
     val shippingMethods: List<SaleorShippingMethodDto?>? = null,
     val lines: List<SaleorCheckoutLineDto?>? = null

@@ -80,6 +80,17 @@ internal object SaleorCheckoutFlowQuery {
             }
           }
         }
+        deliveryMethod {
+          __typename
+          ... on Warehouse {
+            id
+            name
+          }
+          ... on ShippingMethod {
+            id
+            name
+          }
+        }
         availableCollectionPoints {
           id
           name
@@ -149,6 +160,9 @@ internal object SaleorCheckoutFlowQuery {
     private const val SHOP_PAYMENT_FIELDS: String = """
         shop {
           name
+          defaultCountry {
+            code
+          }
           availablePaymentGateways {
             id
             name
@@ -252,6 +266,7 @@ internal object SaleorCheckoutFlowQuery {
                 put("city", address.city.trim())
                 if (address.postalCode.isNotBlank()) put("postalCode", address.postalCode.trim())
                 put("country", address.countryCode)
+                if (address.countryArea.isNotBlank()) put("countryArea", address.countryArea.trim())
                 if (address.firstName.isNotBlank()) put("firstName", address.firstName.trim())
                 if (address.lastName.isNotBlank()) put("lastName", address.lastName.trim())
             }

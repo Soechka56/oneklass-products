@@ -1,11 +1,17 @@
 package ru.oneklass.products.feature.cart.impl.presentation.checkout
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.oneklass.products.core.designsystem.format.MoneyFormatter
 import ru.oneklass.products.core.model.CurrencyCode
 import ru.oneklass.products.core.model.FulfillmentType
 import ru.oneklass.products.core.model.Money
+import ru.oneklass.products.feature.cart.api.domain.model.CartErrorReason
+import ru.oneklass.products.feature.cart.api.domain.model.CartLine
+import ru.oneklass.products.feature.cart.api.domain.model.CartLineIssue
+import ru.oneklass.products.feature.cart.api.domain.model.CartOperationException
 
 class CheckoutStateLogicTest {
     private val usd = CurrencyCode("USD")
@@ -66,6 +72,7 @@ class CheckoutStateLogicTest {
         val cases = listOf(
             CheckoutSubmissionState.Idle to true,
             CheckoutSubmissionState.PaymentUnavailable() to true,
+            CheckoutSubmissionState.Deferred() to true,
             CheckoutSubmissionState.Submitting to false,
             CheckoutSubmissionState.VerifyingResult(isChecking = false) to false,
             CheckoutSubmissionState.VerifyingResult(isChecking = true) to false,
@@ -128,13 +135,14 @@ class CheckoutStateLogicTest {
     }
 
     @Test
-    fun `when evaluating submit availability then external flag and safety guards are enforced`() {
+    fun `when evaluating submit availability then external flag price and stock guards are enforced`() {
         val cases = listOf(
             basePickupState() to true,
             baseDeliveryState() to true,
             basePickupState().copy(canSubmit = false) to false,
             basePickupState().copy(paymentStatus = CheckoutPaymentStatus.Unavailable()) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.PaymentUnavailable()) to false,
+            basePickupState().copy(submissionState = CheckoutSubmissionState.Deferred()) to false,
             basePickupState().copy(priceReview = CheckoutPriceReviewState.Required()) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.Submitting) to false,
             basePickupState().copy(submissionState = CheckoutSubmissionState.VerifyingResult()) to false,
@@ -144,6 +152,8 @@ class CheckoutStateLogicTest {
             basePickupState().copy(submissionState = CheckoutSubmissionState.Confirmed("100")) to false,
             basePickupState().copy(lines = emptyList()) to false,
             basePickupState().copy(lines = listOf(sampleLine.copy(isUnavailable = true))) to false,
+            basePickupState().copy(lines = listOf(sampleLine.copy(availabilityChanged = true))) to false,
+            basePickupState().copy(lines = listOf(sampleLine.copy(priceChanged = true))) to false,
             basePickupState().copy(recipientNameError = RecipientFieldError.NAME_REQUIRED) to false
         )
 
@@ -153,7 +163,7 @@ class CheckoutStateLogicTest {
     }
 
     @Test
-    fun `when resolving dock state then statuses map cleanly without repeat submit`() {
+    fun `when resolving dock state then submission and recovery statuses map cleanly`() {
         val cases = listOf(
             basePickupState().copy(summary = CheckoutSummary(total = null)) to CheckoutDockState(
                 action = CheckoutDockAction.SUBMIT,
@@ -164,15 +174,6 @@ class CheckoutStateLogicTest {
             basePickupState().copy(canSubmit = false) to CheckoutDockState(
                 action = CheckoutDockAction.SUBMIT,
                 enabled = false,
-                showProgress = false,
-                totalText = "3,98\u00A0USD"
-            ),
-            basePickupState().copy(
-                priceReview = CheckoutPriceReviewState.Required(),
-                canSubmit = false
-            ) to CheckoutDockState(
-                action = CheckoutDockAction.RETURN_TO_CART,
-                enabled = true,
                 showProgress = false,
                 totalText = "3,98\u00A0USD"
             ),
@@ -202,14 +203,6 @@ class CheckoutStateLogicTest {
                 totalText = "3,98\u00A0USD"
             ),
             basePickupState().copy(
-                submissionState = CheckoutSubmissionState.PaymentUnavailable()
-            ) to CheckoutDockState(
-                action = CheckoutDockAction.SUBMIT,
-                enabled = false,
-                showProgress = false,
-                totalText = "3,98\u00A0USD"
-            ),
-            basePickupState().copy(
                 submissionState = CheckoutSubmissionState.Confirmed("1042")
             ) to CheckoutDockState(
                 action = CheckoutDockAction.OPEN_ORDER,
@@ -222,6 +215,165 @@ class CheckoutStateLogicTest {
         cases.forEach { (state, expected) ->
             assertEquals("Dock mismatch for $state", expected, resolveCheckoutDockState(state))
         }
+    }
+
+    @Test
+    fun `when resolving dock state then price stock payment and deferred blockers map cleanly`() {
+        val cases = listOf(
+            basePickupState().copy(
+                priceReview = CheckoutPriceReviewState.Required(),
+                canSubmit = false
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.RETURN_TO_CART,
+                enabled = true,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                lines = listOf(sampleLine.copy(availabilityChanged = true)),
+                submissionState = CheckoutSubmissionState.PaymentUnavailable()
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.RETURN_TO_CART,
+                enabled = true,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                submissionState = CheckoutSubmissionState.PaymentUnavailable()
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.SUBMIT,
+                enabled = false,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            ),
+            basePickupState().copy(
+                submissionState = CheckoutSubmissionState.Deferred()
+            ) to CheckoutDockState(
+                action = CheckoutDockAction.SUBMIT,
+                enabled = false,
+                showProgress = false,
+                totalText = "3,98\u00A0USD"
+            )
+        )
+
+        cases.forEach { (state, expected) ->
+            assertEquals("Dock mismatch for $state", expected, resolveCheckoutDockState(state))
+        }
+    }
+
+    @Test
+    fun `when parsing address input then city postal code country and recipient are resolved cleanly`() {
+        val usFull = parseCheckoutAddressInput(
+            rawAddress = "123 Main St, New York, 10001, US",
+            recipientName = "Jane Doe",
+            defaultCity = "Kazan",
+            defaultPostalCode = "420000",
+            defaultCountryCode = "US",
+            fallbackCountryCode = "RU"
+        )
+        assertEquals("123 Main St", usFull.streetAddress1)
+        assertEquals("New York", usFull.city)
+        assertEquals("10001", usFull.postalCode)
+        assertEquals("US", usFull.countryCode)
+        assertEquals("Jane", usFull.firstName)
+        assertEquals("Doe", usFull.lastName)
+
+        val usStreetOnly = parseCheckoutAddressInput(
+            rawAddress = "500 Broadway",
+            recipientName = "",
+            defaultCity = "Kazan",
+            defaultPostalCode = "420000",
+            defaultCountryCode = "US",
+            fallbackCountryCode = "RU"
+        )
+        assertEquals("500 Broadway", usStreetOnly.streetAddress1)
+        assertEquals("US", usStreetOnly.countryCode)
+        assertEquals("", usStreetOnly.postalCode)
+
+        val ruAddress = parseCheckoutAddressInput(
+            rawAddress = "ул. Баумана, д. 10, г. Казань, 420111, RU",
+            recipientName = "Алексей",
+            defaultCity = "Москва",
+            defaultPostalCode = "101000",
+            defaultCountryCode = null,
+            fallbackCountryCode = "RU"
+        )
+        assertEquals("ул. Баумана, д. 10", ruAddress.streetAddress1)
+        assertEquals("Казань", ruAddress.city)
+        assertEquals("420111", ruAddress.postalCode)
+        assertEquals("RU", ruAddress.countryCode)
+
+        val ruStreetAndHouse = parseCheckoutAddressInput(
+            rawAddress = "ул. Баумана, д. 10, кв. 4",
+            recipientName = "",
+            defaultCity = "Kazan",
+            defaultPostalCode = "420000",
+            defaultCountryCode = null,
+            fallbackCountryCode = "RU"
+        )
+        assertEquals("ул. Баумана, д. 10, кв. 4", ruStreetAndHouse.streetAddress1)
+        assertEquals("Kazan", ruStreetAndHouse.city)
+        assertEquals("420000", ruStreetAndHouse.postalCode)
+    }
+
+    @Test
+    fun `when mapping cart lines and delivery errors then stock and not-applicable codes are preserved`() {
+        val stockLine = mapCheckoutLineItem(
+            CartLine(
+                lineId = "l1",
+                productId = "p1",
+                variantId = "v1",
+                productName = "Apple Juice",
+                variantName = "1L",
+                quantity = 3,
+                unitPrice = Money.ofMinor(199L, usd),
+                totalPrice = Money.ofMinor(597L, usd),
+                quantityAvailable = 1,
+                issues = listOf(CartLineIssue.InsufficientStock(availableQuantity = 1))
+            )
+        )
+        assertTrue(stockLine.availabilityChanged)
+        assertEquals(1, stockLine.availableQuantity)
+
+        val adjustedLine = mapCheckoutLineItem(
+            CartLine(
+                lineId = "l2",
+                productId = "p2",
+                variantId = "v2",
+                productName = "Bread",
+                variantName = "",
+                quantity = 2,
+                unitPrice = Money.ofMinor(100L, usd),
+                totalPrice = Money.ofMinor(200L, usd),
+                issues = listOf(CartLineIssue.QuantityAdjusted(requestedQuantity = 5, confirmedQuantity = 2))
+            )
+        )
+        assertTrue(adjustedLine.availabilityChanged)
+        assertEquals(5, adjustedLine.adjustedFromQuantity)
+
+        assertTrue(
+            isDeliveryMethodNotApplicableError(
+                CartOperationException(
+                    reason = CartErrorReason.GRAPHQL_ERROR,
+                    message = "err",
+                    errorCode = "SHIPPING_METHOD_NOT_APPLICABLE"
+                )
+            )
+        )
+        assertTrue(
+            isDeliveryMethodNotApplicableError(
+                CartOperationException(
+                    reason = CartErrorReason.GRAPHQL_ERROR,
+                    message = "err",
+                    errorCode = "DELIVERY_METHOD_NOT_APPLICABLE"
+                )
+            )
+        )
+        assertFalse(
+            isDeliveryMethodNotApplicableError(
+                CartOperationException(CartErrorReason.TIMEOUT, "timeout")
+            )
+        )
     }
 
     private fun validDeliveryForm() = DeliveryAddressFormState(
