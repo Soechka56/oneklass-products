@@ -18,6 +18,7 @@ import ru.oneklass.products.core.network.di.sessionModule
 import ru.oneklass.products.feature.cart.api.domain.repository.CartRepository
 import ru.oneklass.products.feature.cart.impl.di.cartDataModule
 import ru.oneklass.products.feature.cart.impl.di.cartDomainModule
+import ru.oneklass.products.feature.cart.impl.di.cartPresentationModule
 import ru.oneklass.products.feature.cart.impl.di.checkoutDataModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogDataModule
 import ru.oneklass.products.feature.catalog.impl.di.catalogDomainModule
@@ -40,6 +41,7 @@ internal fun appKoinModules(): List<Module> = listOf(
     sessionModule,
     cartDataModule,
     cartDomainModule,
+    cartPresentationModule,
     checkoutDataModule,
     catalogDataModule,
     catalogDomainModule,

@@ -5,6 +5,8 @@
   <string name="app_theme_system">Как в системе</string>
   <string name="app_theme_light">Светлая тема</string>
   <string name="app_theme_dark">Тёмная тема</string>
+  <string name="app_nav_catalog">Каталог</string>
+  <string name="app_nav_cart">Корзина</string>
   <string name="catalog_pickup_location">Пункт выдачи можно выбрать при оформлении</string>
   <string name="catalog_delivery_address">Адрес можно указать при оформлении</string>
   <string name="sign_in_invalid">Проверьте почту и пароль</string>

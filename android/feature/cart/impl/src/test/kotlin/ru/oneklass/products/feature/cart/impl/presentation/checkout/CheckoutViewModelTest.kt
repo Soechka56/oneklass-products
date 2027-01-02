@@ -466,6 +466,36 @@ class CheckoutViewModelTest {
     private fun availablePayment(): CheckoutPaymentReadiness =
         CheckoutPaymentReadiness.Available(listOf(CheckoutPaymentGateway("gw-test", "Test Pay")))
 
+    @Test
+    fun `when initial delivery fulfillment is selected before first load finishes then it is preserved until logout`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+            val sessionFlow = MutableStateFlow<AccessScope?>(buyer)
+            val repo = FakeCheckoutRepository(
+                baseFlow(
+                    activeFulfillment = FulfillmentType.PICKUP,
+                    selectedDeliveryMethodId = null
+                )
+            )
+            val vm = createViewModel(sessionFlow, repo)
+            try {
+                // Имитируем переход CartNavKey.Checkout(DELIVERY) до первого завершения loadFlow.
+                vm.onIntent(CheckoutIntent.SelectFulfillment(FulfillmentType.DELIVERY))
+                runCurrent()
+                assertEquals(FulfillmentType.DELIVERY, vm.state.value.fulfillment)
+
+                // После выхода выбор способа получения сбрасывается.
+                sessionFlow.value = null
+                runCurrent()
+                assertEquals(FulfillmentType.PICKUP, vm.state.value.fulfillment)
+            } finally {
+                vm.viewModelScope.cancel()
+                runCurrent()
+                Dispatchers.resetMain()
+            }
+        }
+
     private fun sampleLine(
         quantity: Int = 2,
         quantityAvailable: Int? = 20,

@@ -38,5 +38,13 @@ class CatalogLaunchTest {
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
     }
 
+    @Test
+    fun guestTappingCartTabOpensSignInAndReturnsToCatalog() {
+        compose.onNodeWithText(label(R.string.app_nav_cart)).assertIsDisplayed().performClick()
+        compose.onNodeWithText(label(R.string.account_sign_in_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(label(R.string.account_header_back)).performClick()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
     private fun label(id: Int) = compose.activity.getString(id)
 }
