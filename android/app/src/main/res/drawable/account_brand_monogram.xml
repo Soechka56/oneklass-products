@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Геометрия монограммы 1К перенесена из mockups/prototype.html (viewBox 90 300 590 230). -->
+<!-- Геометрия монограммы 1К перенесена из HTML-прототипа (ветка gh-pages, index.html; viewBox 90 300 590 230). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="36dp"
   android:height="14dp"

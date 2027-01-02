@@ -1,6 +1,6 @@
 # AGENTS.md — Инженерный стандарт Android («1К: Продукты»)
 
-Продуктовый контекст и макеты: [продуктовый бриф](../docs/product.md) · [навигация UI](../docs/ui/navigation.md) · [дизайн-система UI](../docs/ui/design.md) · [HTML-прототип](../mockups/prototype.html).
+Продуктовый контекст и макеты: [продуктовый бриф](../docs/product.md) · [навигация UI](../docs/ui/navigation.md) · [дизайн-система UI](../docs/ui/design.md) · [HTML-прототип](https://soechka56.github.io/oneklass-products/).
 
 ---
 
