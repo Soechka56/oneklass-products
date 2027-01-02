@@ -3,9 +3,6 @@
 Thumbs.db
 docs/.obsidian/
 
-# Generated standalone mockup (rebuild via: python3 mockups/scripts/build_standalone.py)
-mockups/prototype-standalone.html
-
 # Android / Gradle / IDE caches
 android/.gradle/
 android/.idea/

@@ -6,7 +6,6 @@
 | --- | --- |
 | [`android/`](android/) | Каркас Android-приложения `OneKlassProducts` и Gradle convention plugins |
 | [`docs/`](docs/) | Продуктовый бриф, требования, сценарии и рабочие контракты |
-| [`mockups/`](mockups/) | HTML-прототип и сценарии демонстрации |
 
 ## Быстрый старт
 
@@ -18,7 +17,7 @@
 
 Debug APK появится в `android/app/build/outputs/apk/debug/app-debug.apk`. Чтобы подключить Git-хуки для текущего клона, один раз выполните `./android/gradlew -p android installGitHooks`.
 
-Для демонстрации откройте [HTML-прототип](mockups/prototype.html) в браузере. Команда сборки автономного HTML и сценарии самовывоза и доставки описаны в [инструкции прототипа](mockups/README.md).
+Для демонстрации откройте [HTML-прототип на GitHub Pages](https://soechka56.github.io/oneklass-products/) в браузере (исходники и сценарии самовывоза и доставки хранятся в ветке [`gh-pages`](https://github.com/Soechka56/oneklass-products/blob/gh-pages/README.md)).
 
 ## Работа с изменениями
 
