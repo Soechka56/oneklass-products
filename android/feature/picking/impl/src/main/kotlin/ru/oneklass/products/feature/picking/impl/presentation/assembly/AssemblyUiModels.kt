@@ -236,6 +236,8 @@ data class PickingTaskUiState(
 sealed interface PickingTaskIntent : UiIntent {
     data object Back : PickingTaskIntent
 
+    data object Refresh : PickingTaskIntent
+
     data class ClaimTask(val taskId: String) : PickingTaskIntent
 
     data class BarcodeDraftChanged(val value: String) : PickingTaskIntent
